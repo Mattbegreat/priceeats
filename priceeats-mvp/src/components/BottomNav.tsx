@@ -4,7 +4,7 @@ import type { ViewKey } from '@/types';
 
 /** 四項文字導覽：找餐點／地圖／傳菜單／收藏；目前頁用 stamp 色。「找餐點」涵蓋首頁與結果頁。 */
 const ITEMS: { testId: string; label: string; target: ViewKey; match: ViewKey[] }[] = [
-  { testId: 'nav-find', label: '找餐點', target: 'results', match: ['home', 'results'] },
+  { testId: 'nav-find', label: '找餐點', target: 'results', match: ['home', 'results', 'store'] },
   { testId: 'nav-map', label: '地圖', target: 'map', match: ['map'] },
   { testId: 'nav-upload', label: '傳菜單', target: 'upload', match: ['upload'] },
   { testId: 'nav-favorites', label: '收藏', target: 'favorites', match: ['favorites'] },

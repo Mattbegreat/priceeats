@@ -41,7 +41,14 @@ async function open(path = '', opts = {}) {
 }
 
 
-const cards = (page) => page.getByTestId('food-card');
+// 改版後結果頁一張卡 = 一家店 (代表餐點 1 道)；餐點列在店家頁
+const cards = (page) => page.getByTestId('store-card');
+/** 結果頁 → 點第一家的「查看菜單」→ 店家頁 → 點預算內第一道餐點 → 餐點頁 */
+const openFirstFood = async (page) => {
+  await page.getByTestId('store-menu-btn').first().click();
+  await page.getByTestId('store-panel').waitFor();
+  await page.getByTestId('store-within').getByTestId('food-card').first().click();
+};
 const num = (t) => Number(String(t).replace(/[^0-9.]/g, ''));
 const count = async (page) => num(await page.getByTestId('result-count').innerText());
 const openDrawer = async (page) => {
@@ -84,12 +91,12 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
   it('15. 收藏後重新整理仍在收藏頁', async () => {
     const { context, page } = await open();
     await page.getByTestId('search-button').click();
-    await cards(page).first().click();
+    await openFirstFood(page);
     const dialog = page.getByRole('dialog');
     const title = await dialog.getByRole('heading', { level: 2 }).innerText();
     await dialog.getByTestId('fav-toggle').click();
     assert.equal(await dialog.getByTestId('fav-toggle').getAttribute('aria-pressed'), 'true');
-    await dialog.getByRole('button', { name: '回結果' }).click();
+    await dialog.getByRole('button', { name: '回店家' }).click();
     await page.getByTestId('nav-favorites').click();
     await page.getByTestId('fav-list').waitFor();
     await page.reload();
@@ -124,7 +131,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     await context.close();
   });
 
-  it('17. 成功標準流程：首頁→選肉類→搜尋→開詳情，≤ 3 次點擊，全程 < 10 秒', async () => {
+  it('17. 成功標準流程：首頁→選肉類→搜尋→查看菜單→開詳情，≤ 4 次點擊，全程 < 10 秒', async () => {
     const t0 = Date.now();
     const { context, page } = await open();
     let clicks = 0;
@@ -135,10 +142,12 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     await click(page.getByRole('button', { name: '類型 肉類' }));
     await click(page.getByTestId('search-button'));
     await cards(page).first().waitFor();
-    await click(cards(page).first());
+    await click(page.getByTestId('store-menu-btn').first()); // 改版：先進店家頁
+    await page.getByTestId('store-panel').waitFor();
+    await click(page.getByTestId('store-within').getByTestId('food-card').first());
     await page.getByRole('dialog').waitFor();
     const elapsed = Date.now() - t0;
-    assert.ok(clicks <= 3, `點擊次數 ${clicks}`);
+    assert.ok(clicks <= 4, `點擊次數 ${clicks}`); // 改版多一步「查看菜單」(店家頁)，原本 ≤3
     assert.ok(elapsed < 10_000, `耗時 ${elapsed}ms`);
     console.log(`    -> 點擊 ${clicks} 次，從開啟頁面到詳情 ${elapsed} ms`);
     await context.close();
@@ -165,7 +174,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     await page.goto(server.url + '?view=results');
     await cards(page).first().waitFor();
     assert.equal(await page.locator('img, svg[data-testid="food-illustration"], [data-testid="food-illustration"]').count(), 0);
-    await cards(page).first().click();
+    await openFirstFood(page);
     await page.getByRole('dialog').waitFor();
     assert.equal(await page.locator('img, [data-testid="food-illustration"]').count(), 0);
     assert.ok(!/示意/.test(await page.locator('body').innerText()), '不應有「示意」字樣');
@@ -182,12 +191,12 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     assert.equal(await page.getByRole('button', { name: '距離 2km' }).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.getByRole('button', { name: '類型 肉類' }).getAttribute('aria-pressed'), 'true');
     await closeDrawer(page);
-    await cards(page).first().click();
+    await openFirstFood(page);
     await page.getByRole('dialog').waitFor();
     assert.match(page.url(), /food=/);
     await page.reload();
     await page.getByRole('dialog').waitFor();
-    await page.getByRole('button', { name: '回結果' }).click();
+    await page.getByRole('button', { name: '回店家' }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     await context.close();
   });
@@ -202,7 +211,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     assert.ok(after > before, `預算變大筆數應增加 (${before} -> ${after})`);
     assert.equal(num(await page.getByTestId('drawer-apply').innerText()), after, '抽屜按鈕的筆數要與結果一致');
     await closeDrawer(page);
-    await cards(page).first().click();
+    await openFirstFood(page);
     const dialog = page.getByRole('dialog');
     const href = await dialog.getByRole('link', { name: /導航過去/ }).getAttribute('href');
     assert.match(href, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=\d+\.\d+,\d+\.\d+$/);
@@ -215,17 +224,11 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
   it('20b. 餐點頁：這家店 N 元內還有 (最多 5 道、皆 <= 預算)、多加一點預算 (最多 3 道、預算 < 價格 <= 預算+20)；點同店餐點可切換', async () => {
     const { context, page } = await open('?view=results&budget=100&dist=5000');
     await cards(page).first().waitFor();
-    // 找一道同店還有其他預算內餐點的餐點
-    const stores = page.getByTestId('store-card');
-    const n = await stores.count();
-    let found = false;
-    for (let i = 0; i < n && !found; i++) {
-      if ((await stores.nth(i).getByTestId('food-card').count()) >= 2) {
-        await stores.nth(i).getByTestId('food-card').first().click();
-        found = true;
-      }
-    }
-    assert.ok(found, '應有同店至少 2 道的店');
+    // 找一家預算內有 2 道以上的店 (卡上寫「另有 N 道預算內」)，進店家頁開第一道
+    const withMore = page.getByTestId('store-card').filter({ has: page.getByTestId('store-more') }).first();
+    await withMore.waitFor();
+    await withMore.getByTestId('store-menu-btn').click();
+    await page.getByTestId('store-within').getByTestId('food-card').first().click();
     const dialog = page.getByRole('dialog');
     const section = dialog.getByTestId('same-store');
     await section.waitFor();
@@ -248,7 +251,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
 
   it('21. 價格回報：寫入待確認，不改餐點價格', async () => {
     const { context, page } = await open('?view=results');
-    await cards(page).first().click();
+    await openFirstFood(page);
     const dialog = page.getByRole('dialog');
     const priceBefore = await dialog.getByTestId('detail-price').innerText();
     const price = num(priceBefore);
@@ -340,9 +343,9 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     await page.goto(server.url);
     await page.getByTestId('search-button').click();
     await cards(page).first().waitFor();
-    await cards(page).first().click();
+    await openFirstFood(page);
     await page.getByTestId('fav-toggle').click();
-    await page.getByRole('button', { name: '回結果' }).click();
+    await page.getByRole('button', { name: '回店家' }).click();
     assert.deepEqual(errors, []);
     await context.close();
   });
@@ -357,28 +360,29 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     }
   });
 
-  it('26. 結果以店分組：每店一張收據、最多 3 道、可展開；預設先列最貼近預算', async () => {
+  it('26. 結果以店分組：每店一張收據、1 道代表餐點＋「另有 N 道預算內」、蓋預算內章；預設先列最貼近預算；店家頁可看全部與其他餐點', async () => {
     const { context, page } = await open('?view=results&budget=300&dist=5000');
     await page.getByTestId('store-card').first().waitFor();
     assert.match(await page.getByTestId('result-summary').innerText(), /先列最貼近預算的/);
     const stores = page.getByTestId('store-card');
     const n = await stores.count();
     for (let i = 0; i < n; i++) {
-      assert.ok((await stores.nth(i).getByTestId('food-card').count()) <= 3, '預設每店最多顯示 3 道');
+      assert.equal(await stores.nth(i).getByTestId('food-card').count(), 0, '卡上不再展開餐點列');
+      assert.equal(await stores.nth(i).getByTestId('card-price').count(), 1, '每卡只有 1 道代表餐點');
       assert.match(await stores.nth(i).innerText(), /預算內/, '每張收據都蓋「預算內」章');
+      assert.equal(await stores.nth(i).getByTestId('store-menu-btn').count(), 1, '每卡都有「查看菜單」');
     }
-    // 店內依價格高到低
-    const prices = (await stores.first().getByTestId('card-price').allInnerTexts()).map(num);
-    assert.deepEqual(prices, [...prices].sort((a, b) => b - a));
-    // 找一家有「看這家全部」的店
-    const expand = page.getByTestId('store-expand').first();
-    await expand.waitFor();
-    assert.match(await expand.innerText(), /^看這家全部 \d+ 道$/);
-    const card = page.getByTestId('store-card').filter({ has: expand }).first();
-    const before = await card.getByTestId('food-card').count();
-    await expand.click();
-    assert.ok((await card.getByTestId('food-card').count()) > before, '展開後應顯示更多道');
-    assert.equal(await card.getByTestId('store-expand').getAttribute('aria-expanded'), 'true');
+    // 代表餐點＝該店最貼近預算 (店家頁預算內第一道)
+    const more = page.getByTestId('store-card').filter({ has: page.getByTestId('store-more') }).first();
+    await more.waitFor();
+    const repPrice = num(await more.getByTestId('card-price').innerText());
+    const moreN = num(await more.getByTestId('store-more').innerText());
+    await more.getByTestId('store-menu-btn').click();
+    const within = page.getByTestId('store-within').getByTestId('food-card');
+    const prices = (await within.locator('.amount').allInnerTexts()).map(num);
+    assert.equal(prices[0], repPrice);
+    assert.deepEqual(prices, [...prices].sort((a, b) => b - a), '店內依價格高到低');
+    assert.equal(prices.length, moreN + 1);
     await context.close();
   });
 
@@ -458,12 +462,12 @@ for (const size of SIZES) {
       await openDrawer(page);
       await check('抽屜');
       await closeDrawer(page);
-      await cards(page).first().click();
+      await openFirstFood(page);
       await page.getByRole('dialog').waitFor();
       await check('餐點頁');
       await page.getByRole('button', { name: '回報新價格' }).click();
       await check('餐點頁 (回報表單)');
-      await page.getByRole('button', { name: '回結果' }).click();
+      await page.getByRole('button', { name: '回店家' }).click();
       await page.goto(server.url);
       await page.getByTestId('search-button').waitFor();
       await check('首頁');
@@ -491,13 +495,13 @@ for (const size of SIZES) {
       await openDrawer(page);
       report['抽屜'] = await smallTargets(page);
       await closeDrawer(page);
-      await cards(page).first().click();
+      await openFirstFood(page);
       await page.getByRole('dialog').waitFor();
       report['餐點頁'] = await smallTargets(page);
       await page.getByRole('button', { name: '回報新價格' }).click();
       report['餐點頁 (回報表單)'] = await smallTargets(page);
       await page.getByTestId('fav-toggle').click();
-      await page.getByRole('button', { name: '回結果' }).click();
+      await page.getByRole('button', { name: '回店家' }).click();
       await page.getByTestId('nav-favorites').click();
       await page.getByTestId('fav-list').waitFor();
       report['收藏'] = await smallTargets(page);
@@ -529,7 +533,7 @@ for (const size of SIZES) {
       const { context, page } = await o('?view=results&budget=2000&dist=5000');
       await page.getByTestId('store-card').first().waitFor();
       await page.evaluate(() => {
-        const h = document.querySelector('[data-testid="store-card"] h2');
+        const h = document.querySelector('[data-testid="store-card"] h2 button');
         h.textContent = '一間名字非常非常非常非常非常非常非常非常長的餐廳';
       });
       const res = await page.evaluate(() => {
@@ -543,7 +547,7 @@ for (const size of SIZES) {
             if (r.right > cr.right + 0.5 || r.width === 0) bad.push('price');
           }
         }
-        const h = document.querySelector('[data-testid="store-card"] h2');
+        const h = document.querySelector('[data-testid="store-card"] h2 button');
         return { bad, truncated: h.scrollWidth > h.clientWidth };
       });
       assert.deepEqual(res.bad, []);
@@ -554,7 +558,7 @@ for (const size of SIZES) {
 }
 
 describe('M4 第一屏 (375x812)', () => {
-  it('結果頁第一屏 >= 2 家店且 >= 5 道餐點 (收據卡較高時的驗收標準)', async () => {
+  it('結果頁第一屏 >= 2 家店 (改版後每店 1 道代表餐點，不再要求 5 道)', async () => {
     const { context, page } = await open('?view=results&budget=300&dist=5000');
     await page.getByTestId('store-card').first().waitFor();
     const r = await page.evaluate(() => {
@@ -569,7 +573,6 @@ describe('M4 第一屏 (375x812)', () => {
       };
     });
     assert.ok(r.stores >= 2, `第一屏完整可見的店 ${r.stores}`);
-    assert.ok(r.dishes >= 5, `第一屏完整可見的餐點 ${r.dishes}`);
     console.log(`    -> 第一屏：${r.stores} 家店、${r.dishes} 道餐點`);
     await context.close();
   });
@@ -648,7 +651,7 @@ describe('M4 第一屏 (375x812)', () => {
     assert.equal(await g.getByRole('button', { name: '距離 5km' }).innerText(), '5km');
     assert.equal(await g.getByRole('button', { name: '距離 500m' }).getAttribute('aria-pressed'), 'true');
     await closeDrawer(page);
-    await cards(page).first().click();
+    await openFirstFood(page);
     const dialog = page.getByRole('dialog');
     const row = dialog.locator('dt', { hasText: '價格更新' }).locator('xpath=following-sibling::dd');
     const t = (await row.innerText()).trim();
@@ -685,7 +688,7 @@ describe('M4 第一屏 (375x812)', () => {
     assert.match(await page.evaluate(() => window.__copied), /[?&]ref=share/);
     assert.match(await page.getByTestId('share-results').innerText(), /已複製連結/);
     // 餐點頁
-    await cards(page).first().click();
+    await openFirstFood(page);
     const dialog = page.getByRole('dialog');
     await page.evaluate(() => {
       window.__shared = null;
@@ -884,7 +887,7 @@ describe('M7 追蹤 (測試與示範版一律不載入)', () => {
       if (p === '') {
         await page.getByTestId('search-button').click();
         await cards(page).first().waitFor();
-        await cards(page).first().click();
+        await openFirstFood(page);
         await page.getByRole('dialog').waitFor();
         await page.getByTestId('share-button').click();
         await page.waitForTimeout(500);
@@ -899,6 +902,194 @@ describe('M7 追蹤 (測試與示範版一律不載入)', () => {
     const { context, page } = await openStatic('about/privacy');
     const text = await page.locator('main').innerText();
     for (const t of ['使用統計', 'Google Analytics 4', 'cookie', '不收集精確座標']) assert.ok(text.includes(t), t);
+    await context.close();
+  });
+});
+
+describe('介面改版預覽 1205：手機 390x844', () => {
+  const M = { viewport: { width: 390, height: 844 } };
+  const DEEP = '?view=results&budget=90&dist=500&lat=25.04780&lng=121.51700&ref=threads_1205_x';
+
+  it('深層連結還原地點與預算；卡片整張可點；「查看菜單」在每張卡同一位置、觸控 >= 44px', async () => {
+    const { context, page, errors } = await open('?view=results&budget=300&dist=5000', M);
+    await page.getByTestId('store-card').first().waitFor();
+    assert.match(await page.getByTestId('budget-value').innerText(), /\$300/);
+    const pos = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="store-card"]')].map((c) => {
+        const cr = c.getBoundingClientRect();
+        const b = c.querySelector('[data-testid="store-menu-btn"]').getBoundingClientRect();
+        return { right: Math.round(cr.right - b.right), bottom: Math.round(cr.bottom - b.bottom), w: Math.round(b.width), h: Math.round(b.height) };
+      }),
+    );
+    assert.ok(pos.length >= 3, `店數 ${pos.length}`);
+    for (const p of pos) {
+      assert.deepEqual(p, pos[0], '每張卡的「查看菜單」位置與大小一致');
+      assert.ok(p.h >= 44 && p.w >= 44, `按鈕尺寸 ${p.w}x${p.h}`);
+    }
+    // 整張卡可點：點卡片中間 (不是按鈕、不是店名文字處) 也進店家頁
+    const card = page.getByTestId('store-card').nth(1);
+    await card.scrollIntoViewIfNeeded();
+    const box = await card.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.55);
+    await page.getByTestId('store-panel').waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('點店家進店家頁：有導航連結 (dir API、新分頁)、預算內與其他餐點 (預設收合)；返回回結果頁並保留捲動位置', async () => {
+    const { context, page } = await open('?view=results&budget=300&dist=5000', M);
+    await page.getByTestId('store-card').nth(2).waitFor();
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await page.waitForTimeout(100);
+    const before = await page.evaluate(() => window.scrollY);
+    assert.ok(before > 200, `應能捲動 (${before})`);
+    // 點目前可見的卡的「查看菜單」
+    const btn = await page.evaluate(() => {
+      const bs = [...document.querySelectorAll('[data-testid="store-menu-btn"]')];
+      const i = bs.findIndex((b) => b.getBoundingClientRect().top > 60 && b.getBoundingClientRect().bottom < innerHeight);
+      return i;
+    });
+    assert.ok(btn >= 0);
+    const name = await page.getByTestId('store-card').nth(btn).locator('h2').innerText();
+    await page.getByTestId('store-menu-btn').nth(btn).click();
+    await page.getByTestId('store-panel').waitFor();
+    assert.match(page.url(), /view=store&.*store=/);
+    assert.equal(await page.getByTestId('store-name').innerText(), name);
+    const nav = page.getByTestId('store-navigate');
+    assert.match(await nav.getAttribute('href'), /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=\d+\.\d+,\d+\.\d+$/);
+    assert.equal(await nav.getAttribute('target'), '_blank');
+    assert.match(await nav.getAttribute('rel'), /noopener/);
+    assert.ok((await page.getByTestId('store-within').getByTestId('food-card').count()) >= 1, '預算內至少 1 道');
+    const toggle = page.getByTestId('store-others-toggle');
+    if (await toggle.count()) {
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      assert.equal(await page.getByTestId('store-others').count(), 0, '其他餐點預設收合');
+      await toggle.click();
+      const prices = (await page.getByTestId('store-others').locator('.amount').allInnerTexts()).map(num);
+      assert.deepEqual(prices, [...prices].sort((a, b) => a - b), '其他餐點價格低到高');
+    }
+    // 餐點頁
+    await page.getByTestId('store-within').getByTestId('food-card').first().click();
+    await page.getByRole('dialog').waitFor();
+    await page.getByRole('button', { name: '回店家' }).click();
+    await page.getByTestId('store-panel').waitFor();
+    // 返回鍵 → 結果頁，捲動位置保留
+    await page.goBack();
+    await page.getByTestId('store-card').first().waitFor();
+    await page.waitForTimeout(200);
+    const after = await page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(after - before) <= 2, `捲動位置 ${before} -> ${after}`);
+    await context.close();
+  });
+
+  it('深層連結 (預算 90、500m、座標、ref)：進店家頁後網址保留條件與 ref，重新整理可還原店家頁', async () => {
+    const { context, page } = await open(DEEP, M);
+    await page.getByTestId('store-card').first().waitFor();
+    assert.match(await page.getByTestId('budget-value').innerText(), /\$90/);
+    assert.match(await page.getByTestId('center-text').innerText(), /台北車站 500m/);
+    await page.getByTestId('store-menu-btn').first().click();
+    await page.getByTestId('store-panel').waitFor();
+    const u = new URL(page.url());
+    assert.equal(u.searchParams.get('view'), 'store');
+    assert.equal(u.searchParams.get('budget'), '90');
+    assert.equal(u.searchParams.get('ref'), 'threads_1205_x');
+    const name = await page.getByTestId('store-name').innerText();
+    await page.reload();
+    await page.getByTestId('store-panel').waitFor();
+    assert.equal(await page.getByTestId('store-name').innerText(), name);
+    await context.close();
+  });
+
+  it('未知的店 id 或沒帶 store：退回結果頁', async () => {
+    for (const q of ['?view=store&store=nope', '?view=store']) {
+      const { context, page } = await open(q, M);
+      await page.getByTestId('store-card').first().waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('view'), 'results');
+      await context.close();
+    }
+  });
+
+  it('路線標籤：港墘座標 (25.0800,121.5750) 顯示文湖線；台北車站顯示板南線；忠孝復興兩條並列；汐止車站沒有標籤', async () => {
+    const tags = async (q) => {
+      const { context, page } = await open(q, M);
+      const t = await page.getByTestId('route-tag').allInnerTexts();
+      await context.close();
+      return [...new Set(t)]; // 標題處與每張店家卡各一份，同一搜尋中心內容相同
+    };
+    assert.deepEqual(await tags('?view=results&lat=25.0800&lng=121.5750'), ['文湖線']);
+    assert.deepEqual(await tags('?view=results'), ['板南線']);
+    assert.deepEqual((await tags('?view=results&lat=25.0416&lng=121.5437')).sort(), ['文湖線', '板南線']);
+    assert.deepEqual(await tags('?view=results&lat=25.0630&lng=121.6610'), []);
+  });
+});
+
+describe('介面改版預覽 1205：桌機 1440x900', () => {
+  const D = { viewport: { width: 1440, height: 900 } };
+
+  it('兩欄出現：左清單獨立捲動、右欄預選首店；點第 5 張卡後左欄 scrollTop 不變、右欄更新、網址 store= 用 replace', async () => {
+    const { context, page, errors } = await open('?view=results&budget=300&dist=5000', D);
+    await page.getByTestId('desktop-split').waitFor();
+    assert.ok((await page.getByTestId('store-card').count()) >= 6, '測試資料應至少 6 家');
+    // 預選第一家
+    const first = await page.getByTestId('store-card').first().locator('h2').innerText();
+    assert.equal(await page.getByTestId('store-name').innerText(), first);
+    assert.equal(await page.getByTestId('store-card').first().getAttribute('data-selected'), 'true');
+    assert.ok(await page.getByTestId('store-navigate').isVisible(), '右欄有「導航到這家」');
+    const hist = await page.evaluate(() => {
+      document.querySelectorAll('[data-testid="store-card"]')[0].__mark = 1;
+      return history.length;
+    });
+    // 左欄捲動
+    const list = page.getByTestId('result-list');
+    const metrics = await list.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight, oy: getComputedStyle(el).overflowY }));
+    assert.equal(metrics.oy, 'auto');
+    assert.ok(metrics.sh > metrics.ch, '左欄內容比容器高，才需獨立捲動');
+    assert.ok(metrics.ch >= 500, `左欄高度填滿視窗 (${metrics.ch})`);
+    await list.evaluate((el) => (el.scrollTop = 300));
+    const st = await list.evaluate((el) => el.scrollTop);
+    assert.ok(st > 0);
+    const pageY = await page.evaluate(() => window.scrollY);
+    // 點第 5 張卡 (用 DOM click，避免 Playwright 為了點到而自己捲動左欄)
+    const fifth = page.getByTestId('store-card').nth(4);
+    const fifthName = await fifth.locator('h2').innerText();
+    await page.evaluate(() => document.querySelectorAll('[data-testid="store-menu-btn"]')[4].click());
+    await page.waitForFunction((n) => document.querySelector('[data-testid="store-name"]')?.textContent === n, fifthName);
+    const st2 = await list.evaluate((el) => el.scrollTop);
+    assert.equal(st2, st, `左欄 scrollTop ${st} -> ${st2}`);
+    assert.equal(await page.evaluate(() => history.length), hist, '選店用 replace');
+    assert.ok(new URL(page.url()).searchParams.get('store'));
+    assert.equal(await fifth.getAttribute('data-selected'), 'true');
+    assert.equal(await page.getByTestId('store-card').first().getAttribute('data-selected'), 'false');
+    assert.equal(await page.evaluate(() => window.scrollY), pageY, '頁面本身不捲動');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('[data-testid="store-card"]')[0].__mark), 1, '清單沒有重新掛載');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('左欄 scrollTop 精確保持：用程式點擊 (不經 Playwright 捲動) 後仍相同；選中卡左邊線為路線色', async () => {
+    const { context, page } = await open('?view=results&budget=300&dist=5000', D);
+    await page.getByTestId('desktop-split').waitFor();
+    const list = page.getByTestId('result-list');
+    await list.evaluate((el) => (el.scrollTop = 360));
+    const st = await list.evaluate((el) => el.scrollTop);
+    await page.evaluate(() => document.querySelectorAll('[data-testid="store-open"]')[4].click());
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="store-card"]')[4].dataset.selected === 'true');
+    assert.equal(await list.evaluate((el) => el.scrollTop), st);
+    // 台北車站 → 板南線 #0070BD
+    const border = await page.getByTestId('store-card').nth(4).evaluate((el) => getComputedStyle(el).borderLeftColor);
+    assert.equal(border, 'rgb(0, 112, 189)');
+    await context.close();
+  });
+
+  it('桌機有上方篩選列 (預算、距離)，改預算即時更新兩欄；BottomNav 仍在；無橫向捲動', async () => {
+    const { context, page } = await open('?view=results&budget=300&dist=5000', D);
+    await page.getByTestId('desktop-filters').waitFor();
+    await page.getByTestId('desktop-filters').getByRole('button', { name: '$50', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="budget-value"]')?.textContent === '$50');
+    assert.ok(await page.getByTestId('nav-find').isVisible());
+    assert.equal(await page.getByTestId('store-panel').count(), 1);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(over <= 0, `橫向捲動 ${over}`);
     await context.close();
   });
 });

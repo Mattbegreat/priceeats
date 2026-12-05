@@ -9,7 +9,7 @@ export const QUICK_BUDGETS = [50, 100, 150, 200] as const;
 export const SLIDER_MIN = 30;
 export const SLIDER_MAX = 500;
 export const SLIDER_STEP = 10;
-export const VIEWS: ViewKey[] = ['home', 'results', 'map', 'upload', 'favorites'];
+export const VIEWS: ViewKey[] = ['home', 'results', 'map', 'upload', 'favorites', 'store'];
 export const SORTS: SortKey[] = ['budget', 'price', 'distance', 'rating'];
 export const SORT_LABEL: Record<SortKey, string> = {
   budget: '最貼近預算',
@@ -60,7 +60,7 @@ const numStr = (min: number, max: number) =>
     .pipe(z.number().min(min).max(max));
 
 const querySchema = z.object({
-  view: z.enum(['home', 'results', 'map', 'upload', 'favorites']).catch('home'),
+  view: z.enum(['home', 'results', 'map', 'upload', 'favorites', 'store']).catch('home'),
   budget: numStr(1, 2000).pipe(z.number().int()).catch(DEFAULT_PARAMS.budget),
   cat: z
     .string()
@@ -74,6 +74,7 @@ const querySchema = z.object({
   lat: numStr(-90, 90).catch(DEFAULT_PARAMS.lat),
   lng: numStr(-180, 180).catch(DEFAULT_PARAMS.lng),
   food: z.string().max(64).optional().catch(undefined),
+  store: z.string().max(64).optional().catch(undefined),
   ref: z.string().max(16).optional().catch(undefined),
 });
 
@@ -81,6 +82,8 @@ export interface UrlState {
   view: ViewKey;
   params: SearchParams;
   food: string | null;
+  /** 店家頁 (view=store) 或桌機結果頁選中的店 (restaurant id) */
+  store?: string | null;
   /** 來源標記 (例 share)：只讀取、保留在網址，不影響搜尋 */
   ref?: string | null;
 }
@@ -89,7 +92,7 @@ export interface UrlState {
 export function parseQuery(search: string, real: boolean = IS_REAL_DATA): UrlState {
   const sp = new URLSearchParams(search);
   const raw: Record<string, string | undefined> = {};
-  for (const k of ['view', 'budget', 'cat', 'dist', 'sort', 'minRating', 'sides', 'multi', 'lat', 'lng', 'food', 'ref']) {
+  for (const k of ['view', 'budget', 'cat', 'dist', 'sort', 'minRating', 'sides', 'multi', 'lat', 'lng', 'food', 'store', 'ref']) {
     const v = sp.get(k);
     if (v !== null) raw[k] = v;
   }
@@ -108,6 +111,7 @@ export function parseQuery(search: string, real: boolean = IS_REAL_DATA): UrlSta
       lng: q.lng,
     },
     food: q.food ?? null,
+    ...(q.store && (q.view === 'store' || q.view === 'results') ? { store: q.store } : {}),
     ...(q.ref ? { ref: q.ref } : {}),
   };
 }
@@ -130,6 +134,7 @@ export function buildQuery(state: UrlState): string {
     sp.set('lng', p.lng.toFixed(5));
   }
   if (state.food) sp.set('food', state.food);
+  if (state.store && (state.view === 'store' || state.view === 'results')) sp.set('store', state.store);
   if (state.ref) sp.set('ref', state.ref);
   const s = sp.toString();
   return s ? `?${s}` : '';

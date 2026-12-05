@@ -82,8 +82,8 @@ after(async () => {
 });
 
 /** 開頁；回傳攔截到的 GA 事件 (name＋params)、gtag 載入網址、所有送往 Google 的請求 */
-async function openReal(path, { host = HOST, session } = {}) {
-  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'zh-TW', permissions: [] });
+async function openReal(path, { host = HOST, session, viewport = { width: 375, height: 812 } } = {}) {
+  const context = await browser.newContext({ viewport, locale: 'zh-TW', permissions: [] });
   const cap = { events: [], gtagScripts: [], googleRequests: [], reportPosts: 0 };
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await context.route(/pe-fixture\.supabase\.test/, async (r) => {
@@ -121,15 +121,18 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     await page.getByTestId('search-button').waitFor();
     assert.equal(await page.locator('script[src*="googletagmanager.com/gtag/js?id=G-NNCJKE0X94"][async]').count(), 1);
     await page.getByTestId('search-button').click();
-    await page.getByTestId('food-card').first().waitFor();
+    await page.getByTestId('store-card').first().waitFor();
     await settle(page);
-    await page.getByTestId('food-card').first().click();
+    // 改版：結果 → 店家頁 (查看菜單，不送 found_meal) → 點餐點 (open_food)
+    await page.getByTestId('store-menu-btn').first().click();
+    await page.getByTestId('store-within').getByTestId('food-card').first().click();
     await page.getByRole('dialog').waitFor();
     await page.getByRole('link', { name: /導航過去/ }).evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
     await page.getByRole('link', { name: /導航過去/ }).click();
     await page.getByRole('dialog').getByTestId('share-button').click();
     await settle(page);
-    await page.getByRole('button', { name: '回結果' }).click();
+    await page.getByRole('button', { name: '回店家' }).click();
+    await page.getByTestId('store-back').click();
     await page.getByTestId('share-results').click();
     await settle(page);
 
@@ -151,6 +154,27 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     assert.ok(!/lat|lng|25\.05|121\.60|0000000001|測試店|餐點\d/.test(dump), `事件不得含座標、餐點 id、店名：${dump}`);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('pe_ref')), 'fb-南港');
     console.log('攔截到的事件：\n' + cap.events.map((e) => `  ${e.name} ${JSON.stringify(e.params)}`).join('\n'));
+    await context.close();
+  });
+
+  it('桌機 1440x900：預選首店與手動點店都不送 found_meal；手動點店送 select_store (budget、area)；網址 store= 用 replace；點右欄餐點才算 open_food', async () => {
+    const { context, page, cap } = await openReal('?view=results&budget=100&dist=5000&ref=desk', { viewport: { width: 1440, height: 900 } });
+    await page.getByTestId('desktop-split').waitFor();
+    await settle(page);
+    assert.equal(await page.getByTestId('store-card').count(), 3);
+    assert.equal(await page.getByTestId('store-panel').count(), 1, '預選首店：右欄已顯示菜單');
+    assert.equal(named(cap, 'found_meal').length, 0, '預選不得送 found_meal');
+    assert.equal(named(cap, 'select_store').length, 0, '預選不送 select_store');
+    const histBefore = await page.evaluate(() => history.length);
+    await page.getByTestId('store-menu-btn').nth(1).click();
+    await settle(page);
+    assert.match(page.url(), /store=/);
+    assert.equal(await page.evaluate(() => history.length), histBefore, '選店用 replace，不新增歷史');
+    assert.equal(named(cap, 'found_meal').length, 0, '手動點店不送 found_meal');
+    assert.deepEqual(named(cap, 'select_store').map((e) => e.params), [{ ref: 'desk', budget: 100, area: '南港車站' }]);
+    await page.getByTestId('store-within').getByTestId('food-card').first().click();
+    await settle(page);
+    assert.deepEqual(named(cap, 'found_meal').map((e) => e.params.method), ['open_food']);
     await context.close();
   });
 

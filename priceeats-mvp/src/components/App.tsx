@@ -1,13 +1,16 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CENTER_PRESETS, DEFAULT_CENTER } from '@/data/centers';
-import { analyticsOn, trackFoundMeal, trackPageView, trackReport, trackSearch, viewPagePath } from '@/lib/analytics';
+import { analyticsOn, areaName, track, trackFoundMeal, trackPageView, trackReport, trackSearch, viewPagePath } from '@/lib/analytics';
 import { LOCATE_MESSAGE, locate } from '@/lib/geo/location';
+import { linesAt } from '@/lib/geo/station';
 import { buildIndex, search, toView, type FoodBase } from '@/lib/search/filter';
 import { DEFAULT_PARAMS, buildQuery, parseQuery, type UrlState } from '@/lib/search/params';
+import { storeMenu } from '@/lib/search/store-menu';
 import { KEYS, readJson, writeJson } from '@/lib/storage/safe';
+import { useIsDesktop } from '@/lib/use-desktop';
 import { createRepository } from '@/repositories';
 import type { Dataset, SearchParams, ViewKey } from '@/types';
 import { BottomNav } from './BottomNav';
@@ -18,6 +21,7 @@ import type { LocSource } from './LocationPanel';
 import { ResultsView } from './ResultsView';
 import { SiteFooter } from './SiteFooter';
 import { StateMessage } from './StateMessage';
+import { StorePanel } from './StorePanel';
 import { UploadView } from './UploadView';
 
 const MapView = dynamic(() => import('./MapView').then((m) => m.MapView), {
@@ -32,6 +36,8 @@ export function App() {
   const [view, setView] = useState<ViewKey>('home');
   const [params, setParams] = useState<SearchParams>(DEFAULT_PARAMS);
   const [foodId, setFoodId] = useState<string | null>(null);
+  const [storeId, setStoreId] = useState<string | null>(null);
+  const desktop = useIsDesktop();
   const [data, setData] = useState<Dataset | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [favs, setFavs] = useState<string[]>([]);
@@ -39,8 +45,11 @@ export function App() {
   const [locNote, setLocNote] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<string | null>(null);
-  const cur = useRef<UrlState>({ view: 'home', params: DEFAULT_PARAMS, food: null });
+  const cur = useRef<UrlState>({ view: 'home', params: DEFAULT_PARAMS, food: null, store: null });
   const openedByPush = useRef(false);
+  const storeByPush = useRef(false);
+  /** 進店家頁前的結果頁捲動位置，返回時還原 */
+  const resultsScroll = useRef<number | null>(null);
   const loadSeq = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -51,6 +60,7 @@ export function App() {
     setView(merged.view);
     setParams(merged.params);
     setFoodId(merged.food);
+    setStoreId(merged.store ?? null);
     try {
       const url = window.location.pathname + buildQuery(merged);
       if (mode === 'push') window.history.pushState(null, '', url);
@@ -80,6 +90,7 @@ export function App() {
     setView(s.view);
     setParams(s.params);
     setFoodId(s.food);
+    setStoreId(s.store ?? null);
     setFavs(readJson<string[]>(KEYS.favorites, []));
     setReady(true);
     const onPop = () => {
@@ -88,6 +99,7 @@ export function App() {
       setView(p.view);
       setParams(p.params);
       setFoodId(p.food);
+      setStoreId(p.store ?? null);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -104,11 +116,11 @@ export function App() {
   const results = useMemo(() => (index ? search(index, params) : []), [index, params]);
 
   const setSearchParams = useCallback((p: Partial<SearchParams>) => commit({ params: { ...cur.current.params, ...p } }), [commit]);
-  const go = useCallback((v: ViewKey) => commit({ view: v, food: null }, 'push'), [commit]);
+  const go = useCallback((v: ViewKey) => commit({ view: v, food: null, store: null }, 'push'), [commit]);
   const openFood = useCallback(
     (id: string) => {
       // 找到一餐：有搜尋條件 (結果或地圖畫面) 時點開餐點算一次
-      if (cur.current.view === 'results' || cur.current.view === 'map') trackFoundMeal(cur.current.params, 'open_food');
+      if (cur.current.view === 'results' || cur.current.view === 'store' || cur.current.view === 'map') trackFoundMeal(cur.current.params, 'open_food');
       openedByPush.current = true;
       commit({ food: id }, 'push');
     },
@@ -120,6 +132,35 @@ export function App() {
       window.history.back();
     } else commit({ food: null }, 'replace');
   }, [commit]);
+
+  /** 手機：結果頁點店家 → 店家頁 (push，記下捲動位置) */
+  const openStore = useCallback(
+    (id: string) => {
+      resultsScroll.current = window.scrollY;
+      storeByPush.current = true;
+      commit({ view: 'store', store: id, food: null }, 'push');
+    },
+    [commit],
+  );
+  const closeStore = useCallback(() => {
+    if (storeByPush.current) {
+      storeByPush.current = false;
+      window.history.back();
+    } else commit({ view: 'results', store: null, food: null }, 'replace');
+  }, [commit]);
+  /** 桌機：選店只更新右欄 (replace)，送 select_store (不是 found_meal) */
+  const selectStore = useCallback(
+    (id: string) => {
+      const p = cur.current.params;
+      track('select_store', { budget: p.budget, area: areaName(p) });
+      commit({ store: id }, 'replace');
+    },
+    [commit],
+  );
+  const navigateTracked = useCallback(() => {
+    const v = cur.current.view;
+    if (v === 'results' || v === 'store' || v === 'map') trackFoundMeal(cur.current.params, 'navigate');
+  }, []);
 
   const toggleFav = useCallback((id: string) => {
     setFavs((prev) => {
@@ -172,6 +213,7 @@ export function App() {
   /** search：按搜尋或條件變更後，結果實際出現時送一次 (等資料載入完、停 300ms 再送，避免拖曳預算時連發) */
   const searchedKey = useRef<string | null>(null);
   useEffect(() => {
+    if (view === 'store') return; // 店家頁是結果頁的下一層：返回時不重送 search
     if (view !== 'results' && view !== 'map') {
       searchedKey.current = null;
       return;
@@ -185,6 +227,25 @@ export function App() {
     }, 300);
     return () => clearTimeout(t);
   }, [view, data, loadError, refreshing, params, results]);
+
+  /** 進店家頁捲到頂；返回結果頁還原捲動位置 */
+  useLayoutEffect(() => {
+    if (!ready) return;
+    if (view === 'store') window.scrollTo(0, 0);
+    else if (view === 'results' && resultsScroll.current !== null) {
+      window.scrollTo(0, resultsScroll.current);
+      resultsScroll.current = null;
+    }
+  }, [ready, view]);
+
+  const storeData = useMemo(
+    () => (view === 'store' && storeId && index ? storeMenu(index, results, params, storeId) : null),
+    [view, storeId, index, results, params],
+  );
+  /** 店家頁的店不存在 (沒帶 store 或未知 id)：資料載入後退回結果頁 */
+  useEffect(() => {
+    if (view === 'store' && index && !storeData) commit({ view: 'results', store: null }, 'replace');
+  }, [view, index, storeData, commit]);
 
   const detail = useMemo(() => {
     if (!foodId || !index) return null;
@@ -226,12 +287,44 @@ export function App() {
         index={index}
         params={params}
         results={results}
-        today={today}
+        desktop={desktop}
+        selectedStore={storeId}
         onParams={setSearchParams}
-        onOpen={openFood}
+        onOpenStore={openStore}
+        onSelectStore={selectStore}
+        onOpenFood={openFood}
+        onNavigate={navigateTracked}
         onUpload={() => go('upload')}
         loc={loc}
       />
+    );
+  else if (view === 'store')
+    body = desktop ? (
+      <ResultsView
+        index={index}
+        params={params}
+        results={results}
+        desktop
+        selectedStore={storeId}
+        onParams={setSearchParams}
+        onOpenStore={openStore}
+        onSelectStore={selectStore}
+        onOpenFood={openFood}
+        onNavigate={navigateTracked}
+        onUpload={() => go('upload')}
+        loc={loc}
+      />
+    ) : storeData ? (
+      <StorePanel
+        menu={storeData}
+        lines={linesAt({ lat: params.lat, lng: params.lng })}
+        budget={params.budget}
+        onBack={closeStore}
+        onOpenFood={openFood}
+        onNavigate={navigateTracked}
+      />
+    ) : (
+      <StateMessage kind="loading" text="載入中…" />
     );
   else if (view === 'map')
     body = (
@@ -260,7 +353,7 @@ export function App() {
           更新附近餐點中…
         </div>
       )}
-      <main className="mx-auto w-full max-w-xl px-5 pb-6 pt-4">{body}</main>
+      <main className={`mx-auto w-full px-5 pb-6 pt-4 ${desktop && (view === 'results' || view === 'store') ? 'max-w-6xl' : 'max-w-xl'}`}>{body}</main>
       {detail && (
         <FoodDetailSheet
           view={detail}
@@ -270,7 +363,7 @@ export function App() {
           today={today}
           repo={repo}
           isFav={favs.includes(detail.food.id)}
-          backLabel={view === 'results' || view === 'home' ? '回結果' : '返回'}
+          backLabel={view === 'results' || view === 'home' ? '回結果' : view === 'store' ? '回店家' : '返回'}
           onToggleFav={() => toggleFav(detail.food.id)}
           onClose={closeFood}
           onSwitch={(id) => commit({ food: id }, 'replace')}
@@ -278,9 +371,7 @@ export function App() {
             fetchData(true);
             trackReport(cur.current.params);
           }}
-          onNavigate={() => {
-            if (cur.current.view === 'results' || cur.current.view === 'map') trackFoundMeal(cur.current.params, 'navigate');
-          }}
+          onNavigate={navigateTracked}
           onUploadMenu={() => {
             setUploadTarget(detail.restaurant.id);
             openedByPush.current = false;

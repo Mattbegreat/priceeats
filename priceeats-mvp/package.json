@@ -18,7 +18,8 @@
     "test:e2e": "node e2e/run.mjs",
     "test:e2e:ga": "node --test --test-reporter=spec e2e/ga.e2e.mjs",
     "test:api": "node scripts/smoke-api.mjs",
-    "screenshots": "node e2e/screenshots.mjs"
+    "screenshots": "node e2e/screenshots.mjs",
+    "screenshots:1205": "node e2e/screenshots-1205.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
