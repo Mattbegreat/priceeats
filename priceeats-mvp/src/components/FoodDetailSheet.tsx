@@ -130,11 +130,11 @@ export function FoodDetailSheet({
         </button>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-6 pt-2">
-        <div className="receipt !px-[18px] !pb-[18px] !pt-[22px]">
-          <div className="flex flex-col gap-1 border-b-2 border-dashed border-ink pb-3.5 text-center">
-            <h2 className="text-[20px] font-black">{restaurant.name}</h2>
+        <div className="receipt !p-4">
+          <div className="flex flex-col gap-1 border-b border-leader pb-3.5">
+            <h2 className="text-[20px] font-bold">{restaurant.name}</h2>
             {restaurant.is_test_data && (
-              <p className="flex flex-wrap items-center justify-center gap-x-2 text-small">
+              <p className="flex flex-wrap items-center gap-x-2 text-small">
                 <TestDataTag />
                 <RatingText rating={view.rating} isTest />
               </p>
@@ -145,16 +145,16 @@ export function FoodDetailSheet({
 
           <div className="mt-3.5 flex items-end justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h3 className="text-[clamp(24px,8vw,30px)] font-black leading-tight">{food.name}</h3>
+              <h3 className="text-[clamp(24px,8vw,30px)] font-bold leading-tight">{food.name}</h3>
               <span className="text-small">店內價，以現場為準</span>
               {food.description && <span className="text-small">{food.description}</span>}
             </div>
-            <span className="amount shrink-0 text-[clamp(40px,14vw,56px)] leading-[0.95] tracking-[-2px]" data-testid="detail-price">
+            <span className="amount shrink-0 text-[clamp(32px,10vw,40px)] leading-none" data-testid="detail-price">
               ${food.price}
             </span>
           </div>
 
-          <dl className="mt-3.5 flex flex-col gap-1.5 border-t-2 border-ink pt-3 text-aux">
+          <dl className="mt-3.5 flex flex-col gap-1.5 border-t border-leader pt-3 text-aux">
             <div className="flex items-center justify-between gap-3">
               <dt>價格更新</dt>
               <dd className="amount text-right">{verification && freshness ? updatedLabel(verification.verified_at, freshness) : '尚未驗證'}</dd>
@@ -178,16 +178,16 @@ export function FoodDetailSheet({
           )}
 
           {(alt.within.length > 0 || alt.extra.length > 0) && (
-            <div className="mt-3.5 flex flex-col gap-0.5 border-t-2 border-dashed border-ink pt-3.5" data-testid="same-store">
+            <div className="mt-3.5 flex flex-col gap-0.5 border-t border-leader pt-3.5" data-testid="same-store">
               {alt.within.length > 0 && (
                 <>
-                  <h3 className="pb-1 text-[15px] font-black">這家店 {params.budget} 元內還有</h3>
+                  <h3 className="pb-1 text-[15px] font-bold">這家店 {params.budget} 元內還有</h3>
                   <AltRows items={alt.within} onSwitch={onSwitch} />
                 </>
               )}
               {alt.extra.length > 0 && (
                 <>
-                  <h3 className="pb-1 pt-2 text-[15px] font-black">多加一點預算</h3>
+                  <h3 className="pb-1 pt-2 text-[15px] font-bold">多加一點預算</h3>
                   <AltRows items={alt.extra} onSwitch={onSwitch} />
                 </>
               )}
@@ -203,10 +203,10 @@ export function FoodDetailSheet({
 
         <div className="receipt mt-8" aria-label="價格歷史與菜單照片">
           <section aria-label="價格歷史">
-            <h3 className="receipt-head text-[15px] font-black">價格歷史</h3>
+            <h3 className="receipt-head text-[15px] font-bold">價格歷史</h3>
             <ul className="mt-2 flex flex-col text-aux" data-testid="price-history">
               {history.map((v) => (
-                <li key={v.id} className="flex items-center justify-between gap-2 border-b-2 border-dotted border-leader py-1.5 last:border-b-0">
+                <li key={v.id} className="flex items-center justify-between gap-2 border-b border-leader py-1.5 last:border-b-0">
                   <span>
                     <span className="amount">{new Date(v.verified_at).toISOString().slice(0, 10)}</span> · {STATUS_LABEL[v.verification_status]}
                     {v.report_type ? `（${REPORT_LABEL[v.report_type]}）` : ''}
@@ -218,7 +218,7 @@ export function FoodDetailSheet({
             </ul>
           </section>
           <section aria-label="菜單照片" className="mt-4">
-            <h3 className="receipt-head text-[15px] font-black">菜單照片</h3>
+            <h3 className="receipt-head text-[15px] font-bold">菜單照片</h3>
             {menuImages.length === 0 ? (
               <div className="mt-2 flex items-center justify-between gap-2 text-aux">
                 <p>{noPhotoText(verification)}</p>
@@ -229,7 +229,7 @@ export function FoodDetailSheet({
             ) : (
               <ul className="mt-2 grid grid-cols-3 gap-2">
                 {menuImages.map((m) => (
-                  <li key={m.id} className="aspect-square overflow-hidden border-2 border-ink bg-paper">
+                  <li key={m.id} className="aspect-square overflow-hidden border border-leader rounded-xl bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={m.image_url} alt="菜單照片" loading="lazy" referrerPolicy="no-referrer" className="block h-full w-full object-cover" />
                   </li>
@@ -307,8 +307,8 @@ function ReportForm({
   }
 
   return (
-    <section aria-label="價格回報" className="mt-3.5 border-t-2 border-dashed border-ink pt-3.5 text-aux">
-      <h3 className="text-[15px] font-black">價格回報</h3>
+    <section aria-label="價格回報" className="mt-3.5 border-t border-leader pt-3.5 text-aux">
+      <h3 className="text-[15px] font-bold">價格回報</h3>
       {sent ? (
         <p role="status" className="note-box mt-2 font-bold" data-testid="report-sent">
           已收到，待確認
@@ -321,8 +321,8 @@ function ReportForm({
             {REPORT_TYPES.map((t) => (
               <label
                 key={t}
-                className={`relative flex min-h-[44px] cursor-pointer items-center justify-center border-2 border-ink px-2 text-center font-bold focus-within:outline focus-within:outline-[3px] focus-within:outline-carbon ${
-                  type === t ? 'bg-ink text-paper' : 'bg-paper'
+                className={`relative flex min-h-[44px] cursor-pointer items-center justify-center border border-leader rounded-xl px-2 text-center font-bold focus-within:outline focus-within:outline-[3px] focus-within:outline-carbon ${
+                  type === t ? 'bg-ink text-white' : 'bg-white'
                 }`}
               >
                 <input

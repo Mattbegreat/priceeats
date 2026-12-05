@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
       </InfoCard>
       {stat?.list && stat.list.length > 0 && (
         <section aria-label="預算內的店" data-testid="area-list" className="flex flex-col gap-5">
-          <h2 className="text-[17px] font-black">
+          <h2 className="text-[17px] font-bold">
             {b} 元內的店 <span className="amount text-small">{stat.list.length}</span>
           </h2>
           {stat.list.map((store, i) => (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ArrowLeft, Footprints, MapPin, Navigation } from 'lucide-react';
 import type { LineCode } from '@/data/stations';
 import { googleMapsDirectionsUrl } from '@/lib/geo/maps-url';
 import { walkOrKm } from '@/lib/geo/walk';
@@ -34,16 +35,20 @@ export function StorePanel({
   return (
     <section aria-label={`${restaurant.name} 菜單`} data-testid="store-panel">
       {onBack && (
-        <button type="button" onClick={onBack} data-testid="store-back" className="tap mb-1 inline-flex items-center text-[15px] font-bold">
+        <button type="button" onClick={onBack} data-testid="store-back" aria-label="回結果" className="tap mb-1 inline-flex items-center gap-1 text-[15px] font-semibold">
+          <ArrowLeft aria-hidden size={22} />
           回結果
         </button>
       )}
       <div className="receipt !pb-4 !pt-4">
-        <div className="receipt-head">
-          <h1 className="min-w-0 flex-1 text-[22px] font-black leading-tight" data-testid="store-name">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="min-w-0 flex-1 text-[24px] font-extrabold leading-tight" data-testid="store-name">
             {restaurant.name}
           </h1>
-          <span className="amount shrink-0 text-small text-carbon">{walkOrKm(distanceM)}</span>
+          <span className="flex shrink-0 items-center gap-1 text-small text-carbon">
+            <Footprints aria-hidden size={14} />
+            {walkOrKm(distanceM)}
+          </span>
         </div>
         {(restaurant.is_test_data || lines.length > 0) && (
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-small leading-tight">
@@ -56,19 +61,23 @@ export function StorePanel({
             )}
           </p>
         )}
-        <p className="mt-1 text-small">{restaurant.address}</p>
+        <p className="mt-1.5 flex items-start gap-1 text-small text-carbon">
+          <MapPin aria-hidden size={14} className="mt-0.5 shrink-0" />
+          {restaurant.address}
+        </p>
         <a
           href={googleMapsDirectionsUrl(restaurant.latitude, restaurant.longitude)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={onNavigate}
           data-testid="store-navigate"
-          className="btn-ink mt-3 h-12 w-full text-[16px]"
+          className="btn-ink mt-4 h-12 w-full gap-2 text-[16px]"
         >
+          <Navigation aria-hidden size={18} />
           導航到這家
         </a>
 
-        <h2 className="mt-4 border-b-2 border-ink pb-1.5 text-[15px] font-black">
+        <h2 className="-mx-4 mt-5 bg-soft px-4 py-2 text-[15px] font-bold">
           預算內（{budget} 元以內，{within.length} 道）
         </h2>
         {within.length === 0 ? (
@@ -84,14 +93,14 @@ export function StorePanel({
         )}
 
         {others.length > 0 && (
-          <div className="mt-3 border-t-2 border-dotted border-leader pt-1">
+          <div className="mt-3">
             <button
               type="button"
               aria-expanded={showOthers}
               aria-controls="store-others"
               onClick={() => setShowOthers((o) => !o)}
               data-testid="store-others-toggle"
-              className="link-carbon text-aux"
+              className="opt opt-pill"
             >
               {showOthers ? '收合其他餐點' : `其他餐點（${others.length} 道）`}
             </button>

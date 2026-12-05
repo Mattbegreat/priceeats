@@ -27,7 +27,7 @@ export function InfoCard({ heading, children }: { heading: string; children: Rea
   return (
     <section className="receipt" aria-label={heading}>
       <div className="receipt-head">
-        <h2 className="text-[17px] font-black">{heading}</h2>
+        <h2 className="text-[17px] font-bold">{heading}</h2>
       </div>
       <div className="mt-3 space-y-2 text-pretty text-[15px] leading-relaxed">{children}</div>
     </section>

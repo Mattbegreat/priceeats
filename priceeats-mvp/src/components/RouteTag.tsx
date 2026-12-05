@@ -4,8 +4,8 @@ import { LINES } from '@/lib/geo/station';
 /** 路線標籤：左側色塊＋路線名稱 (文字維持 ink 色，色塊只做辨識) */
 export function RouteTag({ line }: { line: LineCode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-small font-bold leading-none" data-testid="route-tag" data-line={line}>
-      <span aria-hidden className="inline-block h-4 w-1.5" style={{ backgroundColor: LINES[line].color }} />
+    <span className="inline-flex items-center gap-1.5 text-small font-medium leading-none text-carbon" data-testid="route-tag" data-line={line}>
+      <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: LINES[line].color }} />
       {LINES[line].name}
     </span>
   );

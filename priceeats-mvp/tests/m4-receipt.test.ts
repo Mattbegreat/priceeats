@@ -85,24 +85,25 @@ describe('M4-9 餐點頁「這家店 N 元內還有」「多加一點預算」',
   });
 });
 
-describe('M4 收據風格 token', () => {
+describe('UI v2 App 風格 token (原 M4 收據風格，1205 改版後換色票)', () => {
   it('色票寫成 CSS 變數與 Tailwind theme，命名同規格', () => {
     const css = read('src/app/globals.css');
     const want: Record<string, string> = {
-      ground: '213 222 230',
-      paper: '251 251 247',
-      ink: '34 37 42',
-      carbon: '43 76 155',
-      stamp: '210 51 43',
-      leader: '154 163 173',
-      edge: '185 196 206',
+      ground: '255 255 255',
+      paper: '255 255 255',
+      soft: '246 246 246',
+      ink: '26 26 26',
+      carbon: '107 107 107',
+      stamp: '200 40 30',
+      leader: '235 235 235',
+      edge: '235 235 235',
     };
     for (const [k, v] of Object.entries(want)) expect(css).toContain(`--${k}: ${v};`);
     const tw = read('tailwind.config.ts');
     for (const k of Object.keys(want)) expect(tw).toMatch(new RegExp(`${k}: token\\('${k}'\\)`));
     expect(tw).not.toMatch(/#[0-9a-fA-F]{6}/); // theme 不散落 hex
-    expect(tw).toContain('Noto Sans TC');
-    expect(tw).toContain('IBM Plex Mono');
+    expect(tw).toContain('PingFang TC');
+    expect(tw).not.toContain('IBM Plex Mono');
   });
   it('元件不再使用舊色票與餐點示意圖', () => {
     const files = ['App', 'HomeView', 'ResultsView', 'StoreCard', 'FoodDetailSheet', 'FoodCard', 'FavoritesView', 'MapView', 'UploadView', 'BottomNav'];
@@ -111,11 +112,12 @@ describe('M4 收據風格 token', () => {
       expect(src, n).not.toMatch(/forest|\blime\b|canvas|text-mute|border-line|rounded-card|FoodIllustration|FoodImage/);
     }
   });
-  it('字型：layout 以 <link> 載入 Noto Sans TC 與 IBM Plex Mono，不新增 npm 套件', () => {
+  it('字型：系統字體堆疊 (PingFang TC、Noto Sans TC)，不載入外部字型、無等寬字，不新增 npm 套件', () => {
     const layout = read('src/app/layout.tsx');
-    expect(layout).toContain('family=Noto+Sans+TC:wght@400;500;700;900');
-    expect(layout).toContain('family=IBM+Plex+Mono:wght@500;600');
-    expect(layout).toContain('display=swap');
+    expect(layout).not.toContain('fonts.googleapis.com');
+    const css = read('src/app/globals.css');
+    expect(css).toContain('-apple-system, "PingFang TC", "Noto Sans TC"');
+    expect(css).not.toMatch(/IBM Plex Mono|monospace|dotted|dashed/);
     const pkg = JSON.parse(read('package.json'));
     expect(Object.keys(pkg.dependencies).sort()).toEqual(['leaflet', 'lucide-react', 'next', 'react', 'react-dom', 'react-leaflet', 'zod']);
   });
@@ -127,8 +129,8 @@ describe('M4-6 加到主畫面 (manifest)', () => {
     expect(m.name).toContain('PriceEats');
     expect(m.short_name).toBe('PriceEats');
     expect(m.display).toBe('standalone');
-    expect(m.theme_color).toBe('#D5DEE6');
-    expect(m.background_color).toBe('#D5DEE6');
+    expect(m.theme_color).toBe('#FFFFFF');
+    expect(m.background_color).toBe('#FFFFFF');
     expect(m.start_url).toBe('./');
   });
   it('有 192／512 PNG 圖示與 maskable', () => {
@@ -145,7 +147,7 @@ describe('M4-6 加到主畫面 (manifest)', () => {
   });
   it('layout：theme color 與 apple-touch-icon', () => {
     const layout = read('src/app/layout.tsx');
-    expect(layout).toContain("themeColor: '#D5DEE6'");
+    expect(layout).toContain("themeColor: '#FFFFFF'");
     expect(layout).toContain('apple-touch-icon');
     expect(layout).toContain('appleWebApp');
   });

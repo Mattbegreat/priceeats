@@ -349,7 +349,7 @@ export function App() {
   return (
     <div className="min-h-screen pb-24">
       {refreshing && data && !loadError && (
-        <div role="status" className="bg-paper px-5 py-1 text-center text-small font-bold">
+        <div role="status" className="bg-white px-5 py-1 text-center text-small font-bold">
           更新附近餐點中…
         </div>
       )}

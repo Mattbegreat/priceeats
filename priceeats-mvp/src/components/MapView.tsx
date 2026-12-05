@@ -122,7 +122,7 @@ export function MapView({
 
       {mode === 'map' && (
         <div>
-          <div className="relative h-[52vh] min-h-[320px] overflow-hidden border-2 border-ink" data-testid="map-box">
+          <div className="relative h-[52vh] min-h-[320px] overflow-hidden border border-leader rounded-xl" data-testid="map-box">
             <MapContainer
               center={[params.lat, params.lng]}
               zoom={14}

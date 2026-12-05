@@ -369,7 +369,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     for (let i = 0; i < n; i++) {
       assert.equal(await stores.nth(i).getByTestId('food-card').count(), 0, '卡上不再展開餐點列');
       assert.equal(await stores.nth(i).getByTestId('card-price').count(), 1, '每卡只有 1 道代表餐點');
-      assert.match(await stores.nth(i).innerText(), /預算內/, '每張收據都蓋「預算內」章');
+      assert.match(await stores.nth(i).innerText(), /預算內/, '每張卡都標示「預算內」');
       assert.equal(await stores.nth(i).getByTestId('store-menu-btn').count(), 1, '每卡都有「查看菜單」');
     }
     // 代表餐點＝該店最貼近預算 (店家頁預算內第一道)
@@ -577,7 +577,7 @@ describe('M4 第一屏 (375x812)', () => {
     await context.close();
   });
 
-  it('整站套用收據風格：底色 ground、卡片 paper 無圓角、字型 stack 含 Noto Sans TC／IBM Plex Mono、導覽四項文字', async () => {
+  it('整站套用 App 風格：白底、卡片白底 16px 圓角、系統字體 (無等寬字)、導覽四項文字、目前頁黑色', async () => {
     const { context, page } = await open('?view=results');
     await page.getByTestId('store-card').first().waitFor();
     const s = await page.evaluate(() => {
@@ -593,13 +593,13 @@ describe('M4 第一屏 (375x812)', () => {
         active: cs(document.querySelector('nav [aria-current="page"]'), 'color'),
       };
     });
-    assert.equal(s.body, 'rgb(213, 222, 230)');
-    assert.equal(s.card, 'rgb(251, 251, 247)');
-    assert.equal(s.radius, '0px');
-    assert.match(s.font, /Noto Sans TC/);
-    assert.match(s.mono, /IBM Plex Mono/);
+    assert.equal(s.body, 'rgb(255, 255, 255)');
+    assert.equal(s.card, 'rgb(255, 255, 255)');
+    assert.equal(s.radius, '16px');
+    assert.match(s.font, /PingFang TC/);
+    assert.doesNotMatch(s.mono, /mono/i);
     assert.deepEqual(s.nav, ['找餐點', '地圖', '傳菜單', '收藏']);
-    assert.equal(s.active, 'rgb(210, 51, 43)');
+    assert.equal(s.active, 'rgb(26, 26, 26)');
     await context.close();
   });
 
@@ -641,7 +641,7 @@ describe('M4 第一屏 (375x812)', () => {
     await cards(page).first().waitFor();
     const head = await page.getByTestId('center-text').innerText();
     assert.match(head, /500m$/, '頁首維持公尺');
-    const dist = await page.getByTestId('store-card').first().locator('.receipt-head .amount').innerText();
+    const dist = await page.getByTestId('store-card').first().getByTestId('store-walk').innerText();
     assert.match(dist, /^(走路約\d+分|\d+\.\dkm)$/);
     await openDrawer(page);
     const g = page.getByRole('group', { name: '走多遠' });
@@ -782,7 +782,7 @@ for (const size of SIZES) {
         assert.deepEqual(await smallTargets(page), [], `${p} 觸控目標小於 44px`);
         assert.deepEqual(await lowContrast(page), [], `${p} 對比不足`);
         const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-        assert.equal(bg, 'rgb(213, 222, 230)', `${p} 樣式表有載入 (ground 底色)`);
+        assert.equal(bg, 'rgb(255, 255, 255)', `${p} 樣式表有載入 (白底)`);
         assert.deepEqual(errors, [], p);
         await context.close();
       }
@@ -871,7 +871,7 @@ describe('M6 說明頁與入口頁', () => {
   it('M5 追加：「走路約N分」數字前後沒有空格', async () => {
     const { context, page } = await open('?view=results&budget=200');
     await cards(page).first().waitFor();
-    const texts = await page.getByTestId('store-card').locator('.receipt-head .amount').allInnerTexts();
+    const texts = await page.getByTestId('store-card').getByTestId('store-walk').allInnerTexts();
     assert.ok(texts.length > 0);
     for (const t of texts) assert.ok(/^(走路約\d+分|\d+\.\dkm)$/.test(t), t);
     await context.close();

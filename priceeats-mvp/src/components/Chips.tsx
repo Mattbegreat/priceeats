@@ -59,13 +59,13 @@ export function distOptionText(d: number): string {
   return d <= WALK_LABEL_MAX_M ? `走路 ${walkMinutes(d)} 分（${distLabel(d)}）` : distLabel(d);
 }
 
-/** 走多遠：走路 7 分（500m）／走路 14 分（1km）／2km／5km (mono 方角) */
-export function DistanceChips({ value, onChange }: { value: number; onChange: (d: number) => void }) {
+/** 走多遠：走路 7 分（500m）／走路 14 分（1km）／2km／5km  */
+export function DistanceChips({ value, onChange, row = false }: { value: number; onChange: (d: number) => void; /** 橫向捲動列：只顯示短標籤，不換行 */ row?: boolean }) {
   return (
-    <div role="group" aria-label="走多遠" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="走多遠" className={row ? 'contents' : 'flex flex-wrap gap-2'}>
       {DIST_OPTIONS.map((d) => (
-        <button key={d} type="button" aria-label={`距離 ${distLabel(d)}`} aria-pressed={value === d} onClick={() => onChange(d)} className="opt opt-mono opt-compact !text-[14px]">
-          {distOptionText(d)}
+        <button key={d} type="button" aria-label={`距離 ${distLabel(d)}`} aria-pressed={value === d} onClick={() => onChange(d)} className="opt opt-mono opt-compact !px-2.5 !text-[13px]">
+          {row ? distLabel(d) : distOptionText(d)}
         </button>
       ))}
     </div>

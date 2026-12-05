@@ -22,22 +22,22 @@ export interface DrawerLoc {
   onPickPreset: (name: string) => void;
 }
 
-const sec = 'flex flex-col gap-2 border-b-2 border-dotted border-leader pb-3.5';
-const secTitle = 'text-[15px] font-black';
+const sec = 'flex flex-col gap-2 border-b border-leader pb-3.5';
+const secTitle = 'text-[15px] font-bold';
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="relative flex min-h-[44px] items-center gap-2.5 text-[16px] font-bold focus-within:outline focus-within:outline-[3px] focus-within:outline-carbon">
       <input type="checkbox" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span aria-hidden className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center border-2 border-ink bg-paper">
-        {checked && <span className="h-2.5 w-2.5 bg-ink" />}
+      <span aria-hidden className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border border-ink bg-white">
+        {checked && <span className="h-2.5 w-2.5 rounded-sm bg-ink" />}
       </span>
       {label}
     </label>
   );
 }
 
-/** 改條件：從底部滑出的紙色抽屜，樣式同收據 (欄位名左、選項右)。變動即時更新，按「看 N 道」關閉。 */
+/** 改條件：從底部滑出的白色抽屜。變動即時更新，按「看 N 道」關閉。 */
 export function FilterDrawer({
   params,
   onParams,
@@ -88,10 +88,10 @@ export function FilterDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="改條件"
-        className={`relative flex max-h-[94dvh] w-full max-w-xl flex-col border-t-2 border-ink bg-paper ${closing ? 'drawer-out' : 'drawer-in'}`}
+        className={`relative flex max-h-[94dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white ${closing ? 'drawer-out' : 'drawer-in'}`}
       >
         <div className="flex items-center justify-between px-5 pt-3">
-          <h2 className="text-[22px] font-black">改條件</h2>
+          <h2 className="text-[22px] font-bold">改條件</h2>
           <button ref={closeRef} type="button" onClick={requestClose} className="link-carbon text-[15px]">
             關閉
           </button>
@@ -123,7 +123,7 @@ export function FilterDrawer({
             <Check label="也顯示單點小菜、湯品" checked={params.sides} onChange={(sides) => onParams({ sides })} />
             <Check label="也顯示多人份" checked={params.multi} onChange={(multi) => onParams({ multi })} />
           </div>
-          <section className={`${sec} border-b-0 border-t-2 border-dotted border-leader pb-0 pt-3.5`} aria-label="出發點">
+          <section className={`${sec} border-b-0 border-t border-leader pb-0 pt-3.5`} aria-label="出發點">
             <h3 className={secTitle}>出發點</h3>
             <div className="flex flex-wrap items-center gap-x-4">
               <div className="min-w-[150px] flex-1">
@@ -133,7 +133,7 @@ export function FilterDrawer({
             </div>
           </section>
           {!real && (
-            <section className={`${sec} border-b-0 border-t-2 border-dotted border-leader pb-0 pt-3.5`} aria-label="最低評分 (測試資料)">
+            <section className={`${sec} border-b-0 border-t border-leader pb-0 pt-3.5`} aria-label="最低評分 (測試資料)">
               <h3 className={secTitle}>最低評分 (測試資料)</h3>
               <div className="flex flex-wrap gap-2" role="group" aria-label="最低評分">
                 {RATING_OPTIONS.map((r) => (

@@ -199,12 +199,12 @@ export function UploadView({
 
       <section className="receipt text-[15px] leading-relaxed" aria-label="傳菜單說明" data-testid="upload-intro">
         <div className="receipt-head">
-          <h2 className="text-[17px] font-black">為什麼傳</h2>
+          <h2 className="text-[17px] font-bold">為什麼傳</h2>
         </div>
         <p className="mt-2">附近的店還沒收錄，或菜單價格已經不一樣。</p>
         <p>你傳的菜單，能讓更多人查到店內價。</p>
         <div className="receipt-head mt-4">
-          <h2 className="text-[17px] font-black">傳了之後</h2>
+          <h2 className="text-[17px] font-bold">傳了之後</h2>
         </div>
         <ul className="mt-2 list-disc space-y-0.5 pl-5">
           <li>先標示為「待確認」。</li>
@@ -214,7 +214,7 @@ export function UploadView({
       </section>
 
       <section className="receipt space-y-2" aria-label="菜單照片">
-        <label className="block text-[15px] font-black" htmlFor="menu-file">
+        <label className="block text-[15px] font-bold" htmlFor="menu-file">
           菜單照片 (JPEG／PNG／WebP，8MB 以內)
         </label>
         {/* 原生 input 只做視覺隱藏 (sr-only)，由中文按鈕觸發；aria-label 與 E2E 的選取方式不變 */}
@@ -248,7 +248,7 @@ export function UploadView({
         )}
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="菜單預覽" className="max-h-64 w-full border-2 border-ink object-contain" data-testid="menu-preview" />
+          <img src={preview} alt="菜單預覽" className="max-h-64 w-full border border-leader rounded-xl object-contain" data-testid="menu-preview" />
         )}
         {ocrMsg && (
           <p role="status" className="note-box" data-testid="ocr-msg">
@@ -258,7 +258,7 @@ export function UploadView({
       </section>
 
       <section className="receipt space-y-3" aria-label="店家與位置">
-        <label className="block text-[15px] font-black">
+        <label className="block text-[15px] font-bold">
           店名 (必填)
           <input aria-label="店名" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={`${input} mt-1`} />
         </label>
@@ -303,10 +303,10 @@ export function UploadView({
       </section>
 
       <section className="receipt space-y-3" aria-label="餐點與價格">
-        <h2 className="text-[15px] font-black">人工輸入餐點與價格 (店內價格)</h2>
+        <h2 className="text-[15px] font-bold">人工輸入餐點與價格 (店內價格)</h2>
         <div className="space-y-2">
           {rows.map((r, i) => (
-            <div key={i} className="space-y-2 border-2 border-dotted border-leader p-2" data-testid="menu-row">
+            <div key={i} className="space-y-2 border border-leader rounded-xl p-2" data-testid="menu-row">
               <input aria-label={`餐點名稱 ${i + 1}`} placeholder="餐點名稱" value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} className={input} />
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
                 <input aria-label={`價格 ${i + 1}`} placeholder="價格 (元)" inputMode="numeric" value={r.price} onChange={(e) => setRow(i, { price: e.target.value })} className={`${input} amount`} />
@@ -322,7 +322,7 @@ export function UploadView({
                   aria-label={`刪除第 ${i + 1} 列`}
                   disabled={rows.length === 1}
                   onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))}
-                  className="tap flex items-center justify-center border-2 border-ink disabled:opacity-40"
+                  className="tap flex items-center justify-center border border-leader rounded-xl disabled:opacity-40"
                 >
                   <Trash2 size={16} aria-hidden />
                 </button>

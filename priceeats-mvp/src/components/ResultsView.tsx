@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, MapPin, SlidersHorizontal } from 'lucide-react';
 import { centerLabel } from '@/data/centers';
 import { linesAt } from '@/lib/geo/station';
 import { distLabel } from '@/lib/search/params';
@@ -79,61 +80,66 @@ export function ResultsView({
   const where = loc.source === 'gps' ? '目前位置' : centerLabel(params);
   return (
     <div>
-      <header className="space-y-2 pb-2.5">
-        <div className="flex items-center justify-between text-small font-bold">
-          <span>PriceEats</span>
-          <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-            <span className="amount text-carbon" data-testid="center-text">
+      <header className="sticky top-0 z-20 -mx-5 bg-white px-5 pb-2 pt-1" aria-hidden={drawer || undefined} {...({ inert: drawer ? "" : undefined } as object)}>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setDrawer(true)}
+            aria-label="切換地點與條件"
+            className="tap flex min-w-0 items-center gap-1.5 text-left"
+          >
+            <MapPin aria-hidden size={20} className="shrink-0" />
+            <span className="min-w-0 truncate text-[17px] font-bold" data-testid="center-text">
               {where} {distLabel(params.dist)}
             </span>
-            <RouteTags lines={lines} />
-          </span>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-          <h1 className="text-title">
-            今天的{params.cat === '不限' ? '餐點' : params.cat}
-            <br />
-            不超過
-          </h1>
-          <span className="amount text-[clamp(48px,17vw,64px)] leading-[0.95] tracking-[-2px]" data-testid="budget-value">
-            ${params.budget}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <p className="flex-1 text-aux" data-testid="result-summary" aria-live="polite">
-            <span data-testid="result-count">
-              <span className="amount">{results.length}</span>
-            </span>{' '}
-            道{results.length > 0 && `，先列${SORT_PHRASE[params.sort]}的`}
-            {results.length > 0 && <span className="sr-only" data-testid="store-count">{` · ${groups.length} 家店`}</span>}
-          </p>
-          <button type="button" data-testid="open-filter" onClick={() => setDrawer(true)} className="btn-ink h-11 shrink-0 px-4 text-[15px] font-bold">
-            改條件
+            <ChevronDown aria-hidden size={18} className="shrink-0" />
           </button>
-          <ShareButton
-            getText={() => resultsShareText(where, params.budget, results.length)}
-            className="btn-line h-11 shrink-0 px-4 text-[15px] font-bold"
-            location="results"
-            testId="share-results"
-          />
+          <span className="flex shrink-0 items-center gap-2">
+            <RouteTags lines={lines} />
+            <ShareButton
+              icon
+              getText={() => resultsShareText(where, params.budget, results.length)}
+              className="btn-line h-11 w-11 shrink-0"
+              location="results"
+              testId="share-results"
+            />
+          </span>
+        </div>
+        <div
+          className="chip-scroll -mx-5 mt-1 flex items-center gap-2 overflow-x-auto px-5 py-1"
+          data-testid={desktop ? 'desktop-filters' : 'filter-row'}
+        >
+          <BudgetControl compact row value={params.budget} onChange={(budget) => onParams({ budget })} />
+          <DistanceChips row value={params.dist} onChange={(dist) => onParams({ dist })} />
+          <button type="button" data-testid="open-filter" onClick={() => setDrawer(true)} className="opt opt-pill opt-compact gap-1.5">
+            <SlidersHorizontal aria-hidden size={16} />
+            篩選
+          </button>
         </div>
       </header>
-      {desktop && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3" data-testid="desktop-filters">
-          <BudgetControl compact value={params.budget} onChange={(budget) => onParams({ budget })} />
-          <DistanceChips value={params.dist} onChange={(dist) => onParams({ dist })} />
-        </div>
-      )}
+      <div className="pb-3 pt-2">
+        <h1 className="text-[18px] font-bold leading-snug" data-testid="results-heading">
+          {where}附近 · {params.cat !== '不限' && `${params.cat} · `}
+          <span data-testid="budget-value">${params.budget}</span> 以內 · {groups.length} 家店
+        </h1>
+        <p className="mt-0.5 text-small text-carbon" data-testid="result-summary" aria-live="polite">
+          <span data-testid="result-count">
+            <span className="amount">{results.length}</span>
+          </span>{' '}
+          道{results.length > 0 && `，先列${SORT_PHRASE[params.sort]}的`}
+          {results.length > 0 && <span className="sr-only" data-testid="store-count">{` · ${groups.length} 家店`}</span>}
+        </p>
+      </div>
       <div className="mb-3">
         <LocationNote note={loc.note} />
       </div>
       {results.length === 0 ? (
         <EmptyState index={index} params={params} onParams={onParams} onPickArea={loc.onPickPreset} onUpload={onUpload} />
       ) : desktop ? (
-        <div className="grid grid-cols-[minmax(340px,420px)_minmax(0,1fr)] items-start gap-8" data-testid="desktop-split">
+        <div className="grid grid-cols-[minmax(340px,420px)_minmax(0,1fr)] items-start gap-6" data-testid="desktop-split">
           <ul
             ref={listRef}
-            className="flex flex-col gap-6 overflow-y-auto pb-4 pr-2"
+            className="flex flex-col gap-3 overflow-y-auto pb-4 pr-2"
             style={listH ? { height: listH } : { height: 'calc(100vh - 360px)' }}
             data-testid="result-list"
           >
@@ -148,7 +154,7 @@ export function ResultsView({
           </div>
         </div>
       ) : (
-        <ul className="flex flex-col gap-6 pb-2" data-testid="result-list">
+        <ul className="flex flex-col gap-3 pb-2" data-testid="result-list">
           {groups.map((g) => (
             <li key={g.restaurantId}>
               <StoreCard group={g} lines={lines} onSelect={onOpenStore} />
