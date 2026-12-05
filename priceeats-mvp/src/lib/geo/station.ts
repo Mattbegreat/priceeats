@@ -8,8 +8,8 @@ export const LINES: Record<LineCode, { name: string; color: string }> = {
   BL: { name: '板南線', color: '#0070BD' },
 };
 
-/** 沒有明確站點時的左邊線色：用既有 ink 色票 */
-export const NO_LINE_COLOR = 'rgb(var(--ink))';
+/** 沒有明確站點時的選中卡線色：品牌綠 (v3) */
+export const NO_LINE_COLOR = 'rgb(var(--brand))';
 
 /** 離搜尋中心最近的捷運站；超過 maxM 公尺 (預設 400) 回 null */
 export function nearestStation(center: LatLng, maxM = 400): Station | null {

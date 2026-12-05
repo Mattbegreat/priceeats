@@ -13,3 +13,9 @@ export function walkOrKm(meters: number): string {
   if (meters <= WALK_LABEL_MAX_M) return `走路約${walkMinutes(meters)}分`;
   return `${(meters / 1000).toFixed(1)}km`;
 }
+
+/** v3 店家卡、店家頁：≤ 1500m 顯示「步行約 N 分鐘」，超過顯示公里 */
+export function walkLabel(meters: number): string {
+  if (meters <= WALK_LABEL_MAX_M) return `步行約 ${walkMinutes(meters)} 分鐘`;
+  return `${(meters / 1000).toFixed(1)}km`;
+}

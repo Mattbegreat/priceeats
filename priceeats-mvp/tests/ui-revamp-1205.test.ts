@@ -47,8 +47,8 @@ describe('nearestStation', () => {
     expect(nearestStation({ lat: 25.08, lng: 121.58 })).toBeNull();
     expect(nearestStation({ lat: 25.08, lng: 121.58 }, 1000)?.name).toBe('港墘站');
   });
-  it('沒有站點時邊線色用 ink 色票，有站點用路線色', () => {
-    expect(accentColor([])).toBe('rgb(var(--ink))');
+  it('沒有站點時邊線色用品牌綠 (v3)，有站點用路線色', () => {
+    expect(accentColor([])).toBe('rgb(var(--brand))');
     expect(accentColor(['BR'])).toBe('#C48C31');
   });
 });

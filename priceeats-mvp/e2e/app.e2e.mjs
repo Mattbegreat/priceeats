@@ -97,6 +97,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     await dialog.getByTestId('fav-toggle').click();
     assert.equal(await dialog.getByTestId('fav-toggle').getAttribute('aria-pressed'), 'true');
     await dialog.getByRole('button', { name: '回店家' }).click();
+    await page.getByTestId('store-back').click(); // v3：店家頁隱藏底部分頁，先回結果頁
     await page.getByTestId('nav-favorites').click();
     await page.getByTestId('fav-list').waitFor();
     await page.reload();
@@ -224,8 +225,8 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
   it('20b. 餐點頁：這家店 N 元內還有 (最多 5 道、皆 <= 預算)、多加一點預算 (最多 3 道、預算 < 價格 <= 預算+20)；點同店餐點可切換', async () => {
     const { context, page } = await open('?view=results&budget=100&dist=5000');
     await cards(page).first().waitFor();
-    // 找一家預算內有 2 道以上的店 (卡上寫「另有 N 道預算內」)，進店家頁開第一道
-    const withMore = page.getByTestId('store-card').filter({ has: page.getByTestId('store-more') }).first();
+    // 找一家預算內有 2 道以上的店 (卡上連結寫「看這家全部 N 道餐點」)，進店家頁開第一道
+    const withMore = page.getByTestId('store-card').filter({ hasText: '看這家全部' }).first();
     await withMore.waitFor();
     await withMore.getByTestId('store-menu-btn').click();
     await page.getByTestId('store-within').getByTestId('food-card').first().click();
@@ -296,7 +297,7 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
 
   it('23. 傳菜單：檔案驗證、OCR 未設定時切到人工輸入、不顯示辨識成功、送出為待確認', async () => {
     const { context, page } = await open();
-    await page.getByTestId('nav-upload').click();
+    await page.goto(server.url + '?view=upload');
     const file = page.getByLabel('選擇菜單照片');
     await file.setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') });
     assert.match(await page.getByTestId('file-error').innerText(), /JPEG、PNG、WebP/);
@@ -368,21 +369,21 @@ describe('E2E (build:demo 的 out/，chromium 375x812)', () => {
     const n = await stores.count();
     for (let i = 0; i < n; i++) {
       assert.equal(await stores.nth(i).getByTestId('food-card').count(), 0, '卡上不再展開餐點列');
-      assert.equal(await stores.nth(i).getByTestId('card-price').count(), 1, '每卡只有 1 道代表餐點');
-      assert.match(await stores.nth(i).innerText(), /預算內/, '每張卡都標示「預算內」');
+      const cp = await stores.nth(i).getByTestId('card-price').count();
+      assert.ok(cp >= 1 && cp <= 2, `v3：每卡 1–2 道代表餐點 (${cp})`);
       assert.equal(await stores.nth(i).getByTestId('store-menu-btn').count(), 1, '每卡都有「查看菜單」');
     }
     // 代表餐點＝該店最貼近預算 (店家頁預算內第一道)
-    const more = page.getByTestId('store-card').filter({ has: page.getByTestId('store-more') }).first();
+    const more = page.getByTestId('store-card').filter({ hasText: '看這家全部' }).first();
     await more.waitFor();
-    const repPrice = num(await more.getByTestId('card-price').innerText());
-    const moreN = num(await more.getByTestId('store-more').innerText());
+    const repPrice = num(await more.getByTestId('card-price').first().innerText());
+    const moreN = num(await more.getByTestId('store-menu-btn').innerText());
     await more.getByTestId('store-menu-btn').click();
     const within = page.getByTestId('store-within').getByTestId('food-card');
     const prices = (await within.locator('.amount').allInnerTexts()).map(num);
     assert.equal(prices[0], repPrice);
     assert.deepEqual(prices, [...prices].sort((a, b) => b - a), '店內依價格高到低');
-    assert.equal(prices.length, moreN + 1);
+    assert.equal(prices.length, moreN, '連結上的 N ＝ 店家頁預算內道數');
     await context.close();
   });
 
@@ -473,7 +474,7 @@ for (const size of SIZES) {
       await check('首頁');
       await page.getByTestId('center-button').click();
       await check('首頁 (出發點面板)');
-      for (const id of ['nav-map', 'nav-upload', 'nav-favorites']) {
+      for (const id of ['nav-map', 'nav-favorites']) {
         await page.getByTestId(id).click();
         await page.waitForTimeout(300);
         await check(id);
@@ -502,10 +503,11 @@ for (const size of SIZES) {
       report['餐點頁 (回報表單)'] = await smallTargets(page);
       await page.getByTestId('fav-toggle').click();
       await page.getByRole('button', { name: '回店家' }).click();
+      await page.getByTestId('store-back').click(); // v3：店家頁隱藏底部分頁
       await page.getByTestId('nav-favorites').click();
       await page.getByTestId('fav-list').waitFor();
       report['收藏'] = await smallTargets(page);
-      await page.getByTestId('nav-upload').click();
+      await page.goto(server.url + '?view=upload');
       await page.getByLabel('選擇菜單照片').waitFor({ state: 'attached' });
       report['傳菜單'] = await smallTargets(page);
       const bad = Object.entries(report).filter(([, v]) => v.length > 0);
@@ -598,8 +600,8 @@ describe('M4 第一屏 (375x812)', () => {
     assert.equal(s.radius, '16px');
     assert.match(s.font, /PingFang TC/);
     assert.doesNotMatch(s.mono, /mono/i);
-    assert.deepEqual(s.nav, ['找餐點', '地圖', '傳菜單', '收藏']);
-    assert.equal(s.active, 'rgb(26, 26, 26)');
+    assert.deepEqual(s.nav, ['找餐點', '地圖', '收藏']);
+    assert.equal(s.active, 'rgb(11, 107, 85)');
     await context.close();
   });
 
@@ -640,9 +642,9 @@ describe('M4 第一屏 (375x812)', () => {
     const { context, page } = await open('?view=results&budget=200');
     await cards(page).first().waitFor();
     const head = await page.getByTestId('center-text').innerText();
-    assert.match(head, /500m$/, '頁首維持公尺');
+    assert.match(head, /附近$/, 'v3 頁首為「…附近」，距離改在下拉膠囊');
     const dist = await page.getByTestId('store-card').first().getByTestId('store-walk').innerText();
-    assert.match(dist, /^(走路約\d+分|\d+\.\dkm)$/);
+    assert.match(dist, /^(步行約 \d+ 分鐘|\d+\.\dkm)$/);
     await openDrawer(page);
     const g = page.getByRole('group', { name: '走多遠' });
     assert.equal(await g.getByRole('button', { name: '距離 500m' }).innerText(), '走路 7 分（500m）');
@@ -849,7 +851,7 @@ describe('M6 說明頁與入口頁', () => {
 
   it('傳菜單頁上方有「為什麼傳、傳了之後」說明', async () => {
     const { context, page } = await open();
-    await page.getByTestId('nav-upload').click();
+    await page.goto(server.url + '?view=upload');
     const t = await page.getByTestId('upload-intro').innerText();
     assert.match(t, /為什麼傳/);
     assert.match(t, /傳了之後/);
@@ -868,12 +870,12 @@ describe('M6 說明頁與入口頁', () => {
     await b.context.close();
   });
 
-  it('M5 追加：「走路約N分」數字前後沒有空格', async () => {
+  it('v3：店家卡步行時間為「步行約 N 分鐘」(或公里)', async () => {
     const { context, page } = await open('?view=results&budget=200');
     await cards(page).first().waitFor();
     const texts = await page.getByTestId('store-card').getByTestId('store-walk').allInnerTexts();
     assert.ok(texts.length > 0);
-    for (const t of texts) assert.ok(/^(走路約\d+分|\d+\.\dkm)$/.test(t), t);
+    for (const t of texts) assert.ok(/^(步行約 \d+ 分鐘|\d+\.\dkm)$/.test(t), t);
     await context.close();
   });
 });
@@ -918,13 +920,13 @@ describe('介面改版預覽 1205：手機 390x844', () => {
       [...document.querySelectorAll('[data-testid="store-card"]')].map((c) => {
         const cr = c.getBoundingClientRect();
         const b = c.querySelector('[data-testid="store-menu-btn"]').getBoundingClientRect();
-        return { right: Math.round(cr.right - b.right), bottom: Math.round(cr.bottom - b.bottom), w: Math.round(b.width), h: Math.round(b.height) };
+        return { left: Math.round(b.left - cr.left), bottom: Math.round(cr.bottom - b.bottom), h: Math.round(b.height) };
       }),
     );
     assert.ok(pos.length >= 3, `店數 ${pos.length}`);
     for (const p of pos) {
-      assert.deepEqual(p, pos[0], '每張卡的「查看菜單」位置與大小一致');
-      assert.ok(p.h >= 44 && p.w >= 44, `按鈕尺寸 ${p.w}x${p.h}`);
+      assert.deepEqual(p, pos[0], '每張卡的連結 (查看菜單／看這家全部) 左緣、離卡底距離與高度一致');
+      assert.ok(p.h >= 44, `按鈕高度 ${p.h}`);
     }
     // 整張卡可點：點卡片中間 (不是按鈕、不是店名文字處) 也進店家頁
     const card = page.getByTestId('store-card').nth(1);
@@ -986,7 +988,7 @@ describe('介面改版預覽 1205：手機 390x844', () => {
     const { context, page } = await open(DEEP, M);
     await page.getByTestId('store-card').first().waitFor();
     assert.match(await page.getByTestId('budget-value').innerText(), /\$90/);
-    assert.match(await page.getByTestId('center-text').innerText(), /台北車站 500m/);
+    assert.match(await page.getByTestId('center-text').innerText(), /台北車站附近/);
     await page.getByTestId('store-menu-btn').first().click();
     await page.getByTestId('store-panel').waitFor();
     const u = new URL(page.url());
@@ -1081,9 +1083,10 @@ describe('介面改版預覽 1205：桌機 1440x900', () => {
     await context.close();
   });
 
-  it('桌機有上方篩選列 (預算、距離)，改預算即時更新兩欄；BottomNav 仍在；無橫向捲動', async () => {
+  it('桌機有上方篩選列 (預算、距離)，改預算即時更新兩欄；頂部分頁在 (桌機無底部分頁)；無橫向捲動', async () => {
     const { context, page } = await open('?view=results&budget=300&dist=5000', D);
     await page.getByTestId('desktop-filters').waitFor();
+    await page.getByTestId('budget-pill').click();
     await page.getByTestId('desktop-filters').getByRole('button', { name: '$50', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="budget-value"]')?.textContent === '$50');
     assert.ok(await page.getByTestId('nav-find').isVisible());

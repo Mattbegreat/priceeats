@@ -1,20 +1,22 @@
 'use client';
 
-import { Camera, Heart, Map as MapIcon, Search, type LucideIcon } from 'lucide-react';
+import { Bookmark, MapPin, Utensils, type LucideIcon } from 'lucide-react';
 import type { ViewKey } from '@/types';
 
-/** 四項文字導覽：找餐點／地圖／傳菜單／收藏；目前頁黑色、其餘灰色。「找餐點」涵蓋首頁與結果頁。 */
+/** 三項導覽 (v3)：找餐點／地圖／收藏；選中品牌綠。「找餐點」涵蓋首頁與結果頁。傳菜單入口在店家頁與空狀態。 */
 const ITEMS: { testId: string; label: string; Icon: LucideIcon; target: ViewKey; match: ViewKey[] }[] = [
-  { testId: 'nav-find', Icon: Search, label: '找餐點', target: 'results', match: ['home', 'results', 'store'] },
-  { testId: 'nav-map', Icon: MapIcon, label: '地圖', target: 'map', match: ['map'] },
-  { testId: 'nav-upload', Icon: Camera, label: '傳菜單', target: 'upload', match: ['upload'] },
-  { testId: 'nav-favorites', Icon: Heart, label: '收藏', target: 'favorites', match: ['favorites'] },
+  { testId: 'nav-find', Icon: Utensils, label: '找餐點', target: 'results', match: ['home', 'results', 'store'] },
+  { testId: 'nav-map', Icon: MapPin, label: '地圖', target: 'map', match: ['map'] },
+  { testId: 'nav-favorites', Icon: Bookmark, label: '收藏', target: 'favorites', match: ['favorites'] },
 ];
 
-export function BottomNav({ view, onGo, favCount }: { view: ViewKey; onGo: (v: ViewKey) => void; favCount: number }) {
+type Props = { view: ViewKey; onGo: (v: ViewKey) => void; favCount: number };
+
+/** 手機：底部固定分頁列 */
+export function BottomNav({ view, onGo, favCount }: Props) {
   return (
-    <nav aria-label="主要導覽" className="fixed inset-x-0 bottom-0 z-30 border-t border-leader bg-white">
-      <ul className="mx-auto grid max-w-xl grid-cols-4">
+    <nav aria-label="主要導覽" className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-white pb-[env(safe-area-inset-bottom)]">
+      <ul className="mx-auto grid max-w-xl grid-cols-3">
         {ITEMS.map(({ testId, label, Icon, target, match }) => {
           const active = match.includes(view);
           return (
@@ -26,9 +28,9 @@ export function BottomNav({ view, onGo, favCount }: { view: ViewKey; onGo: (v: V
                 onClick={() => {
                   if (!active) onGo(target);
                 }}
-                className={`flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${active ? 'text-ink' : 'text-carbon'}`}
+                className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[13px] font-semibold ${active ? 'text-brand' : 'text-carbon'}`}
               >
-                <Icon aria-hidden size={22} strokeWidth={active ? 2.5 : 2} />
+                <Icon aria-hidden size={26} strokeWidth={active ? 2.4 : 1.8} />
                 {label}
                 {target === 'favorites' && favCount > 0 && <span className="sr-only">，{favCount} 道</span>}
               </button>
@@ -37,5 +39,39 @@ export function BottomNav({ view, onGo, favCount }: { view: ViewKey; onGo: (v: V
         })}
       </ul>
     </nav>
+  );
+}
+
+/** 桌機：頂部白色列，左字標、右文字分頁，選中下方品牌綠底線 */
+export function TopBar({ view, onGo, favCount }: Props) {
+  return (
+    <header className="border-b border-edge bg-white">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-8">
+        <span className="text-[26px] font-extrabold tracking-tight text-brand">PriceEats</span>
+        <nav aria-label="主要導覽">
+          <ul className="flex h-16 items-stretch gap-2">
+            {ITEMS.map(({ testId, label, target, match }) => {
+              const active = match.includes(view);
+              return (
+                <li key={testId} className="flex">
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    data-testid={testId}
+                    onClick={() => {
+                      if (!active) onGo(target);
+                    }}
+                    className={`relative min-w-[64px] px-4 text-[17px] font-semibold ${active ? 'text-brand after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand' : 'text-ink'}`}
+                  >
+                    {label}
+                    {target === 'favorites' && favCount > 0 && <span className="sr-only">，{favCount} 道</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+    </header>
   );
 }

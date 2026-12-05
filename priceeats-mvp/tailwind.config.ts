@@ -15,6 +15,9 @@ const config: Config = {
         carbon: token('carbon'), // 複寫藍 (距離、次要連結)
         stamp: token('stamp'), // 印章紅 (預算內印章、目前分頁、錯誤)
         leader: token('leader'), // 點線 (只用於裝飾線)
+        brand: token('brand'),
+        'brand-soft': token('brand-soft'),
+        canvas: token('canvas'),
         edge: token('edge'), // 紙邊陰影
       },
       borderRadius: { pill: '9999px' },

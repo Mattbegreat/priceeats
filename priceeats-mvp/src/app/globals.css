@@ -12,17 +12,21 @@
   --stamp: 200 40 30; /* #C8281E 錯誤、警示 */
   --leader: 235 235 235; /* #EBEBEB 細線 */
   --edge: 235 235 235; /* #EBEBEB 卡片邊框 */
+  --brand: 11 107 85; /* #0B6B55 品牌深綠 (v3) */
+  --brand-soft: 232 243 239; /* 品牌綠淡底 */
+  --canvas: 243 245 247; /* #F3F5F7 桌機頁面底 */
 }
 
 html { -webkit-text-size-adjust: 100%; }
 body { background: rgb(var(--ground)); color: rgb(var(--ink)); }
+@media (min-width: 1024px) { body { background: rgb(var(--canvas)); } }
 body { font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
 button, select, input, textarea { font-family: inherit; }
 
 /* 觸控目標至少 44px */
 .tap { min-height: 44px; min-width: 44px; }
 
-:focus-visible { outline: 3px solid rgb(var(--ink)); outline-offset: 2px; }
+:focus-visible { outline: 3px solid rgb(var(--brand)); outline-offset: 2px; }
 
 .chip-scroll { scrollbar-width: none; }
 .chip-scroll::-webkit-scrollbar { display: none; }
@@ -36,6 +40,12 @@ button, select, input, textarea { font-family: inherit; }
     border-radius: 16px;
     padding: 16px;
   }
+  .link-brand { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 700; color: rgb(var(--brand)); background: none; border: 0; padding: 0; text-align: left; }
+  /* 下拉膠囊 (手機：品牌綠淡底＋綠框；桌機：白底灰框方角) */
+  .pill-select { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 9999px; border: 1px solid rgb(var(--brand) / 0.45); background: rgb(var(--brand-soft)); color: rgb(var(--brand)); font-weight: 600; font-size: 16px; white-space: nowrap; }
+  @media (max-width: 359px) { .pill-select { padding: 0 10px; font-size: 14px; gap: 4px; } }
+  .pill-select[aria-expanded='true'] { border-color: rgb(var(--brand)); }
+  .pill-select-desk { border-radius: 8px; border-color: #C9CED4; background: #fff; color: rgb(var(--ink)); font-weight: 500; min-width: 120px; justify-content: space-between; }
   .receipt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .amount { font-weight: 700; font-variant-numeric: tabular-nums; }
   .link-carbon {
@@ -51,17 +61,17 @@ button, select, input, textarea { font-family: inherit; }
     padding: 0;
     text-align: left;
   }
-  /* 主要按鈕：黑底白字膠囊 */
+  /* 主要按鈕：品牌綠底白字 (v3) */
   .btn-ink {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
-    border-radius: 9999px;
-    background: rgb(var(--ink));
+    border-radius: 12px;
+    background: rgb(var(--brand));
     color: #fff;
-    border: 1px solid rgb(var(--ink));
+    border: 1px solid rgb(var(--brand));
     font-weight: 600;
   }
   .btn-ink:disabled { opacity: 0.6; }
@@ -91,7 +101,7 @@ button, select, input, textarea { font-family: inherit; }
     border-radius: 9999px;
     white-space: nowrap;
   }
-  .opt[aria-pressed='true'], .opt[aria-expanded='true'] { background: rgb(var(--ink)); border-color: rgb(var(--ink)); color: #fff; }
+  .opt[aria-pressed='true'], .opt[aria-expanded='true'] { background: rgb(var(--brand)); border-color: rgb(var(--brand)); color: #fff; }
   .opt-mono { min-height: 44px; min-width: 52px; padding: 0 12px; font-size: 15px; }
   .opt-compact { min-height: 44px; min-width: 48px; padding: 0 12px; font-size: 15px; }
   .opt-pill { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 15px; }

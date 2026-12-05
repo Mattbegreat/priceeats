@@ -13,7 +13,7 @@ import { KEYS, readJson, writeJson } from '@/lib/storage/safe';
 import { useIsDesktop } from '@/lib/use-desktop';
 import { createRepository } from '@/repositories';
 import type { Dataset, SearchParams, ViewKey } from '@/types';
-import { BottomNav } from './BottomNav';
+import { BottomNav, TopBar } from './BottomNav';
 import { FavoritesView } from './FavoritesView';
 import { FoodDetailSheet } from './FoodDetailSheet';
 import { HomeView } from './HomeView';
@@ -322,6 +322,7 @@ export function App() {
         onBack={closeStore}
         onOpenFood={openFood}
         onNavigate={navigateTracked}
+        onUpload={() => go('upload')}
       />
     ) : (
       <StateMessage kind="loading" text="載入中…" />
@@ -347,13 +348,14 @@ export function App() {
     );
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className={`min-h-screen ${desktop ? 'pb-6' : 'pb-24'}`}>
+      {desktop && <TopBar view={view} onGo={go} favCount={favs.length} />}
       {refreshing && data && !loadError && (
         <div role="status" className="bg-white px-5 py-1 text-center text-small font-bold">
           更新附近餐點中…
         </div>
       )}
-      <main className={`mx-auto w-full px-5 pb-6 pt-4 ${desktop && (view === 'results' || view === 'store') ? 'max-w-6xl' : 'max-w-xl'}`}>{body}</main>
+      <main className={`mx-auto w-full px-5 pb-6 pt-4 ${desktop && (view === 'results' || view === 'store') ? 'max-w-[1440px] !px-8' : 'max-w-xl'}`}>{body}</main>
       {detail && (
         <FoodDetailSheet
           view={detail}
@@ -379,7 +381,7 @@ export function App() {
           }}
         />
       )}
-      <BottomNav view={view} onGo={go} favCount={favs.length} />
+      {!desktop && view !== 'store' && <BottomNav view={view} onGo={go} favCount={favs.length} />}
     </div>
   );
 }
