@@ -6,7 +6,7 @@ import { CENTER_PRESETS, DEFAULT_CENTER } from '@/data/centers';
 import { analyticsOn, areaName, track, trackFoundMeal, trackPageView, trackReport, trackSearch, viewPagePath } from '@/lib/analytics';
 import { LOCATE_MESSAGE, locate } from '@/lib/geo/location';
 import { linesAt } from '@/lib/geo/station';
-import { buildIndex, search, toView, type FoodBase } from '@/lib/search/filter';
+import { buildIndex, dailySeed, search, toView, type FoodBase } from '@/lib/search/filter';
 import { DEFAULT_PARAMS, buildQuery, parseQuery, type UrlState } from '@/lib/search/params';
 import { storeMenu } from '@/lib/search/store-menu';
 import { KEYS, readJson, writeJson } from '@/lib/storage/safe';
@@ -113,7 +113,9 @@ export function App() {
   }, [ready, repo, params.lat, params.lng, params.dist, fetchData]);
 
   const index = useMemo(() => (data ? buildIndex(data, today) : null), [data, today]);
-  const results = useMemo(() => (index ? search(index, params) : []), [index, params]);
+  /** 同分店家每日輪替：以開頁當下的台北日期為種子，同一天順序固定 */
+  const seed = useMemo(() => dailySeed(today), [today]);
+  const results = useMemo(() => (index ? search(index, params, seed) : []), [index, params, seed]);
 
   const setSearchParams = useCallback((p: Partial<SearchParams>) => commit({ params: { ...cur.current.params, ...p } }), [commit]);
   const go = useCallback((v: ViewKey) => commit({ view: v, food: null, store: null }, 'push'), [commit]);

@@ -1,5 +1,6 @@
 import { IS_REAL_DATA } from '@/data/centers';
 import { haversineM } from '@/lib/geo/haversine';
+import { walkMinutes } from '@/lib/geo/walk';
 import { isMultiServing } from './multi-serving';
 import { isSideDish } from './side-dish';
 import { freshnessOf } from '@/lib/pricing/freshness';
@@ -43,26 +44,65 @@ export function buildIndex(data: Dataset, today: Date, real: boolean = IS_REAL_D
 
 const cmp = (a: number, b: number) => a - b;
 
-/** 排序規則：最貼近預算＝價格高到低→距離；價格最低＝價格→距離→評分；距離→價格；評分(高到低)→價格。最後以 id 保持穩定。 */
-export function compareBy(sort: SearchParams['sort']): (a: FoodView, b: FoodView) => number {
+/** FNV-1a 32 位元雜湊：同一字串永遠得到同一個數，用來做「可重現的洗牌」 */
+export function hash32(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** 同分輪替的種子：台北日期 YYYY-MM-DD (同一天固定、隔天換；分享連結同一天看到同順序) */
+export function dailySeed(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/**
+ * 排序規則：最貼近預算＝價格高到低→距離；價格最低＝價格→距離→評分；距離→價格；評分(高到低)→價格。
+ * 沒給 seed：距離用公尺精確比，最後以 id 保持穩定 (SEO 區域頁、測試用這個，結果固定)。
+ * 給了 seed (每日輪替)：距離改用畫面顯示的「步行分鐘」比，畫面上看起來同分的店 (同價、同步行分鐘、同評分)
+ * 依 hash(seed＋店 id) 輪替；同店餐點仍相鄰，再以 id 穩定。主排序不受影響。
+ */
+export function compareBy(sort: SearchParams['sort'], seed?: string): (a: FoodView, b: FoodView) => number {
   const r = (v: FoodView) => v.rating ?? -1;
+  const d = seed === undefined ? (v: FoodView) => v.distanceM : (v: FoodView) => walkMinutes(v.distanceM);
+  const memo = new Map<string, number>();
+  const rot = (v: FoodView) => {
+    const id = v.restaurant.id;
+    let h = memo.get(id);
+    if (h === undefined) {
+      h = hash32(`${seed}|${id}`);
+      memo.set(id, h);
+    }
+    return h;
+  };
   return (a, b) => {
     let c = 0;
     if (sort === 'budget') {
-      c = cmp(b.food.price, a.food.price) || cmp(a.distanceM, b.distanceM);
+      c = cmp(b.food.price, a.food.price) || cmp(d(a), d(b));
     } else if (sort === 'price') {
-      c = cmp(a.food.price, b.food.price) || cmp(a.distanceM, b.distanceM) || cmp(r(b), r(a));
+      c = cmp(a.food.price, b.food.price) || cmp(d(a), d(b)) || cmp(r(b), r(a));
     } else if (sort === 'distance') {
-      c = cmp(a.distanceM, b.distanceM) || cmp(a.food.price, b.food.price);
+      c = cmp(d(a), d(b)) || cmp(a.food.price, b.food.price);
     } else {
       c = cmp(r(b), r(a)) || cmp(a.food.price, b.food.price);
     }
-    return c || a.food.id.localeCompare(b.food.id);
+    if (c) return c;
+    if (seed !== undefined && a.restaurant.id !== b.restaurant.id) {
+      c = cmp(rot(a), rot(b)) || a.restaurant.id.localeCompare(b.restaurant.id);
+      if (c) return c;
+    }
+    return a.food.id.localeCompare(b.food.id);
   };
 }
 
-/** 搜尋：預算為硬上限 (price <= budget)，半徑含邊界 (<= dist)。 */
-export function search(index: FoodBase[], p: SearchParams): FoodView[] {
+/**
+ * 搜尋：預算為硬上限 (price <= budget)，半徑含邊界 (<= dist)。
+ * seed 給了就啟用「同分每日輪替」(見 compareBy)；App 傳 dailySeed()，區域頁與測試不傳。
+ */
+export function search(index: FoodBase[], p: SearchParams, seed?: string): FoodView[] {
   const center = { lat: p.lat, lng: p.lng };
   const out: FoodView[] = [];
   for (const b of index) {
@@ -76,7 +116,7 @@ export function search(index: FoodBase[], p: SearchParams): FoodView[] {
     if (distanceM > p.dist) continue;
     out.push({ ...b, distanceM });
   }
-  return out.sort(compareBy(p.sort));
+  return out.sort(compareBy(p.sort, seed));
 }
 
 /** 某間店在條件下的最低價 (地圖標記用) */
