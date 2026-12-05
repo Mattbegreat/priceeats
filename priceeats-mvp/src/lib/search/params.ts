@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { CATEGORY_FILTERS } from '@/data/categories';
 import { DEFAULT_CENTER, IS_REAL_DATA } from '@/data/centers';
+import { findArea } from '@/data/areas';
+import { REF_MAX_LEN } from '@/lib/analytics';
 import type { CategoryFilter, SearchParams, SortKey, ViewKey } from '@/types';
 
 export const DIST_OPTIONS = [500, 1000, 2000, 5000] as const;
@@ -75,7 +77,8 @@ const querySchema = z.object({
   lng: numStr(-180, 180).catch(DEFAULT_PARAMS.lng),
   food: z.string().max(64).optional().catch(undefined),
   store: z.string().max(64).optional().catch(undefined),
-  ref: z.string().max(16).optional().catch(undefined),
+  // 與 GA4 ref 上限一致 (analytics.ts REF_MAX_LEN)；過長才丟掉
+  ref: z.string().max(REF_MAX_LEN).optional().catch(undefined),
 });
 
 export interface UrlState {
@@ -97,6 +100,14 @@ export function parseQuery(search: string, real: boolean = IS_REAL_DATA): UrlSta
     if (v !== null) raw[k] = v;
   }
   const q = querySchema.parse(raw);
+  // 座標：lat、lng 都合法才用；只剩一個 (連結被截斷) 視同沒帶。
+  // 沒有完整座標時，用 area= 地區代號 (例 neihu) 的中心；再沒有就用預設中心。
+  const hasLat = raw.lat !== undefined && numStr(-90, 90).safeParse(raw.lat).success;
+  const hasLng = raw.lng !== undefined && numStr(-180, 180).safeParse(raw.lng).success;
+  const area = findArea(sp.get('area') ?? '');
+  let center = { lat: DEFAULT_PARAMS.lat, lng: DEFAULT_PARAMS.lng };
+  if (hasLat && hasLng) center = { lat: q.lat, lng: q.lng };
+  else if (area) center = { lat: area.lat, lng: area.lng };
   return {
     view: q.view,
     params: {
@@ -107,8 +118,8 @@ export function parseQuery(search: string, real: boolean = IS_REAL_DATA): UrlSta
       minRating: real ? 0 : q.minRating,
       sides: q.sides,
       multi: q.multi,
-      lat: q.lat,
-      lng: q.lng,
+      lat: center.lat,
+      lng: center.lng,
     },
     food: q.food ?? null,
     ...(q.store && (q.view === 'store' || q.view === 'results') ? { store: q.store } : {}),

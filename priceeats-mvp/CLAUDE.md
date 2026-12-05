@@ -4,7 +4,7 @@
 語言：UI 與文件一律繁體中文台灣用語。
 
 ## 架構地圖
-- 單一路由 `/`：`src/components/App.tsx` 用 URL query（view, budget, cat, dist, sort, minRating, lat, lng, food）切換畫面
+- 單一路由 `/`：`src/components/App.tsx` 用 URL query（view, budget, cat, dist, sort, minRating, lat, lng, area, food, ref）切換畫面；area＝地區代號（neihu 等，給深層連結用，lat、lng 都合法時以座標為準）
 - 畫面：HomeView / ResultsView / MapView / UploadView / FavoritesView / FoodDetailSheet
 - 搜尋邏輯：`src/lib/search/`（filter.ts 篩選排序、params.ts URL 參數、relax.ts 放寬建議）
 - 距離：`src/lib/geo/`（haversine、定位 fallback 台北車站）
