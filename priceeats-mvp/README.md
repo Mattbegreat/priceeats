@@ -178,7 +178,9 @@ npm run import:menu -- ./menus/store-a.json ./menus/store-b.json     # 或指定
 
 ## 部署
 
-### Netlify 部署（正式站：連 GitHub，push main 自動部署）
+> **2026-12 起正式站改在 Cloudflare Pages**（https://priceeats.pages.dev，連 GitHub，push main 自動部署）。以下 Netlify 段落是舊紀錄，僅供參考。
+
+### Netlify 部署（舊：已停用）
 
 Netlify 原生支援 Next.js，**不需要另裝 plugin、不需要 `netlify.toml`**；只有建置失敗時才再評估 `@netlify/plugin-nextjs`。
 
