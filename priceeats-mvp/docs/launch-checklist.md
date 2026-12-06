@@ -37,6 +37,6 @@
 3. 在網站依序操作：按搜尋 → 點開一道餐點 → 按導航過去 → 按分享（結果頁與餐點頁各一次）→ 送出一筆價格回報（會寫入待確認資料，測完請通知 Matt 清除）。
 4. DebugView 對照：search、found_meal(method=open_food)、found_meal(method=navigate)、share_click(location=results、food)、report_submit，每個事件的 ref 都是 check-1117。
 5. GA4 > 報表 > 即時：確認事件數出現（約 1 分鐘內）。
-6. 事件參數要在報表使用，需到 管理 > 自訂定義 建立「事件範圍」自訂維度：ref、budget、area、cat、dist、method、location；results 建為自訂指標。建立後約 24 小時才有資料。
+6. 事件參數要在報表使用，需到 管理 > 自訂定義 建立「事件範圍」自訂維度：ref、budget、area、cat、dist、method、location、fm_seq（found_meal 工作階段序號，篩 1＝去重）；results 建為自訂指標。建立後約 24 小時才有資料。
 7. 檢查事件參數：任一事件都不應有 lat、lng、餐點 id、店名。
 8. 將 `check-1117` 測試流量在 GA4 資料篩選器排除，或首波前記下測試時間。

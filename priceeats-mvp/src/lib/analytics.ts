@@ -7,6 +7,8 @@ import { GA_ID, SITE_URL } from '@/lib/site';
 import type { LatLng, SearchParams } from '@/types';
 
 export const REF_KEY = 'pe_ref';
+/** 本工作階段第幾次 found_meal (sessionStorage)；只加參數、不擋事件，W1–4 事件數基準不變 */
+export const FM_SEQ_KEY = 'pe_fm_seq';
 export const REF_MAX_LEN = 40;
 export const REF_NONE = 'none';
 export const AREA_OTHER = 'other';
@@ -63,6 +65,25 @@ export function createTracker(cfg: AnalyticsConfig, env: TrackerEnv | null) {
   const enabled = env !== null && analyticsEnabled(cfg, env.location.hostname);
   let started = false;
   let memRef: string | null = null;
+  let memSeq = 0;
+
+  /** found_meal 序號：同一工作階段第 1 次為 1，之後遞增。GA4 篩 fm_seq=1 即「去重後」的找到餐點次數 */
+  function nextFoundSeq(): number {
+    let n = memSeq;
+    try {
+      const saved = Number.parseInt(env?.session?.getItem(FM_SEQ_KEY) ?? '', 10);
+      if (Number.isFinite(saved) && saved > n) n = saved;
+    } catch {
+      /* 只用記憶體 */
+    }
+    memSeq = n + 1;
+    try {
+      env?.session?.setItem(FM_SEQ_KEY, String(memSeq));
+    } catch {
+      /* 忽略 */
+    }
+    return memSeq;
+  }
 
   /** 第一次看到的 ref 存 sessionStorage，同一工作階段之後都帶同一個值；沒有就 'none' */
   function ref(): string {
@@ -127,7 +148,7 @@ export function createTracker(cfg: AnalyticsConfig, env: TrackerEnv | null) {
     search: (p: Pick<SearchParams, 'budget' | 'cat' | 'dist' | 'lat' | 'lng'>, results: number) =>
       track('search', { budget: p.budget, area: areaName(p), cat: p.cat, dist: p.dist, results }),
     foundMeal: (p: Pick<SearchParams, 'budget' | 'lat' | 'lng'>, method: FoundMealMethod) =>
-      track('found_meal', { budget: p.budget, area: areaName(p), method }),
+      enabled ? track('found_meal', { budget: p.budget, area: areaName(p), method, fm_seq: nextFoundSeq() }) : undefined,
     share: (location: ShareLocation) => track('share_click', { location }),
     report: (p: Pick<SearchParams, 'lat' | 'lng'>) => track('report_submit', { area: areaName(p) }),
   };

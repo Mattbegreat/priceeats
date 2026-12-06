@@ -191,9 +191,23 @@ describe('M7 事件參數', () => {
     t.foundMeal(P, 'open_food');
     t.foundMeal(P, 'navigate');
     expect(f.events().map((e) => e.params)).toEqual([
-      { ref: 'fb-南港', budget: 120, area: '南港車站', method: 'open_food' },
-      { ref: 'fb-南港', budget: 120, area: '南港車站', method: 'navigate' },
+      { ref: 'fb-南港', budget: 120, area: '南港車站', method: 'open_food', fm_seq: 1 },
+      { ref: 'fb-南港', budget: 120, area: '南港車站', method: 'navigate', fm_seq: 2 },
     ]);
+  });
+  it('found_meal 去重參數：每次都送 (事件數不變)，fm_seq 依工作階段遞增；重新載入延續 sessionStorage', () => {
+    const f = fakeEnv({ search: '?ref=a' });
+    const t1 = createTracker(CFG, f.env);
+    t1.foundMeal(P, 'open_food');
+    t1.foundMeal(P, 'open_food');
+    const t2 = createTracker(CFG, f.env); // 同分頁重新載入
+    t2.foundMeal(P, 'navigate');
+    expect(f.events().filter((e) => e.name === 'found_meal').map((e) => e.params.fm_seq)).toEqual([1, 2, 3]);
+    const g = fakeEnv({ search: '?ref=b', session: 'throws' });
+    const t3 = createTracker(CFG, g.env);
+    t3.foundMeal(P, 'open_food');
+    t3.foundMeal(P, 'navigate');
+    expect(g.events().filter((e) => e.name === 'found_meal').map((e) => e.params.fm_seq)).toEqual([1, 2]);
   });
   it('share_click：ref、location；report_submit：ref、area', () => {
     const { f, t } = setup();
@@ -212,7 +226,7 @@ describe('M7 事件參數', () => {
     t.foundMeal(P, 'open_food');
     t.share('food');
     t.report(P);
-    const ALLOWED = new Set(['ref', 'budget', 'area', 'cat', 'dist', 'results', 'method', 'location']);
+    const ALLOWED = new Set(['ref', 'budget', 'area', 'cat', 'dist', 'results', 'method', 'location', 'fm_seq']);
     for (const e of f.events()) for (const k of Object.keys(e.params)) expect(ALLOWED.has(k)).toBe(true);
     const json = JSON.stringify(f.events());
     expect(json).not.toContain(String(NANGANG.lat));
