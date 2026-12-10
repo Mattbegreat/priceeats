@@ -70,17 +70,23 @@ export function lastmodFor(path: string, generatedAt: string | null, buildDate: 
   return isArea && generatedAt && /^\d{4}-\d{2}-\d{2}$/.test(generatedAt) ? generatedAt : buildDate;
 }
 
-/** 該頁的說明段落：模板＋JSON 內的數字，不寫死；缺的欄位整句略過。沒有店數與餐點數時回 null。 */
-export function areaSummary(centerName: string, budget: number, entry: AreaEntry | null, dateLabel: string | null): string | null {
+/** 「A、B和C」：最後一項用「和」連接 */
+export function joinZh(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join('、')}和${items[items.length - 1]}`;
+}
+
+/** 入口頁最上面的導覽文字：寫給人看的簡短指南，數字全部來自 JSON；缺的欄位整句略過。沒有店數與餐點數時回 null。
+ *  統計日期另外顯示在 area-stat。 */
+export function areaSummary(centerName: string, budget: number, entry: AreaEntry | null): string | null {
   if (!entry) return null;
   const parts: string[] = [];
-  parts.push(`以${centerName}為中心走路約 ${walkMinutes(AREA_DIST_M)} 分鐘內，${budget} 元以內有 ${entry.dishes} 道餐點、${entry.stores} 家店。`);
-  if (entry.topCategories && entry.topCategories.length) parts.push(`最常見的是${entry.topCategories.join('、')}。`);
-  if (entry.cheapest) {
-    const { min, max } = entry.cheapest;
-    parts.push(`最便宜的主餐從 ${min} 元起。`);
-  }
-  parts.push(`${dateLabel ? `資料統計至 ${dateLabel}，` : ''}價格來自店家菜單照片的 AI 辨識，請以店內實際價格為準。`);
+  parts.push(`從${centerName}走 ${walkMinutes(AREA_DIST_M)} 分鐘內，${budget} 元以內吃得到的有 ${entry.stores} 家店、共 ${entry.dishes} 道。`);
+  const cats = entry.topCategories ?? [];
+  if (cats.length && entry.cheapest) parts.push(`這一帶最多的是${joinZh(cats)}，最便宜的主餐 ${entry.cheapest.min} 元就有。`);
+  else if (cats.length) parts.push(`這一帶最多的是${joinZh(cats)}。`);
+  else if (entry.cheapest) parts.push(`最便宜的主餐 ${entry.cheapest.min} 元就有。`);
+  if (entry.list && entry.list.length) parts.push(`下面列出每家店最接近 ${budget} 元的兩道，想看全部選擇就按「開始搜尋」。`);
   return parts.join('');
 }
 

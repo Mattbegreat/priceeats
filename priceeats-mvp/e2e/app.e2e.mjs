@@ -823,7 +823,8 @@ describe('M6 說明頁與入口頁', () => {
     const { context, page } = await openStatic('area/nangang/100');
     assert.equal((await page.locator('h1').innerText()).trim(), '南港車站 100 元內吃什麼');
     assert.match(await page.title(), /^南港車站 100 元內吃什麼｜PriceEats$/);
-    assert.match(await page.getByTestId('area-stat').innerText(), /^\d+ 家店、\d+ 道餐點\s+資料統計至 \d{4}\/\d{2}\/\d{2}$/);
+    assert.match(await page.getByTestId('area-summary').innerText(), /\d+ 家店、共 \d+ 道/);
+    assert.match(await page.getByTestId('area-stat').innerText(), /^價格整理到 \d{4}\/\d{2}\/\d{2}$/);
     await page.getByTestId('start-search').click();
     await page.getByTestId('result-summary').waitFor();
     const u = new URL(page.url());

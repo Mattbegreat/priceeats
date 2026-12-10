@@ -14,7 +14,7 @@ export function AreaDirectory() {
       <div className="receipt-head">
         <h2 className="text-[17px] font-bold">各區預算餐點</h2>
       </div>
-      <p className="mt-1 text-small text-carbon">走路約 {walkMinutes(AREA_DIST_M)} 分鐘內、預算內吃得到的店與店內價。</p>
+      <p className="mt-1 text-small text-carbon">選一個地點和預算，看走路 {walkMinutes(AREA_DIST_M)} 分鐘內吃得到哪些店、一餐多少錢。</p>
       <ul className="mt-3 flex flex-col gap-3">
         {rows.map(({ a, info, budgets }) => (
           <li key={a.slug}>

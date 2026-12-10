@@ -32,7 +32,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
   const st = stats as AreaStats;
   const stat = lookupStat(st, slug, b);
   const date = statDateLabel(st.generatedAt);
-  const summary = areaSummary(area.name, b, stat, date);
+  const summary = areaSummary(area.name, b, stat);
   const jsonLd = areaItemListJsonLd(areaTitle(area.name, b), areaPath(slug, b), stat);
   const href = searchHref(area, b);
   return (
@@ -40,15 +40,22 @@ export default async function Page({ params }: { params: Promise<Params> }) {
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       )}
-      {/* 最上面只放數字和按鈕；給搜尋引擎讀的說明文字放到頁面最下面 */}
-      <section aria-label="摘要" data-testid="area-top" className="receipt">
-        {stat && date && (
-          <p data-testid="area-stat" className="text-[15px]">
-            <span className="amount">{stat.stores}</span> 家店、<span className="amount">{stat.dishes}</span> 道餐點
-            <br />
-            <span className="text-small text-carbon">資料統計至 {date}</span>
-          </p>
-        )}
+      {/* 最上面：寫給人看的導覽文字＋開始搜尋；資料來源說明在頁面最下面 */}
+      <section aria-label="這一區怎麼吃" data-testid="area-top" className="receipt">
+        <div className="space-y-2 text-pretty text-[15px] leading-relaxed">
+          {summary ? (
+            <p data-testid="area-summary">{summary}</p>
+          ) : (
+            <p>
+              從{area.name}{withinWords(AREA_DIST_M)}，找 {b} 元以內吃得到的餐點。
+            </p>
+          )}
+          {stat && date && (
+            <p data-testid="area-stat" className="text-small text-carbon">
+              價格整理到 {date}
+            </p>
+          )}
+        </div>
         <a href={href} data-testid="start-search" className="btn-ink mt-3 h-14 w-full text-[18px]">
           開始搜尋
         </a>
@@ -114,12 +121,16 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           ))}
         </ul>
       </InfoCard>
-      <InfoCard heading="關於這些資料">
+      <InfoCard heading="價格怎麼來的">
+        <p>價格是用 AI 讀店家的菜單照片整理出來的，每道菜旁邊的年月就是那張菜單的時間。店家可能已經調價，實際以店內價格為準。</p>
+        <p>這裡算的是一個人點一份主餐的價錢，小菜和多人份套餐不算在內。</p>
         <p>
-          以{area.name}為中心，{withinWords(AREA_DIST_M)}，找 {b} 元內的餐點。只看店內價，預設不含單點小菜與多人份。
+          看到價格不對，可以到
+          <a href="/about/report" className="link-carbon">
+            回報新價格
+          </a>
+          告訴我們。
         </p>
-        {summary && <p data-testid="area-summary">{summary}</p>}
-        <p className="text-small">價格來自菜單照片的 AI 辨識，請以店內實際價格為準。</p>
       </InfoCard>
     </StaticPage>
   );

@@ -95,9 +95,10 @@ describe('M6 入口頁內容', () => {
     const st = lookupStat(stats as AreaStats, 'nangang', 100)!;
     expect(out).toContain('<h1');
     expect(out).toContain('南港車站 100 元內吃什麼');
-    expect(out).toContain(`>${st.stores}</span> 家店`);
-    expect(out).toContain(`>${st.dishes}</span> 道餐點`);
-    expect(out).toMatch(/資料統計至 \d{4}\/\d{2}\/\d{2}/);
+    expect(out).toContain(`${st.stores} 家店、共 ${st.dishes} 道`);
+    expect(out).toMatch(/價格整理到 \d{4}\/\d{2}\/\d{2}/);
+    expect(out).toContain('價格怎麼來的');
+    expect(out).toContain('href="/about/report"');
     expect(out).toContain('開始搜尋');
     expect(out).toContain('href="/?view=results&amp;budget=100&amp;lat=');
     expect(out).toContain('footer');
@@ -109,7 +110,7 @@ describe('M6 入口頁內容', () => {
     const out = html(await mod.default({ params: Promise.resolve({ slug: 'neihu', budget: '50' }) }));
     expect(out).toContain('內湖科技園區 50 元內吃什麼');
     expect(out).not.toContain('家店');
-    expect(out).not.toContain('資料統計至');
+    expect(out).not.toContain('價格整理到');
     vi.doUnmock('@/data/area-stats.json');
     vi.resetModules();
   });
