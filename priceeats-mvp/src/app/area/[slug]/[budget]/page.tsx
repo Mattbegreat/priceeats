@@ -40,24 +40,19 @@ export default async function Page({ params }: { params: Promise<Params> }) {
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       )}
-      <InfoCard heading="這一頁">
-        <p>
-          以{area.name}為中心，{withinWords(AREA_DIST_M)}，找 {b} 元內的餐點。
-        </p>
-        <p>只看店內價。預設不含單點小菜與多人份。</p>
-        {summary && <p data-testid="area-summary">{summary}</p>}
+      {/* 最上面只放數字和按鈕；給搜尋引擎讀的說明文字放到頁面最下面 */}
+      <section aria-label="摘要" data-testid="area-top" className="receipt">
         {stat && date && (
-          <p data-testid="area-stat">
+          <p data-testid="area-stat" className="text-[15px]">
             <span className="amount">{stat.stores}</span> 家店、<span className="amount">{stat.dishes}</span> 道餐點
             <br />
-            <span className="text-small">資料統計至 {date}</span>
+            <span className="text-small text-carbon">資料統計至 {date}</span>
           </p>
         )}
-        <p className="text-small">價格來自菜單照片的 AI 辨識，請以店內實際價格為準。</p>
-        <a href={href} data-testid="start-search" className="btn-ink mt-2 h-14 w-full text-[18px]">
+        <a href={href} data-testid="start-search" className="btn-ink mt-3 h-14 w-full text-[18px]">
           開始搜尋
         </a>
-      </InfoCard>
+      </section>
       {stat?.list && stat.list.length > 0 && (
         <section aria-label="預算內的店" data-testid="area-list" className="flex flex-col gap-5">
           <h2 className="text-[17px] font-bold">
@@ -118,6 +113,13 @@ export default async function Page({ params }: { params: Promise<Params> }) {
             </li>
           ))}
         </ul>
+      </InfoCard>
+      <InfoCard heading="關於這些資料">
+        <p>
+          以{area.name}為中心，{withinWords(AREA_DIST_M)}，找 {b} 元內的餐點。只看店內價，預設不含單點小菜與多人份。
+        </p>
+        {summary && <p data-testid="area-summary">{summary}</p>}
+        <p className="text-small">價格來自菜單照片的 AI 辨識，請以店內實際價格為準。</p>
       </InfoCard>
     </StaticPage>
   );
