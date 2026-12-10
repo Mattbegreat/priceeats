@@ -50,6 +50,8 @@ describe('SEO 清單產生 (buildAreaEntry)', () => {
     expect(e.dishes).toBe(all.length);
     const prices = all.map((v) => v.food.price).sort((a, b) => a - b);
     expect(e.cheapest).toEqual({ min: prices[0], max: prices[2] });
+    const m = prices.length >> 1;
+    expect(e.median).toBe(prices.length % 2 ? prices[m] : Math.round((prices[m - 1]! + prices[m]!) / 2));
     expect(e.topCategories!.length).toBeLessThanOrEqual(3);
     const cnt = (n: string) => all.filter((v) => v.categoryName === n).length;
     const c = e.topCategories!.map(cnt);
@@ -57,7 +59,7 @@ describe('SEO 清單產生 (buildAreaEntry)', () => {
   });
   it('沒有符合的餐點：空清單、cheapest 為 null', () => {
     const e = buildAreaEntry(index, { lat: 0, lng: 0 }, 50);
-    expect(e).toMatchObject({ stores: 0, dishes: 0, cheapest: null, topCategories: [], list: [] });
+    expect(e).toMatchObject({ stores: 0, dishes: 0, cheapest: null, median: null, topCategories: [], list: [] });
   });
 });
 
@@ -70,6 +72,8 @@ describe('已提交的 area-stats.json', () => {
       expect(e.list!.length, `${a.slug}/${b}`).toBeGreaterThanOrEqual(1);
       expect(e.list!.length, `${a.slug}/${b}`).toBeLessThanOrEqual(Math.min(LIST_STORES, e.stores));
       expect(e.cheapest!.min).toBeLessThanOrEqual(e.cheapest!.max);
+      expect(e.median!, `${a.slug}/${b}`).toBeGreaterThanOrEqual(e.cheapest!.min);
+      expect(e.median!, `${a.slug}/${b}`).toBeLessThanOrEqual(b);
       expect(e.topCategories!.length).toBeGreaterThan(0);
       for (const s of e.list!) {
         expect(s.name.length).toBeGreaterThan(0);
@@ -91,14 +95,15 @@ describe('入口頁說明文字與清單', () => {
     const text = areaSummary('南港車站', 100, e)!;
     expect(text).toContain(`${e.stores} 家店、共 ${e.dishes} 道`);
     expect(text).toContain(e.topCategories!.slice(-1)[0]!);
-    expect(text).toContain(`最便宜的主餐 ${e.cheapest!.min} 元就有`);
+    expect(text).toContain(`一半的餐點在 ${e.median} 元以內`);
+    expect(text).not.toContain('最便宜的主餐');
     expect(text).toContain('從南港車站走 7 分鐘內');
     const out = await render('nangang', '100');
     expect(out).toContain(text);
   });
   it('改 JSON 數字，文字跟著變 (沒有寫死)', () => {
-    const t = areaSummary('X站', 50, { stores: 3, dishes: 12, cheapest: { min: 31, max: 35 }, topCategories: ['麵食', '便當', '小吃'] })!;
-    expect(t).toBe('從X站走 7 分鐘內，50 元以內吃得到的有 3 家店、共 12 道。這一帶最多的是麵食、便當和小吃，最便宜的主餐 31 元就有。');
+    const t = areaSummary('X站', 50, { stores: 3, dishes: 12, cheapest: { min: 31, max: 35 }, median: 45, topCategories: ['麵食', '便當', '小吃'] })!;
+    expect(t).toBe('從X站走 7 分鐘內，50 元以內吃得到的有 3 家店、共 12 道。這一帶最多的是麵食、便當和小吃，一半的餐點在 45 元以內。');
     const withList = areaSummary('X站', 50, { stores: 1, dishes: 1, list: [{ id: 'a', name: 'A', walkMinutes: 1, items: [] }] })!;
     expect(withList).toBe('從X站走 7 分鐘內，50 元以內吃得到的有 1 家店、共 1 道。下面列出每家店最接近 50 元的兩道，想看全部選擇就按「開始搜尋」。');
     expect(areaSummary('X站', 50, null)).toBeNull();

@@ -33,6 +33,9 @@ export interface AreaEntry {
   dishes: number;
   /** 最便宜的 3 道主餐價格區間；沒有餐點為 null */
   cheapest?: { min: number; max: number } | null;
+  /** 符合條件的餐點價格中位數 (偶數筆取中間兩筆平均、四捨五入)；沒有餐點為 null。
+   *  頁面文字用這個，不用 cheapest：最便宜幾道常是熱狗、加點白飯這類小東西，不代表一餐 */
+  median?: number | null;
   /** 最常見的 3 個分類 (依餐點數，同數依固定分類順序) */
   topCategories?: string[];
   /** 前 LIST_STORES 家店、每家最多 2 道 */
@@ -71,6 +74,9 @@ export function buildAreaEntry(index: FoodBase[], center: { lat: number; lng: nu
     .map((v) => v.food.price)
     .sort((a, b) => a - b)
     .slice(0, CHEAPEST_COUNT);
+  const sorted = results.map((v) => v.food.price).sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const median = sorted.length === 0 ? null : sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
   const counts = new Map<string, number>();
   for (const v of results) counts.set(v.categoryName, (counts.get(v.categoryName) ?? 0) + 1);
   const order = (n: string) => (CATEGORY_NAMES as readonly string[]).indexOf(n);
@@ -82,6 +88,7 @@ export function buildAreaEntry(index: FoodBase[], center: { lat: number; lng: nu
     stores: groups.length,
     dishes: results.length,
     cheapest: cheapest.length ? { min: cheapest[0]!, max: cheapest[cheapest.length - 1]! } : null,
+    median,
     topCategories,
     list,
   };

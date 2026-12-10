@@ -83,9 +83,10 @@ export function areaSummary(centerName: string, budget: number, entry: AreaEntry
   const parts: string[] = [];
   parts.push(`從${centerName}走 ${walkMinutes(AREA_DIST_M)} 分鐘內，${budget} 元以內吃得到的有 ${entry.stores} 家店、共 ${entry.dishes} 道。`);
   const cats = entry.topCategories ?? [];
-  if (cats.length && entry.cheapest) parts.push(`這一帶最多的是${joinZh(cats)}，最便宜的主餐 ${entry.cheapest.min} 元就有。`);
+  const med = typeof entry.median === 'number' && Number.isFinite(entry.median) ? entry.median : null;
+  if (cats.length && med !== null) parts.push(`這一帶最多的是${joinZh(cats)}，一半的餐點在 ${med} 元以內。`);
   else if (cats.length) parts.push(`這一帶最多的是${joinZh(cats)}。`);
-  else if (entry.cheapest) parts.push(`最便宜的主餐 ${entry.cheapest.min} 元就有。`);
+  else if (med !== null) parts.push(`一半的餐點在 ${med} 元以內。`);
   if (entry.list && entry.list.length) parts.push(`下面列出每家店最接近 ${budget} 元的兩道，想看全部選擇就按「開始搜尋」。`);
   return parts.join('');
 }
