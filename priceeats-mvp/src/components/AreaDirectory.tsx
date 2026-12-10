@@ -1,13 +1,14 @@
-import stats from '@/data/area-stats.json';
+import published from '@/data/area-published.json';
 import { AREAS, AREA_DIST_M, findArea } from '@/data/areas';
 import { walkMinutes } from '@/lib/geo/walk';
-import { areaPath, publishedBudgets, type AreaStats } from '@/lib/area-pages';
+import { areaPath } from '@/lib/area-pages';
 
 /** 首頁的「各區入口」：8 區 × 已發布預算的連結。純靜態 (不需 JS)，
- *  預先產生的首頁 HTML 也看得到，讓搜尋引擎能從首頁爬到全部入口頁。 */
+ *  預先產生的首頁 HTML 也看得到，讓搜尋引擎能從首頁爬到全部入口頁。
+ *  只讀 area-published.json；不 import area-stats.json，否則整包統計會進首頁 JS。 */
 export function AreaDirectory() {
-  const st = stats as AreaStats;
-  const rows = AREAS.map((a) => ({ a, info: findArea(a.slug), budgets: publishedBudgets(st, a.slug) })).filter((r) => r.info && r.budgets.length > 0);
+  const pub = published as Record<string, number[] | undefined>;
+  const rows = AREAS.map((a) => ({ a, info: findArea(a.slug), budgets: pub[a.slug] ?? [] })).filter((r) => r.info && r.budgets.length > 0);
   if (rows.length === 0) return null;
   return (
     <section aria-label="各區預算餐點" data-testid="area-directory" className="receipt mt-8">

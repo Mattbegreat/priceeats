@@ -11,7 +11,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "gen:seed": "tsx scripts/gen-seed-sql.ts",
-    "gen:area-stats": "node --import tsx scripts/gen-area-stats.mjs",
+    "gen:area-stats": "node --import tsx scripts/gen-area-stats.mjs && node --import tsx scripts/gen-area-published.mjs",
     "import:menu": "tsx scripts/import-menu.ts",
     "test": "vitest run",
     "test:pipeline": "python3 -B -m unittest discover -s tests/pipeline",

@@ -2,9 +2,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AreaDirectory } from '@/components/AreaDirectory';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import stats from '@/data/area-stats.json';
+import published from '@/data/area-published.json';
 import { AREAS, findArea } from '@/data/areas';
-import { areaPath, publishedAreaPages, type AreaStats } from '@/lib/area-pages';
+import { areaPath, publishedAreaPages, publishedBudgets, type AreaStats } from '@/lib/area-pages';
 import { SCROLL_MILESTONES, newScrollMilestones, scrollRatio } from '@/lib/analytics';
 
 describe('結果頁捲動深度', () => {
@@ -33,6 +36,12 @@ describe('首頁各區入口 (AreaDirectory)', () => {
     expect((out.match(/data-testid="area-directory-link"/g) ?? []).length).toBe(pub.length);
     for (const p of pub) expect(out).toContain(`href="${areaPath(p.slug, p.budget)}"`);
     for (const a of AREAS) expect(out).toContain(findArea(a.slug)!.name);
+  });
+  it('area-published.json 與 area-stats.json 一致 (改統計後要重跑 gen:area-stats)', () => {
+    for (const a of AREAS) expect((published as Record<string, number[]>)[a.slug]).toEqual(publishedBudgets(stats as AreaStats, a.slug));
+  });
+  it('首頁元件不直接 import area-stats.json (避免整包統計進首頁 JS)', () => {
+    expect(readFileSync(resolve(__dirname, '../src/components/AreaDirectory.tsx'), 'utf8')).not.toContain("from '@/data/area-stats.json'");
   });
   it('不需要 JS：純連結，沒有按鈕或表單', () => {
     expect(out).not.toMatch(/<button|<form/);
