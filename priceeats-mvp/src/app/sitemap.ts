@@ -7,5 +7,5 @@ export const dynamic = 'force-static';
 export default function sitemap(): MetadataRoute.Sitemap {
   const buildDate = taipeiToday();
   const generatedAt = (stats as AreaStats).generatedAt;
-  return allPaths().map((p) => ({ url: absoluteUrl(p), lastModified: lastmodFor(p, generatedAt, buildDate) }));
+  return allPaths(stats as AreaStats).map((p) => ({ url: absoluteUrl(p), lastModified: lastmodFor(p, generatedAt, buildDate) }));
 }

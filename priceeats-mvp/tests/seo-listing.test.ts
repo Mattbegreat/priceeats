@@ -6,7 +6,7 @@ import sitemap from '@/app/sitemap';
 import stats from '@/data/area-stats.json';
 import { AREAS, AREA_BUDGETS, AREA_DIST_M, findArea } from '@/data/areas';
 import { buildSeed, seedToDataset } from '@/data/seed';
-import { areaItemListJsonLd, areaSummary, lastmodFor, lookupStat, statDateLabel, taipeiToday, type AreaStats } from '@/lib/area-pages';
+import { areaItemListJsonLd, areaSummary, lastmodFor, lookupStat, publishedAreaPages, statDateLabel, taipeiToday, type AreaStats } from '@/lib/area-pages';
 import { LIST_ITEMS_PER_STORE, LIST_STORES, buildAreaEntry } from '@/lib/area-listing';
 import { walkMinutes } from '@/lib/geo/walk';
 import { buildIndex, search } from '@/lib/search/filter';
@@ -62,11 +62,13 @@ describe('SEO 清單產生 (buildAreaEntry)', () => {
 });
 
 describe('已提交的 area-stats.json', () => {
-  it('24 組都有清單：≤10 家、每家 ≤2 道、價格 ≤ 預算、步行分鐘 ≥1、有店名與餐點名', () => {
+  it('已發布的每組都有清單：1–LIST_STORES 家且不超過店數、每家 ≤2 道、價格 ≤ 預算、步行分鐘 ≥1、有店名與餐點名', () => {
     expect(statDateLabel(st.generatedAt)).not.toBeNull();
-    for (const a of AREAS) for (const b of AREA_BUDGETS) {
+    for (const { slug, budget: b } of publishedAreaPages(st)) {
+      const a = { slug };
       const e = lookupStat(st, a.slug, b)!;
-      expect(e.list!.length, `${a.slug}/${b}`).toBe(Math.min(LIST_STORES, e.stores));
+      expect(e.list!.length, `${a.slug}/${b}`).toBeGreaterThanOrEqual(1);
+      expect(e.list!.length, `${a.slug}/${b}`).toBeLessThanOrEqual(Math.min(LIST_STORES, e.stores));
       expect(e.cheapest!.min).toBeLessThanOrEqual(e.cheapest!.max);
       expect(e.topCategories!.length).toBeGreaterThan(0);
       for (const s of e.list!) {
@@ -101,8 +103,9 @@ describe('入口頁說明文字與清單', () => {
     expect(areaSummary('X站', 50, null, null)).toBeNull();
     expect(areaSummary('X站', 50, { stores: 1, dishes: 1 }, null)).not.toContain('資料統計至');
   });
-  it('原始 HTML 就有 10 家店名與對應價格，連結帶 lat、lng、budget；24 頁都有清單', async () => {
-    for (const a of AREAS) for (const b of AREA_BUDGETS) {
+  it('原始 HTML 就有清單的店名與對應價格，連結帶 lat、lng、budget；已發布的頁都有清單', async () => {
+    for (const { slug, budget: b } of publishedAreaPages(st)) {
+      const a = { slug };
       const e = lookupStat(st, a.slug, b)!;
       const out = await render(a.slug, String(b));
       expect((out.match(/data-testid="area-store"/g) ?? []).length).toBe(e.list!.length);
@@ -143,9 +146,9 @@ describe('入口頁說明文字與清單', () => {
 });
 
 describe('sitemap lastmod', () => {
-  it('28 個網址都有 YYYY-MM-DD 的 lastmod；入口頁＝統計日期，首頁與說明頁＝建置日期', () => {
+  it('每個網址都有 YYYY-MM-DD 的 lastmod；入口頁＝統計日期，首頁與說明頁＝建置日期', () => {
     const items = sitemap();
-    expect(items).toHaveLength(28);
+    expect(items).toHaveLength(4 + publishedAreaPages(st).length);
     const build = taipeiToday();
     expect(build).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const it of items) {

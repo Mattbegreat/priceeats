@@ -3,7 +3,8 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CENTER_PRESETS, DEFAULT_CENTER } from '@/data/centers';
-import { analyticsOn, areaName, track, trackFoundMeal, trackPageView, trackReport, trackSearch, viewPagePath } from '@/lib/analytics';
+import { analyticsOn, areaName, newScrollMilestones, scrollRatio, track, trackFoundMeal, trackPageView, trackReport, trackSearch, viewPagePath } from '@/lib/analytics';
+import { AreaDirectory } from './AreaDirectory';
 import { LOCATE_MESSAGE, locate } from '@/lib/geo/location';
 import { linesAt } from '@/lib/geo/station';
 import { buildIndex, dailySeed, search, toView, type FoodBase } from '@/lib/search/filter';
@@ -138,6 +139,9 @@ export function App() {
   /** 手機：結果頁點店家 → 店家頁 (push，記下捲動位置) */
   const openStore = useCallback(
     (id: string) => {
+      // 手機點店家卡片：獨立事件 open_store (不算 found_meal，W1–4 基準不變)
+      const p = cur.current.params;
+      track('open_store', { budget: p.budget, area: areaName(p) });
       resultsScroll.current = window.scrollY;
       storeByPush.current = true;
       commit({ view: 'store', store: id, food: null }, 'push');
@@ -226,9 +230,36 @@ export function App() {
     const t = setTimeout(() => {
       searchedKey.current = key;
       trackSearch(params, results.length);
+      if (results.length === 0) track('zero_results', { budget: params.budget, area: areaName(params), cat: params.cat, dist: params.dist });
+      scrollSent.current = new Set();
     }, 300);
     return () => clearTimeout(t);
   }, [view, data, loadError, refreshing, params, results]);
+
+  /** 結果頁捲動深度：25/50/75/100% 各送一次 results_scroll；換搜尋條件後重新計 */
+  const scrollSent = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    if (view !== 'results' || desktop || !analyticsOn()) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const d = document.documentElement;
+      const hit = newScrollMilestones(scrollRatio(window.scrollY, window.innerHeight, d.scrollHeight), scrollSent.current);
+      for (const m of hit) {
+        scrollSent.current.add(m);
+        const p = cur.current.params;
+        track('results_scroll', { percent: m, budget: p.budget, area: areaName(p) });
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(check);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [view, desktop]);
 
   /** 進店家頁捲到頂；返回結果頁還原捲動位置 */
   useLayoutEffect(() => {
@@ -259,7 +290,14 @@ export function App() {
   const ready2 = ready && !loadError && data && index;
 
   let body: React.ReactNode;
-  if (!ready) body = <StateMessage kind="loading" text="載入中…" />;
+  if (!ready)
+    // 預先產生的 HTML：載入訊息下方放各區入口連結，讓搜尋引擎與還沒跑 JS 的人也看得到內容
+    body = (
+      <>
+        <StateMessage kind="loading" text="載入中…" />
+        <AreaDirectory />
+      </>
+    );
   else if (view === 'home')
     // 首頁不等資料：表單立即可操作，範例收據在資料載入後才出現
     body = (
@@ -277,6 +315,7 @@ export function App() {
           loc={loc}
           results={ready2 ? results : null}
         />
+        <AreaDirectory />
         <SiteFooter />
       </>
     );

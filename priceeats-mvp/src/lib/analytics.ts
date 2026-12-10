@@ -156,6 +156,22 @@ export function createTracker(cfg: AnalyticsConfig, env: TrackerEnv | null) {
 
 export type Tracker = ReturnType<typeof createTracker>;
 
+/** 結果頁捲動深度里程碑 (%)；每次搜尋條件各送一次 */
+export const SCROLL_MILESTONES = [25, 50, 75, 100] as const;
+
+/** 依目前捲動比例 (0–1) 回傳「這次新達到」的里程碑；已送過的不再回傳 */
+export function newScrollMilestones(ratio: number, sent: ReadonlySet<number>): number[] {
+  if (!Number.isFinite(ratio)) return [];
+  const pct = Math.min(100, Math.max(0, ratio * 100));
+  return SCROLL_MILESTONES.filter((m) => pct >= m - 0.5 && !sent.has(m));
+}
+
+/** 捲動比例：(已捲距離 + 視窗高) / 頁面總高；頁面不用捲時視為 1 */
+export function scrollRatio(scrollY: number, viewport: number, total: number): number {
+  if (!(total > 0) || total <= viewport) return 1;
+  return Math.min(1, Math.max(0, (scrollY + viewport) / total));
+}
+
 /** 單頁 App 的 view 對應的 page_path (只含 view) */
 export function viewPagePath(view: string): string {
   return `/?view=${encodeURIComponent(view)}`;

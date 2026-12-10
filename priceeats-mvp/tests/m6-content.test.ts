@@ -7,7 +7,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import stats from '@/data/area-stats.json';
 import { AREAS, AREA_BUDGETS, findArea, parseAreaBudget } from '@/data/areas';
 import { CENTER_PRESETS } from '@/data/centers';
-import { allPaths, areaDescription, areaPath, areaTitle, lookupStat, searchHref, statDateLabel, type AreaStats } from '@/lib/area-pages';
+import { allPaths, areaDescription, areaPath, areaTitle, lookupStat, publishedAreaPages, publishedBudgets, searchHref, statDateLabel, type AreaStats } from '@/lib/area-pages';
 import { DEFAULT_PARAMS } from '@/lib/search/params';
 import { ABOUT_PAGES, CONTACT_EMAIL, SITE_URL } from '@/lib/site';
 import Privacy from '@/app/about/privacy/page';
@@ -21,10 +21,13 @@ const html = (node: ReactNode) => renderToStaticMarkup(node as ReactElement);
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 
 describe('M6 入口頁資料', () => {
-  it('8 區 × 3 預算 = 24 個靜態路徑；slug 都是英文且不重複；每區對得到中心', () => {
+  it('8 區 × 6 預算；靜態路徑＝有統計的組合 (至少原本 24 個)；slug 都是英文且不重複；每區對得到中心', () => {
     expect(AREAS).toHaveLength(8);
-    expect(AREA_BUDGETS).toEqual([50, 100, 150]);
-    expect(generateStaticParams()).toHaveLength(24);
+    expect(AREA_BUDGETS).toEqual([50, 80, 100, 120, 150, 200]);
+    const pub = publishedAreaPages(stats as AreaStats);
+    expect(generateStaticParams()).toHaveLength(pub.length);
+    expect(pub.length).toBeGreaterThanOrEqual(24);
+    expect(pub.length).toBeLessThanOrEqual(AREAS.length * AREA_BUDGETS.length);
     expect(new Set(AREAS.map((a) => a.slug)).size).toBe(8);
     for (const a of AREAS) {
       expect(a.slug).toMatch(/^[a-z]+$/);
@@ -33,18 +36,25 @@ describe('M6 入口頁資料', () => {
     }
     expect(findArea('nope')).toBeNull();
     expect(parseAreaBudget('100')).toBe(100);
-    expect(parseAreaBudget('200')).toBeNull();
+    expect(parseAreaBudget('200')).toBe(200);
+    expect(parseAreaBudget('300')).toBeNull();
     expect(parseAreaBudget('abc')).toBeNull();
   });
-  it('每頁 title、description 獨立 (24 組不重複)', () => {
+  it('每頁 title、description 獨立 (48 組不重複)', () => {
     const titles = new Set<string>();
     const descs = new Set<string>();
     for (const a of AREAS) for (const b of AREA_BUDGETS) {
       titles.add(areaTitle(a.center, b));
       descs.add(areaDescription(a.center, b));
     }
-    expect(titles.size).toBe(24);
-    expect(descs.size).toBe(24);
+    expect(titles.size).toBe(48);
+    expect(descs.size).toBe(48);
+  });
+  it('publishedBudgets：只列有統計的預算，依 AREA_BUDGETS 順序', () => {
+    const s: AreaStats = { generatedAt: '2026-11-16', areas: { nangang: { '150': { stores: 1, dishes: 1 }, '80': { stores: 2, dishes: 3 } } } };
+    expect(publishedBudgets(s, 'nangang')).toEqual([80, 150]);
+    expect(publishedBudgets(s, 'neihu')).toEqual([]);
+    expect(publishedAreaPages(s)).toEqual([{ slug: 'nangang', budget: 80 }, { slug: 'nangang', budget: 150 }]);
   });
   it('「開始搜尋」連結帶 view、budget、lat、lng', () => {
     const area = findArea('nangang')!;
@@ -64,10 +74,12 @@ describe('M6 入口頁資料', () => {
     expect(statDateLabel(null)).toBeNull();
     expect(statDateLabel('11/16')).toBeNull();
   });
-  it('已提交的 area-stats.json：有日期、24 組都有數字、餐點數 ≥ 店數 ≥ 1', () => {
+  it('已提交的 area-stats.json：有日期、原本 24 組都有數字、已發布的每組餐點數 ≥ 店數 ≥ 1', () => {
     const s = stats as AreaStats;
     expect(statDateLabel(s.generatedAt)).not.toBeNull();
-    for (const a of AREAS) for (const b of AREA_BUDGETS) {
+    for (const a of AREAS) for (const b of [50, 100, 150]) expect(lookupStat(s, a.slug, b), `${a.slug}/${b}`).not.toBeNull();
+    for (const { slug, budget: b } of publishedAreaPages(s)) {
+      const a = { slug };
       const x = lookupStat(s, a.slug, b);
       expect(x, `${a.slug}/${b}`).not.toBeNull();
       expect(x!.stores).toBeGreaterThanOrEqual(1);
@@ -135,14 +147,15 @@ describe('M6 說明頁', () => {
 });
 
 describe('M6 sitemap／robots', () => {
-  it('sitemap 28 個網址 (首頁＋3 說明頁＋24 入口頁)，不重複，用 SITE_URL', () => {
+  it('sitemap 網址＝首頁＋3 說明頁＋已發布入口頁，不重複，用 SITE_URL', () => {
     const urls = sitemap().map((x) => x.url);
-    expect(urls).toHaveLength(28);
-    expect(new Set(urls).size).toBe(28);
+    const n = 4 + publishedAreaPages(stats as AreaStats).length;
+    expect(urls).toHaveLength(n);
+    expect(new Set(urls).size).toBe(n);
     expect(urls).toContain(SITE_URL);
     expect(urls).toContain(`${SITE_URL}/about/source`);
     expect(urls).toContain(`${SITE_URL}${areaPath('nangang', 100)}`);
-    expect(allPaths()).toHaveLength(28);
+    expect(allPaths(stats as AreaStats)).toHaveLength(n);
     for (const u of urls) expect(u.startsWith(SITE_URL)).toBe(true);
   });
   it('robots：允許全站並指向 sitemap.xml', () => {

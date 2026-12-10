@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
 import { startServer } from './server.mjs';
+
+/** 已發布的入口頁數 = area-stats.json 有統計的「區 × 預算」組合數 */
+const AREA_STATS = JSON.parse(readFileSync(new URL('../src/data/area-stats.json', import.meta.url), 'utf8'));
+const PUBLISHED_AREA_PAGES = Object.values(AREA_STATS.areas).reduce((n, byBudget) => n + Object.keys(byBudget ?? {}).length, 0);
 
 let server;
 let browser;
@@ -829,8 +834,8 @@ describe('M6 說明頁與入口頁', () => {
     await context.close();
   });
 
-  it('不存在的入口頁 (預算 200、未知區域) 回 404', async () => {
-    for (const p of ['area/nangang/200', 'area/nowhere/100']) {
+  it('不存在的入口頁 (預算 300、未知區域) 回 404', async () => {
+    for (const p of ['area/nangang/300', 'area/nowhere/100']) {
       const context = await browser.newContext({ viewport: VIEWPORT });
       const res = await (await context.newPage()).goto(server.url + p);
       assert.equal(res.status(), 404, p);
@@ -842,7 +847,7 @@ describe('M6 說明頁與入口頁', () => {
     const context = await browser.newContext();
     const sm = await context.request.get(server.url + 'sitemap.xml');
     assert.equal(sm.status(), 200);
-    assert.equal(((await sm.text()).match(/<loc>/g) ?? []).length, 28);
+    assert.equal(((await sm.text()).match(/<loc>/g) ?? []).length, 4 + PUBLISHED_AREA_PAGES);
     const rb = await context.request.get(server.url + 'robots.txt');
     assert.equal(rb.status(), 200);
     assert.match(await rb.text(), /Sitemap: https?:\/\/\S+\/sitemap\.xml/);

@@ -1,0 +1,36 @@
+import stats from '@/data/area-stats.json';
+import { AREAS, AREA_DIST_M, findArea } from '@/data/areas';
+import { walkMinutes } from '@/lib/geo/walk';
+import { areaPath, publishedBudgets, type AreaStats } from '@/lib/area-pages';
+
+/** 首頁的「各區入口」：8 區 × 已發布預算的連結。純靜態 (不需 JS)，
+ *  預先產生的首頁 HTML 也看得到，讓搜尋引擎能從首頁爬到全部入口頁。 */
+export function AreaDirectory() {
+  const st = stats as AreaStats;
+  const rows = AREAS.map((a) => ({ a, info: findArea(a.slug), budgets: publishedBudgets(st, a.slug) })).filter((r) => r.info && r.budgets.length > 0);
+  if (rows.length === 0) return null;
+  return (
+    <section aria-label="各區預算餐點" data-testid="area-directory" className="receipt mt-8">
+      <div className="receipt-head">
+        <h2 className="text-[17px] font-bold">各區預算餐點</h2>
+      </div>
+      <p className="mt-1 text-small text-carbon">走路約 {walkMinutes(AREA_DIST_M)} 分鐘內、預算內吃得到的店與店內價。</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {rows.map(({ a, info, budgets }) => (
+          <li key={a.slug}>
+            <div className="text-[15px] font-bold">{info!.name}</div>
+            <ul className="mt-1 flex flex-wrap gap-2">
+              {budgets.map((b) => (
+                <li key={b}>
+                  <a href={areaPath(a.slug, b)} className="btn-line px-3 text-[14px]" data-testid="area-directory-link">
+                    <span className="amount">{b}</span> 元內
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

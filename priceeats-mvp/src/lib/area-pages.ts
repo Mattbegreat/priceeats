@@ -40,9 +40,19 @@ export function areaDescription(center: string, budget: number): string {
   return `${center}走路約 ${Math.round(AREA_DIST_M / 70)} 分鐘內，${budget} 元以內買得起的餐點與店內價。價格來自店家菜單照片，每道標示更新年月。`;
 }
 
-/** sitemap 的全部路徑：首頁＋說明頁＋入口頁 */
-export function allPaths(): string[] {
-  return ['/', ...ABOUT_PAGES.map((p) => p.path), ...AREAS.flatMap((a) => AREA_BUDGETS.map((b: AreaBudget) => areaPath(a.slug, b)))];
+/** 這一區有統計 (area-stats.json 有數字) 的預算；沒有統計的預算不發布頁面，避免空頁 */
+export function publishedBudgets(stats: AreaStats, slug: string): AreaBudget[] {
+  return AREA_BUDGETS.filter((b) => lookupStat(stats, slug, b) !== null);
+}
+
+/** 全部要發布的入口頁 (區 × 有統計的預算) */
+export function publishedAreaPages(stats: AreaStats): { slug: string; budget: AreaBudget }[] {
+  return AREAS.flatMap((a) => publishedBudgets(stats, a.slug).map((budget) => ({ slug: a.slug, budget })));
+}
+
+/** sitemap 的全部路徑：首頁＋說明頁＋已發布的入口頁 */
+export function allPaths(stats: AreaStats): string[] {
+  return ['/', ...ABOUT_PAGES.map((p) => p.path), ...publishedAreaPages(stats).map((p) => areaPath(p.slug, p.budget))];
 }
 
 export function absoluteUrl(path: string): string {

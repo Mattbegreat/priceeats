@@ -7,7 +7,7 @@ import { DEFAULT_PARAMS } from '@/lib/search/params';
 import { CATEGORY_NAMES } from '@/types';
 
 /** 入口頁清單：最多幾家店、每家最多幾道 */
-export const LIST_STORES = 10;
+export const LIST_STORES = 40;
 export const LIST_ITEMS_PER_STORE = 2;
 /** 「最便宜主餐」取幾道、「最常見分類」取幾個 */
 export const CHEAPEST_COUNT = 3;
@@ -35,7 +35,7 @@ export interface AreaEntry {
   cheapest?: { min: number; max: number } | null;
   /** 最常見的 3 個分類 (依餐點數，同數依固定分類順序) */
   topCategories?: string[];
-  /** 前 10 家店、每家最多 2 道 */
+  /** 前 LIST_STORES 家店、每家最多 2 道 */
   list?: AreaListStore[];
 }
 

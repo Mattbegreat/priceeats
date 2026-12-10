@@ -1,11 +1,14 @@
-// build:demo 之後檢查 out/：24 個入口頁＋3 個說明頁存在、各頁 <title> 不重複、sitemap.xml 列出 28 個網址、robots.txt 指向 sitemap
+// build:demo 之後檢查 out/：已發布的入口頁 (area-stats.json 有統計的區 × 預算) ＋3 個說明頁存在、各頁 <title> 不重複、
+// sitemap.xml 網址數 = 4 + 入口頁數、robots.txt 指向 sitemap、首頁原始 HTML 有各區入口連結
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const out = resolve(import.meta.dirname, '../out');
-const slugs = ['nangang', 'neihu', 'xinyi', 'songshan', 'xizhi', 'donghu', 'zhongxiao', 'minsheng'];
-const budgets = [50, 100, 150];
-const files = ['about/source', 'about/privacy', 'about/report', ...slugs.flatMap((s) => budgets.map((b) => `area/${s}/${b}`))];
+const stats = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/data/area-stats.json'), 'utf8'));
+/** 與 src/lib/area-listing.ts 的 LIST_STORES 一致 */
+const LIST_STORES = 40;
+const areaFiles = Object.entries(stats.areas).flatMap(([s, byBudget]) => Object.keys(byBudget ?? {}).map((b) => `area/${s}/${b}`));
+const files = ['about/source', 'about/privacy', 'about/report', ...areaFiles];
 const errors = [];
 const titles = new Map();
 let area = 0;
@@ -27,7 +30,7 @@ for (const f of files) {
   if (f.startsWith('area/')) {
     // 原始 HTML (不執行 JS) 就要有清單、說明段落與 JSON-LD
     const stores = (html.match(/data-testid="area-store"/g) ?? []).length;
-    if (stores < 1 || stores > 10) errors.push(`${f} 清單店數 ${stores}，應為 1–10`);
+    if (stores < 1 || stores > LIST_STORES) errors.push(`${f} 清單店數 ${stores}，應為 1–${LIST_STORES}`);
     if (!/data-testid="area-summary"/.test(html)) errors.push(`${f} 沒有說明段落`);
     const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
     try {
@@ -41,13 +44,16 @@ for (const f of files) {
 for (const [t, fs] of titles) if (fs.length > 1) errors.push(`title 重複「${t}」：${fs.join(', ')}`);
 const sm = existsSync(resolve(out, 'sitemap.xml')) ? readFileSync(resolve(out, 'sitemap.xml'), 'utf8') : '';
 const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-if (locs.length !== 28) errors.push(`sitemap.xml 網址 ${locs.length} 個，應為 28`);
+if (locs.length !== 4 + areaFiles.length) errors.push(`sitemap.xml 網址 ${locs.length} 個，應為 ${4 + areaFiles.length}`);
+const home = existsSync(resolve(out, 'index.html')) ? readFileSync(resolve(out, 'index.html'), 'utf8') : '';
+const homeLinks = (home.match(/data-testid="area-directory-link"/g) ?? []).length;
+if (homeLinks !== areaFiles.length) errors.push(`首頁原始 HTML 的入口連結 ${homeLinks} 個，應為 ${areaFiles.length}`);
 if (new Set(locs).size !== locs.length) errors.push('sitemap.xml 有重複網址');
 const noLastmod = [...sm.matchAll(/<url>([\s\S]*?)<\/url>/g)].filter((m) => !/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(m[1])).length;
 if (noLastmod) errors.push(`sitemap.xml 有 ${noLastmod} 個網址沒有 YYYY-MM-DD 的 lastmod`);
 const robots = existsSync(resolve(out, 'robots.txt')) ? readFileSync(resolve(out, 'robots.txt'), 'utf8') : '';
 if (!/Sitemap: \S+\/sitemap\.xml/.test(robots)) errors.push('robots.txt 沒有 Sitemap');
-console.log(`入口頁 ${area}/24、說明頁 ${about}/3、不重複 title ${titles.size}/${files.length}、sitemap 網址 ${locs.length}`);
+console.log(`入口頁 ${area}/${areaFiles.length}、首頁入口連結 ${homeLinks}、說明頁 ${about}/3、不重複 title ${titles.size}/${files.length}、sitemap 網址 ${locs.length}`);
 console.log(`sitemap 首尾：${locs[0]} … ${locs[locs.length - 1]}`);
 console.log(robots.trim().replace(/\n/g, ' | '));
 if (errors.length) {

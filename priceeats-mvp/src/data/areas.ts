@@ -14,8 +14,8 @@ export const AREAS = [
 
 export type AreaSlug = (typeof AREAS)[number]['slug'];
 
-/** 入口頁的預算 */
-export const AREA_BUDGETS = [50, 100, 150] as const;
+/** 入口頁的預算 (統計腳本依此產生；頁面只發布 area-stats.json 有統計的組合，見 publishedBudgets) */
+export const AREA_BUDGETS = [50, 80, 100, 120, 150, 200] as const;
 export type AreaBudget = (typeof AREA_BUDGETS)[number];
 
 /** 入口頁與統計腳本共用的搜尋距離 (公尺，同前端預設) */
