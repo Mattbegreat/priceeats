@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-11",
+  "generatedAt": "2026-12-12",
   "distM": 500,
   "areas": {
     "nangang": {
       "50": {
         "stores": 15,
-        "dishes": 142,
+        "dishes": 106,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -251,7 +251,7 @@
       },
       "80": {
         "stores": 27,
-        "dishes": 436,
+        "dishes": 261,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -676,7 +676,7 @@
       },
       "100": {
         "stores": 35,
-        "dishes": 525,
+        "dishes": 336,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -1237,7 +1237,7 @@
       },
       "120": {
         "stores": 39,
-        "dishes": 584,
+        "dishes": 386,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -1866,7 +1866,7 @@
       },
       "150": {
         "stores": 47,
-        "dishes": 700,
+        "dishes": 488,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -2522,7 +2522,7 @@
       },
       "200": {
         "stores": 52,
-        "dishes": 807,
+        "dishes": 564,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -3200,7 +3200,7 @@
     "neihu": {
       "50": {
         "stores": 22,
-        "dishes": 86,
+        "dishes": 72,
         "cheapest": {
           "min": 13,
           "max": 20
@@ -3560,7 +3560,7 @@
       },
       "80": {
         "stores": 45,
-        "dishes": 332,
+        "dishes": 283,
         "cheapest": {
           "min": 13,
           "max": 20
@@ -4211,7 +4211,7 @@
       },
       "100": {
         "stores": 59,
-        "dishes": 641,
+        "dishes": 527,
         "cheapest": {
           "min": 13,
           "max": 20
@@ -4882,7 +4882,7 @@
       },
       "120": {
         "stores": 71,
-        "dishes": 875,
+        "dishes": 730,
         "cheapest": {
           "min": 13,
           "max": 20
@@ -5563,12 +5563,12 @@
       },
       "150": {
         "stores": 80,
-        "dishes": 1287,
+        "dishes": 1081,
         "cheapest": {
           "min": 13,
           "max": 20
         },
-        "median": 104,
+        "median": 105,
         "topCategories": [
           "麵食",
           "便當",
@@ -6259,7 +6259,7 @@
       },
       "200": {
         "stores": 87,
-        "dishes": 1509,
+        "dishes": 1272,
         "cheapest": {
           "min": 13,
           "max": 20
@@ -6947,7 +6947,7 @@
     "xinyi": {
       "50": {
         "stores": 17,
-        "dishes": 34,
+        "dishes": 29,
         "cheapest": {
           "min": 25,
           "max": 35
@@ -7207,7 +7207,7 @@
       },
       "80": {
         "stores": 33,
-        "dishes": 224,
+        "dishes": 180,
         "cheapest": {
           "min": 25,
           "max": 35
@@ -7729,7 +7729,7 @@
       },
       "100": {
         "stores": 39,
-        "dishes": 300,
+        "dishes": 242,
         "cheapest": {
           "min": 25,
           "max": 35
@@ -8368,7 +8368,7 @@
       },
       "120": {
         "stores": 47,
-        "dishes": 389,
+        "dishes": 321,
         "cheapest": {
           "min": 25,
           "max": 35
@@ -9034,7 +9034,7 @@
       },
       "150": {
         "stores": 54,
-        "dishes": 526,
+        "dishes": 450,
         "cheapest": {
           "min": 25,
           "max": 35
@@ -9715,7 +9715,7 @@
       },
       "200": {
         "stores": 61,
-        "dishes": 750,
+        "dishes": 639,
         "cheapest": {
           "min": 25,
           "max": 35
@@ -10403,7 +10403,7 @@
     "songshan": {
       "50": {
         "stores": 36,
-        "dishes": 126,
+        "dishes": 116,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -10956,7 +10956,7 @@
       },
       "80": {
         "stores": 51,
-        "dishes": 290,
+        "dishes": 244,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -11622,7 +11622,7 @@
       },
       "100": {
         "stores": 61,
-        "dishes": 452,
+        "dishes": 382,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -12298,7 +12298,7 @@
       },
       "120": {
         "stores": 66,
-        "dishes": 577,
+        "dishes": 492,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -12974,7 +12974,7 @@
       },
       "150": {
         "stores": 75,
-        "dishes": 782,
+        "dishes": 649,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -13645,7 +13645,7 @@
       },
       "200": {
         "stores": 81,
-        "dishes": 926,
+        "dishes": 770,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -14328,10 +14328,10 @@
     "xizhi": {
       "50": {
         "stores": 39,
-        "dishes": 930,
+        "dishes": 526,
         "cheapest": {
           "min": 10,
-          "max": 13
+          "max": 20
         },
         "median": 40,
         "topCategories": [
@@ -14431,12 +14431,12 @@
             "walkMinutes": 2,
             "items": [
               {
-                "name": "奶油（軟法）",
+                "name": "巧克力Oreo厚片",
                 "price": 50,
                 "updated": "2026/11"
               },
               {
-                "name": "巧克力（軟法）",
+                "name": "玉米（漢堡）",
                 "price": 50,
                 "updated": "2026/11"
               }
@@ -14907,11 +14907,6 @@
                 "name": "日式炸飯糰",
                 "price": 35,
                 "updated": "2026/10"
-              },
-              {
-                "name": "巧克力厚片",
-                "price": 25,
-                "updated": "2026/10"
               }
             ]
           },
@@ -14972,10 +14967,10 @@
       },
       "80": {
         "stores": 49,
-        "dishes": 1653,
+        "dishes": 997,
         "cheapest": {
           "min": 10,
-          "max": 13
+          "max": 20
         },
         "median": 50,
         "topCategories": [
@@ -15648,10 +15643,10 @@
       },
       "100": {
         "stores": 54,
-        "dishes": 1875,
+        "dishes": 1168,
         "cheapest": {
           "min": 10,
-          "max": 13
+          "max": 20
         },
         "median": 55,
         "topCategories": [
@@ -16334,12 +16329,12 @@
       },
       "120": {
         "stores": 56,
-        "dishes": 1992,
+        "dishes": 1280,
         "cheapest": {
           "min": 10,
-          "max": 13
+          "max": 20
         },
-        "median": 55,
+        "median": 60,
         "topCategories": [
           "早餐",
           "麵食",
@@ -17030,12 +17025,12 @@
       },
       "150": {
         "stores": 57,
-        "dishes": 2102,
+        "dishes": 1376,
         "cheapest": {
           "min": 10,
-          "max": 13
+          "max": 20
         },
-        "median": 55,
+        "median": 60,
         "topCategories": [
           "早餐",
           "麵食",
@@ -17726,10 +17721,10 @@
       },
       "200": {
         "stores": 61,
-        "dishes": 2207,
+        "dishes": 1467,
         "cheapest": {
           "min": 10,
-          "max": 13
+          "max": 20
         },
         "median": 60,
         "topCategories": [
@@ -18424,7 +18419,7 @@
     "donghu": {
       "50": {
         "stores": 34,
-        "dishes": 357,
+        "dishes": 274,
         "cheapest": {
           "min": 15,
           "max": 15
@@ -18668,7 +18663,7 @@
                 "updated": "2026/08"
               },
               {
-                "name": "巧克力（菠蘿）",
+                "name": "玉米起司蛋（吐司）",
                 "price": 50,
                 "updated": "2026/08"
               }
@@ -18973,7 +18968,7 @@
       },
       "80": {
         "stores": 42,
-        "dishes": 939,
+        "dishes": 683,
         "cheapest": {
           "min": 15,
           "max": 15
@@ -19634,7 +19629,7 @@
       },
       "100": {
         "stores": 49,
-        "dishes": 1159,
+        "dishes": 862,
         "cheapest": {
           "min": 15,
           "max": 15
@@ -20310,7 +20305,7 @@
       },
       "120": {
         "stores": 50,
-        "dishes": 1299,
+        "dishes": 987,
         "cheapest": {
           "min": 15,
           "max": 15
@@ -20996,12 +20991,12 @@
       },
       "150": {
         "stores": 59,
-        "dishes": 1479,
+        "dishes": 1138,
         "cheapest": {
           "min": 15,
           "max": 15
         },
-        "median": 70,
+        "median": 75,
         "topCategories": [
           "早餐",
           "麵食",
@@ -21672,15 +21667,15 @@
       },
       "200": {
         "stores": 66,
-        "dishes": 1737,
+        "dishes": 1329,
         "cheapest": {
           "min": 15,
           "max": 15
         },
         "median": 80,
         "topCategories": [
-          "早餐",
           "麵食",
+          "早餐",
           "飯類"
         ],
         "list": [
@@ -22360,12 +22355,12 @@
     "zhongxiao": {
       "50": {
         "stores": 26,
-        "dishes": 134,
+        "dishes": 118,
         "cheapest": {
           "min": 10,
           "max": 20
         },
-        "median": 43,
+        "median": 45,
         "topCategories": [
           "早餐",
           "麵食",
@@ -22783,7 +22778,7 @@
       },
       "80": {
         "stores": 51,
-        "dishes": 455,
+        "dishes": 419,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -23449,7 +23444,7 @@
       },
       "100": {
         "stores": 66,
-        "dishes": 719,
+        "dishes": 651,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -24125,7 +24120,7 @@
       },
       "120": {
         "stores": 75,
-        "dishes": 930,
+        "dishes": 837,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -24801,7 +24796,7 @@
       },
       "150": {
         "stores": 85,
-        "dishes": 1195,
+        "dishes": 1083,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -25487,7 +25482,7 @@
       },
       "200": {
         "stores": 95,
-        "dishes": 1609,
+        "dishes": 1415,
         "cheapest": {
           "min": 10,
           "max": 20
@@ -26175,12 +26170,12 @@
     "minsheng": {
       "50": {
         "stores": 26,
-        "dishes": 270,
+        "dishes": 219,
         "cheapest": {
           "min": 20,
           "max": 20
         },
-        "median": 40,
+        "median": 45,
         "topCategories": [
           "早餐",
           "麵食",
@@ -26571,8 +26566,8 @@
                 "updated": "2026/11"
               },
               {
-                "name": "薄片吐司（肉鬆）",
-                "price": 30,
+                "name": "厚片吐司（奶酥）",
+                "price": 25,
                 "updated": "2026/11"
               }
             ]
@@ -26593,7 +26588,7 @@
       },
       "80": {
         "stores": 36,
-        "dishes": 760,
+        "dishes": 611,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -27181,7 +27176,7 @@
       },
       "100": {
         "stores": 43,
-        "dishes": 957,
+        "dishes": 772,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -27847,7 +27842,7 @@
       },
       "120": {
         "stores": 46,
-        "dishes": 1127,
+        "dishes": 926,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -28528,7 +28523,7 @@
       },
       "150": {
         "stores": 48,
-        "dishes": 1279,
+        "dishes": 1058,
         "cheapest": {
           "min": 20,
           "max": 20
@@ -29214,7 +29209,7 @@
       },
       "200": {
         "stores": 51,
-        "dishes": 1437,
+        "dishes": 1200,
         "cheapest": {
           "min": 20,
           "max": 20
