@@ -7,9 +7,10 @@ import { SiteFooter } from '@/components/SiteFooter';
 import stats from '@/data/area-stats.json';
 import { AREAS, AREA_BUDGETS, findArea, parseAreaBudget } from '@/data/areas';
 import { CENTER_PRESETS } from '@/data/centers';
-import { allPaths, areaDescription, areaPath, areaTitle, lookupStat, publishedAreaPages, publishedBudgets, searchHref, statDateLabel, type AreaStats } from '@/lib/area-pages';
+import { allPaths, areaDescription, areaRef, areaPath, areaTitle, lookupStat, publishedAreaPages, publishedBudgets, searchHref, statDateLabel, type AreaStats } from '@/lib/area-pages';
 import { DEFAULT_PARAMS } from '@/lib/search/params';
 import { ABOUT_PAGES, CONTACT_EMAIL, SITE_URL } from '@/lib/site';
+import { createTracker, REF_KEY, REF_MAX_LEN } from '@/lib/analytics';
 import Privacy from '@/app/about/privacy/page';
 import Report from '@/app/about/report/page';
 import Source from '@/app/about/source/page';
@@ -56,7 +57,7 @@ describe('M6 入口頁資料', () => {
     expect(publishedBudgets(s, 'neihu')).toEqual([]);
     expect(publishedAreaPages(s)).toEqual([{ slug: 'nangang', budget: 80 }, { slug: 'nangang', budget: 150 }]);
   });
-  it('「開始搜尋」連結帶 view、budget、lat、lng', () => {
+  it('「開始搜尋」連結帶 view、budget、lat、lng、ref', () => {
     const area = findArea('nangang')!;
     const u = new URL(searchHref(area, 100), 'https://x.test');
     expect(u.pathname).toBe('/');
@@ -64,6 +65,30 @@ describe('M6 入口頁資料', () => {
     expect(u.searchParams.get('budget')).toBe('100');
     expect(Number(u.searchParams.get('lat'))).toBeCloseTo(area.lat, 4);
     expect(Number(u.searchParams.get('lng'))).toBeCloseTo(area.lng, 4);
+    expect(u.searchParams.getAll('ref')).toEqual([`seo_area_${area.slug}100`]);
+  });
+  it('區域頁 ref：48 頁都 ≤ 40 字、不重複、只含英數底線', () => {
+    const refs = AREAS.flatMap((a) => AREA_BUDGETS.map((b) => areaRef(a.slug, b)));
+    expect(new Set(refs).size).toBe(refs.length);
+    for (const r of refs) {
+      expect(r.length).toBeLessThanOrEqual(REF_MAX_LEN);
+      expect(r).toMatch(/^seo_area_[a-z]+\d+$/);
+    }
+  });
+  it('區域頁 ref 不覆蓋外部來源：工作階段已有 threads ref 就沿用；沒有才記 seo_area', () => {
+    const cfg = { gaId: 'G-TEST', real: true, siteUrl: 'https://x.test' };
+    const mk = (saved: string | null) => {
+      const store = new Map<string, string>(saved ? [[REF_KEY, saved]] : []);
+      const href = searchHref(findArea('neihu')!, 100);
+      return createTracker(cfg, {
+        location: { hostname: 'x.test', search: href.slice(1), origin: 'https://x.test', pathname: '/' },
+        session: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v) },
+        dataLayer: [],
+        injectScript: () => undefined,
+      });
+    };
+    expect(mk('threads_1212_neihu100').ref()).toBe('threads_1212_neihu100');
+    expect(mk(null).ref()).toBe('seo_area_neihu100');
   });
   it('統計：查不到就回 null；日期轉 YYYY/MM/DD', () => {
     const s: AreaStats = { generatedAt: '2026-11-16', areas: { nangang: { '100': { stores: 3, dishes: 9 } } } };

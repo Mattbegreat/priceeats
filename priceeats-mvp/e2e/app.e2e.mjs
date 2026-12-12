@@ -831,6 +831,7 @@ describe('M6 說明頁與入口頁', () => {
     assert.equal(u.searchParams.get('view'), 'results');
     assert.equal(u.searchParams.get('budget'), '100');
     assert.ok(u.searchParams.get('lat') && u.searchParams.get('lng'));
+    assert.equal(u.searchParams.get('ref'), 'seo_area_nangang100');
     assert.match(await page.getByTestId('budget-value').innerText(), /\$100/);
     await context.close();
   });

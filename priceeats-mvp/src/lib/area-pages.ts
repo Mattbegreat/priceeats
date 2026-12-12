@@ -15,9 +15,15 @@ export function areaPath(slug: string, budget: number): string {
   return `/area/${slug}/${budget}`;
 }
 
-/** 「開始搜尋」連到帶 lat、lng、budget 的結果頁 */
-export function searchHref(area: Pick<AreaInfo, 'lat' | 'lng'>, budget: number): string {
-  const sp = new URLSearchParams({ view: 'results', budget: String(budget), lat: area.lat.toFixed(5), lng: area.lng.toFixed(5) });
+/** 區域頁進 App 的來源標記：seo_area_{slug}{budget}，例如 seo_area_nangang100 (最長 24 字，低於 ref 上限 40) */
+export function areaRef(slug: string, budget: number): string {
+  return `seo_area_${slug}${budget}`;
+}
+
+/** 「開始搜尋」連到帶 lat、lng、budget 的結果頁，並帶 ref=seo_area_…；
+ *  ref 只在工作階段第一次進站時生效 (sessionStorage 先到先贏)，所以從 Threads 等外部連結進區域頁的人仍算原來源 */
+export function searchHref(area: Pick<AreaInfo, 'lat' | 'lng' | 'slug'>, budget: number): string {
+  const sp = new URLSearchParams({ view: 'results', budget: String(budget), lat: area.lat.toFixed(5), lng: area.lng.toFixed(5), ref: areaRef(area.slug, budget) });
   return `/?${sp.toString()}`;
 }
 
