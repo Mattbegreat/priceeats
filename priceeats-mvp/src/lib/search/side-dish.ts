@@ -50,6 +50,15 @@ const SALAD_BLOCK = /(餐|飯|麵)/;
 const TEMPURA_SEAFOOD = /(天婦羅|柳葉魚|生蠔|干貝|草蝦|牡蠣)/;
 const TEMPURA_BLOCK = /(丼|定食|飯|麵)/;
 
+/** 早餐分類的單點：整個名稱 (去括號) 就是配料或小點，例「薯餅」「熱狗（3條）」「火腿片」「饅頭」。
+ *  「薯餅蛋餅」「火腿蛋吐司」「鮪魚蛋饅頭」有其他字，不會中 */
+const BREAKFAST_SIDE =
+  /^(?:麥克|炸|港式|小|香|原味|美式)?(?:薯餅|薯餅塔|熱狗|雞塊|雞球|小雞球|脆薯|細薯|洋蔥圈|鑫鑫腸|德式香腸|培根|火腿片|荷包蛋|煎蛋|蔥蛋|油條|蘿蔔糕|饅頭|花捲|包子|肉包|菜包|水煎包|燒餅|雞柳條)$/;
+/** 早餐抹醬吐司：口味＋(抹醬)＋吐司／厚片，或只寫口味 (括號標麵包)，例「奶油（吐司）」「草莓抹醬吐司（薄片）」「花生小吐司兩片」 */
+const BREAKFAST_SPREAD =
+  /^(?:奶油|巧克力|花生|草莓|奶酥|香蒜|蒜香|蒜味|椰香|藍莓|抹茶|黑芝麻醬?|葡萄奶酥|椰香奶酥|花生奶酥|可口草莓)(?:抹醬)?(?:小)?(?:吐司|厚片)?(?:兩片)?$/;
+const BREAKFAST_PLAIN_TOAST = /^薄片|^抹醬|抹醬吐司$/;
+
 /** 小吃、海鮮、肉類分類採正面表列：名稱含這些字才算主餐，其餘視為單點 */
 const POSITIVE_CATEGORIES = new Set(['小吃', '海鮮', '肉類']);
 const POSITIVE_MAIN =
@@ -93,6 +102,7 @@ export function isSideDish(b: FoodBase): boolean {
   if (SIDE_KEYWORD.test(n) && !SIDE_KEYWORD_BLOCK.test(n)) return true;
   if (SALAD.test(n) && !SALAD_BLOCK.test(n)) return true;
   if (TEMPURA_SEAFOOD.test(n) && !TEMPURA_BLOCK.test(n)) return true;
+  if (b.categoryName === '早餐' && (BREAKFAST_SIDE.test(n) || BREAKFAST_SPREAD.test(n) || BREAKFAST_PLAIN_TOAST.test(n))) return true;
   // 小吃、海鮮、肉類：正面表列，沒有主餐字就是單點
   if (POSITIVE_CATEGORIES.has(b.categoryName)) return !isPositiveMain(name);
   return false;

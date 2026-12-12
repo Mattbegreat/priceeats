@@ -7,7 +7,7 @@ import stats from '@/data/area-stats.json';
 import { AREAS, AREA_BUDGETS, AREA_DIST_M, findArea } from '@/data/areas';
 import { buildSeed, seedToDataset } from '@/data/seed';
 import { areaItemListJsonLd, areaSummary, joinZh, lastmodFor, lookupStat, publishedAreaPages, statDateLabel, taipeiToday, type AreaStats } from '@/lib/area-pages';
-import { LIST_ITEMS_PER_STORE, LIST_STORES, buildAreaEntry } from '@/lib/area-listing';
+import { LIST_ITEMS_PER_STORE, LIST_STORES, buildAreaEntry, countDistinctDishes, dishKey } from '@/lib/area-listing';
 import { walkMinutes } from '@/lib/geo/walk';
 import { buildIndex, search } from '@/lib/search/filter';
 import { groupByStore } from '@/lib/search/group';
@@ -47,7 +47,8 @@ describe('SEO 清單產生 (buildAreaEntry)', () => {
   it('餐點數、最便宜 3 道價格區間、最常見 3 個分類都由程式算出', () => {
     const e = buildAreaEntry(index, center, 150);
     const all = search(index, { ...DEFAULT_PARAMS, budget: 150, cat: '不限', dist: AREA_DIST_M, sort: 'price', sides: false, multi: false, minRating: 0, lat: center.lat, lng: center.lng });
-    expect(e.dishes).toBe(all.length);
+    expect(e.dishes).toBe(countDistinctDishes(all.map((v) => ({ restaurantId: v.food.restaurant_id, name: v.food.name }))));
+    expect(e.dishes).toBeLessThanOrEqual(all.length);
     const prices = all.map((v) => v.food.price).sort((a, b) => a - b);
     expect(e.cheapest).toEqual({ min: prices[0], max: prices[2] });
     const m = prices.length >> 1;
@@ -176,5 +177,28 @@ describe('sitemap lastmod', () => {
 describe('Search Console 驗證', () => {
   it('layout metadata 帶 google-site-verification', () => {
     expect(layoutMeta.verification).toEqual({ google: 'AlBF-8ICckImbt6pAuA62T4qmFs8SKW14jCUa05HtQk' });
+  });
+});
+
+describe('入口頁道數：同一道只差麵包或大小份算 1 道 (12/12 汐止查核)', () => {
+  it('dishKey 去掉麵包與份量', () => {
+    expect(dishKey('火腿蛋（吐司）')).toBe('火腿蛋');
+    expect(dishKey('火腿蛋（潛艇堡）')).toBe('火腿蛋');
+    expect(dishKey('火腿吐司')).toBe('火腿');
+    expect(dishKey('火腿漢堡')).toBe('火腿');
+    expect(dishKey('火腿脆皮蛋餅')).toBe('火腿');
+    expect(dishKey('米苔目（乾、大）')).toBe('米苔目');
+    expect(dishKey('牛肉麵大碗')).toBe('牛肉麵');
+    expect(dishKey('牛肉麵')).toBe('牛肉麵');
+    expect(dishKey('吐司')).toBe('吐司');
+  });
+  it('同店合併、不同店分開', () => {
+    const rows = [
+      { restaurantId: 'a', name: '火腿蛋（吐司）' },
+      { restaurantId: 'a', name: '火腿蛋（漢堡）' },
+      { restaurantId: 'a', name: '培根蛋（吐司）' },
+      { restaurantId: 'b', name: '火腿蛋（吐司）' },
+    ];
+    expect(countDistinctDishes(rows)).toBe(3);
   });
 });

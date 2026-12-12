@@ -13,6 +13,23 @@ export const LIST_ITEMS_PER_STORE = 2;
 export const CHEAPEST_COUNT = 3;
 export const TOP_CATEGORY_COUNT = 3;
 
+/** 同一道只差麵包或大小份時的共同名稱，例「火腿蛋（吐司）」「火腿蛋漢堡」「米苔目（大）」→「火腿蛋」「火腿蛋」「米苔目」。
+ *  只用在入口頁「共幾道」的計數；搜尋結果照舊每個組合各一筆 (價錢不同) */
+const BREAD_SUFFIX = /(?:脆皮蛋餅|蛋餅|乳酪餅|乳酪|吐司|厚片|漢堡|丹麥堡|潛艇堡|可頌|燒餅|貝果|饅頭|飯糰|捲餅|三明治|帕尼尼)$/;
+export function dishKey(name: string): string {
+  const base = name
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .trim()
+    .replace(BREAD_SUFFIX, '')
+    .replace(/(?:大|中|小)(?:份|碗)?$/, '');
+  return base || name.trim();
+}
+
+/** 以店為單位，同店同 dishKey 算 1 道 */
+export function countDistinctDishes(items: { restaurantId: string; name: string }[]): number {
+  return new Set(items.map((v) => `${v.restaurantId}\u0000${dishKey(v.name)}`)).size;
+}
+
 export interface AreaListItem {
   name: string;
   price: number;
@@ -30,6 +47,7 @@ export interface AreaListStore {
 
 export interface AreaEntry {
   stores: number;
+  /** 不同餐點數：同店同一道只差麵包或大小份算 1 道 (dishKey)；搜尋結果筆數不變 */
   dishes: number;
   /** 最便宜的 3 道主餐價格區間；沒有餐點為 null */
   cheapest?: { min: number; max: number } | null;
@@ -86,7 +104,7 @@ export function buildAreaEntry(index: FoodBase[], center: { lat: number; lng: nu
     .map(([n]) => n);
   return {
     stores: groups.length,
-    dishes: results.length,
+    dishes: countDistinctDishes(results.map((v) => ({ restaurantId: v.food.restaurant_id, name: v.food.name }))),
     cheapest: cheapest.length ? { min: cheapest[0]!, max: cheapest[cheapest.length - 1]! } : null,
     median,
     topCategories,
