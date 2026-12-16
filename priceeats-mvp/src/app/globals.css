@@ -147,3 +147,144 @@ button, select, input, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .drawer-in, .drawer-out, .drawer-fade-in, .drawer-fade-out { animation: none; }
 }
+
+/* Search flow only: the mock's palette is scoped so other pages/area landing pages keep their styles. */
+.focus-flow, .focus-wordmark {
+  --focus-accent: #1456c4;
+  --focus-tint: #ecf3ff;
+  --focus-skyline: #b7d1ff;
+  --focus-bg: #f4f7fb;
+  --focus-ink: #122339;
+  --focus-muted: #536578;
+  --focus-border: #d8e1ec;
+}
+.focus-flow[data-focus-line='BR'] {
+  --focus-accent: #884521;
+  --focus-tint: #fff1e9;
+  --focus-skyline: #f4bc98;
+  --focus-bg: #f9f6f4;
+}
+.focus-flow[data-focus-line='default'] {
+  --focus-accent: #0b6b55;
+  --focus-tint: #e8f3ef;
+  --focus-skyline: #9bd0c1;
+  --focus-bg: #f5f8f7;
+}
+.focus-flow { background: var(--focus-bg); color: var(--focus-ink); }
+.focus-flow :focus-visible { outline-color: var(--focus-accent); }
+.focus-flow button, .focus-flow summary { touch-action: manipulation; }
+.focus-brand-row { padding: 3px 3px 14px; }
+.focus-wordmark {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--focus-ink); font-size: 23px; font-weight: 850; letter-spacing: -.045em; line-height: 1;
+}
+.focus-flow .focus-wordmark { --focus-accent: inherit; }
+.focus-wordmark b { color: var(--focus-accent); }
+.focus-wordmark svg { width: 29px; height: 31px; }
+.focus-surface {
+  border: 1px solid var(--focus-border); border-radius: 25px; background: #fff;
+  box-shadow: 0 14px 52px -33px #26375248;
+}
+.focus-sky {
+  border-radius: 24px 24px 0 0; overflow: hidden; padding: 24px 16px 0;
+  background: linear-gradient(#fff 3%, var(--focus-tint)); text-align: center;
+}
+.focus-sky h1 { font-size: clamp(27px, 6vw, 35px); letter-spacing: -.05em; font-weight: 820; }
+.focus-sky svg { height: auto; width: 100%; max-height: 133px; margin: 0 auto; }
+.focus-finder { padding: 17px 18px 18px; }
+.focus-label { color: var(--focus-ink); font-size: 16px; font-weight: 750; }
+.focus-place, .focus-budget-choice {
+  border: 1.5px solid var(--focus-border); border-radius: 13px; min-height: 54px;
+}
+.focus-place {
+  display: flex; width: 100%; align-items: center; gap: 9px; padding: 6px 12px;
+  margin-top: 7px; text-align: left; font-weight: 770; font-size: 17px;
+}
+.focus-place > svg:first-child { color: var(--focus-accent); }
+.focus-place > svg { flex: none; }
+.focus-budget { min-width: 0; margin-top: 19px; }
+.focus-budget-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 7px; }
+.focus-budget-choice { font-size: 22px; font-weight: 730; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.focus-budget-choice span { font-size: 15px; font-weight: 550; }
+.focus-budget-choice[aria-pressed='true'] {
+  background: var(--focus-tint); color: var(--focus-accent); border-color: var(--focus-accent);
+  box-shadow: inset 0 0 0 1px var(--focus-accent);
+}
+.focus-budget-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.focus-budget-more .focus-quiet { font-size: 14px; }
+.focus-cta {
+  min-height: 54px; width: 100%; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  background: var(--focus-accent); color: #fff; font-weight: 760; font-size: 18px;
+}
+.focus-extras { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 6px; margin-top: 5px; }
+.focus-extras .link-carbon { color: var(--focus-muted); text-decoration: none; font-size: 14px; font-weight: 550; }
+.focus-quiet {
+  color: var(--focus-accent); display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px;
+  font-size: 14px; font-weight: 680; text-align: left;
+}
+.focus-quiet svg { flex: none; }
+.focus-helper { color: var(--focus-muted); font-size: 13px; }
+.focus-reveal { border-top: 1px solid var(--focus-border); margin: 5px 0; padding-top: 12px; display: grid; gap: 14px; }
+.focus-directory > summary { display: list-item; cursor: pointer; line-height: 44px; }
+.focus-directory:not([open]) > :not(summary) { display: none; }
+.focus-dialog {
+  inset: auto 0 0; margin: 0 auto; padding: 0; border: 0; border-radius: 23px 23px 0 0; width: 100%;
+  max-width: 480px; max-height: 86dvh; color: var(--focus-ink); box-shadow: 0 20px 64px #142b4660;
+}
+.focus-dialog::backdrop { background: #0b213d65; }
+.focus-dialog-body { padding: 18px 20px max(18px, env(safe-area-inset-bottom)); }
+.focus-icon-button {
+  display: inline-flex; justify-content: center; align-items: center; min-width: 44px; min-height: 44px;
+  border-radius: 99px; background: var(--focus-bg); color: var(--focus-accent);
+}
+.focus-area-option {
+  display: flex; align-items: center; width: 100%; padding: 7px 3px; min-height: 53px;
+  gap: 6px 9px; border-top: 1px solid var(--focus-border); font-size: 16px; font-weight: 650; text-align: left;
+}
+.focus-area-option[aria-pressed='true'] { color: var(--focus-accent); }
+.focus-area-option svg { flex: none; }
+.focus-results-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: -3px 0 8px; }
+.focus-results-top .focus-wordmark { font-size: 20px; }
+.focus-results-top .focus-wordmark svg { width: 22px; height: 25px; }
+.focus-results-header { padding: 13px 14px 1px; border-radius: 18px; border: 1px solid var(--focus-border); background: var(--focus-tint); }
+.focus-results-header h1 { font-size: clamp(23px, 5.8vw, 32px); line-height: 1.25; font-weight: 820; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.focus-result-brief { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 6px; }
+.focus-result-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; color: var(--focus-muted); font-size: 14px; }
+.focus-result-context strong { color: var(--focus-accent); font-size: 20px; font-variant-numeric: tabular-nums; }
+.focus-result-total { font-size: 14px; color: var(--focus-muted); margin: 11px 2px 9px; }
+.focus-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; list-style: none; min-width: 0; }
+.focus-store-card { position: relative; background: #fff; border: 1px solid var(--focus-border); border-radius: 16px; padding: 0 14px; }
+.focus-walk { display: flex; align-items: center; gap: 6px; margin-top: -4px; color: var(--focus-muted); font-size: 14px; }
+.focus-card-price { color: var(--focus-accent); font-size: 17px; font-weight: 750; white-space: nowrap; flex: none; }
+.focus-store-card .link-brand { color: var(--focus-accent); font-size: 15px; }
+.focus-load-more {
+  min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--focus-tint); color: var(--focus-accent); font-weight: 700; font-size: 15px; border-radius: 12px;
+}
+.focus-desktop-quick { display: flex; gap: 9px; margin-top: 8px; }
+.focus-desktop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px; align-items: start; }
+.focus-desktop-list { align-content: start; overflow-y: auto; padding: 3px 6px 3px 3px; scroll-padding: 3px; }
+.focus-store-pane { background: #fff; border: 1px solid var(--focus-border); border-radius: 16px; padding: 19px 23px; overflow-y: auto; min-width: 0; }
+.focus-pane-hint { display: flex; align-items: center; gap: 10px; padding: 8px; color: var(--focus-muted); font-size: 16px; }
+@media (hover: hover) {
+  .focus-place:hover, .focus-budget-choice:hover, .focus-store-card:hover { border-color: var(--focus-accent); }
+  .focus-cta:hover { filter: brightness(.92); }
+  .focus-quiet:hover, .focus-area-option:hover, .focus-load-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (min-width: 544px) {
+  .focus-finder { padding: 22px 32px 26px; }
+  .focus-dialog { inset: 0; margin: auto; border-radius: 23px; }
+}
+@media (min-width: 1024px) {
+  .focus-results-header { padding: 16px 20px 3px; }
+  .focus-results-top { margin-bottom: 6px; }
+}
+@media (max-width: 360px) {
+  .focus-finder { padding-inline: 14px; }
+  .focus-results-header { padding-inline: 11px; }
+}
+@media (max-height: 700px) {
+  .focus-sky { padding-top: 17px; }
+  .focus-sky svg { max-height: 78px; }
+}

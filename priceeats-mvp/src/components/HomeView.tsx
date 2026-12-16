@@ -1,16 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, MapPin, Search } from 'lucide-react';
-import { centerLabel } from '@/data/centers';
+import { useRef, useState } from 'react';
+import { Check, ChevronDown, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
+import { centerLabel, VISIBLE_PRESETS } from '@/data/centers';
+import { linesAt } from '@/lib/geo/station';
 import { withinWords } from '@/lib/geo/format';
-import { distLabel } from '@/lib/search/params';
-import type { FoodView, SearchParams } from '@/types';
+import type { SearchParams } from '@/types';
 import { BudgetControl } from './BudgetControl';
 import { CategoryChips, DistanceChips } from './Chips';
-import { CenterSelect, GpsLink, LocationNote, type LocSource } from './LocationPanel';
-import { LeaderRow } from './Receipt';
-import { TestDataTag } from './Badges';
+import { GpsLink, LocationNote, type LocSource } from './LocationPanel';
+import { FocusSkyline, FocusWordmark } from './FocusArtwork';
+import { RouteTags } from './RouteTag';
 
 export interface LocProps {
   source: LocSource;
@@ -21,101 +21,97 @@ export interface LocProps {
 }
 
 export function HomeView({
-  params,
-  onParams,
-  onSearch,
-  isMock,
-  loc,
-  results,
+  params, onParams, onSearch, isMock, loc,
 }: {
   params: SearchParams;
   onParams: (p: Partial<SearchParams>) => void;
   onSearch: () => void;
   isMock: boolean;
   loc: LocProps;
-  /** 資料載入前為 null：範例清單不出現，也不擋操作 */
-  results: FoodView[] | null;
 }) {
-  const [panel, setPanel] = useState(false);
+  const [filters, setFilters] = useState(false);
+  const picker = useRef<HTMLDialogElement>(null);
   const where = loc.source === 'gps' ? '目前位置' : centerLabel(params);
-  const sample = results ? results.slice(0, 3) : [];
+  const lines = linesAt(params);
+
   return (
-    <div className="flex flex-col gap-4" data-testid="home-view">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          aria-expanded={panel}
-          aria-controls="home-location"
-          data-testid="center-button"
-          onClick={() => setPanel((o) => !o)}
-          className="tap flex min-w-0 items-center gap-1.5 text-left"
-        >
-          <MapPin aria-hidden size={20} className="shrink-0" />
-          <span className="min-w-0 truncate text-[17px] font-bold">
-            {where} {distLabel(params.dist)}
-          </span>
-          <ChevronDown aria-hidden size={18} className="shrink-0" />
-        </button>
-        <span className="text-small font-semibold text-carbon">PriceEats</span>
-      </div>
-      {panel && (
-        <div id="home-location" className="receipt" data-testid="location-panel">
-          <p className="mb-2 text-[15px] font-bold">出發點</p>
-          <CenterSelect lat={params.lat} lng={params.lng} source={loc.source} onPickPreset={loc.onPickPreset} />
-          <p className="mb-2 mt-3 text-[15px] font-bold">走多遠</p>
-          <DistanceChips value={params.dist} onChange={(dist) => onParams({ dist })} />
+    <div data-testid="home-view">
+      <div className="focus-brand-row lg:hidden"><FocusWordmark /></div>
+      <section className="focus-surface" aria-labelledby="finder-title">
+        <div className="focus-sky">
+          <h1 id="finder-title">附近吃什麼？</h1>
+          <FocusSkyline />
         </div>
-      )}
-      <h1 className="text-[clamp(26px,8vw,32px)] font-extrabold leading-[1.2]">
-        今天這餐，
-        <br />
-        最多花多少？
-      </h1>
+        <form className="focus-finder" onSubmit={(event) => { event.preventDefault(); onSearch(); }}>
+          <div className="focus-location">
+            <p id="finder-from" className="focus-label">從哪裡出發？</p>
+            <button type="button" data-testid="center-button" aria-haspopup="dialog" aria-labelledby="finder-from finder-where"
+              className="focus-place" onClick={() => picker.current?.showModal()}>
+              <MapPin aria-hidden size={22} />
+              <span id="finder-where" className="min-w-0 flex-1">{where}</span>
+              <span className="hidden min-[390px]:inline-flex"><RouteTags lines={lines} /></span>
+              <ChevronDown aria-hidden size={19} />
+            </button>
+          </div>
+          <fieldset className="focus-budget">
+            <legend className="focus-label">一餐多少錢以內？</legend>
+            <BudgetControl focus value={params.budget} onChange={(budget) => onParams({ budget })} />
+          </fieldset>
+          <button type="submit" data-testid="search-button" className="focus-cta">
+            <Search aria-hidden size={22} /> 看附近餐點
+          </button>
+          <div className="focus-extras">
+            <GpsLink locating={loc.locating} onUseGps={loc.onUseGps} />
+            <button className="focus-quiet" type="button" aria-expanded={filters} aria-controls="finder-filters"
+              data-testid="home-more" onClick={() => setFilters((value) => !value)}>
+              <SlidersHorizontal aria-hidden size={16} /> 更多條件
+            </button>
+          </div>
+          <LocationNote note={loc.note} />
+          {filters && (
+            <div id="finder-filters" className="focus-reveal">
+              <section aria-label="走多遠" className="min-w-0 space-y-2">
+                <p className="focus-label">走多遠</p>
+                <DistanceChips value={params.dist} onChange={(dist) => onParams({ dist })} />
+              </section>
+              <section aria-label="想吃什麼" className="min-w-0 space-y-2">
+                <p className="focus-label">想吃什麼</p>
+                <CategoryChips scroll value={params.cat} onChange={(cat) => onParams({ cat })} />
+              </section>
+            </div>
+          )}
+          <p className="focus-helper">搜尋範圍：{withinWords(params.dist)}{params.cat !== '不限' && ` · ${params.cat}`}</p>
+        </form>
+      </section>
       {isMock && (
-        <p className="note-box" data-testid="mock-banner">
+        <p className="note-box mt-4" data-testid="mock-banner">
           目前使用測試資料：店家、價格與評分皆為模擬，並非真實店家資料。
         </p>
       )}
-      <div className="receipt space-y-4 !p-4 ">
-        <section aria-label="預算">
-          <p className="mb-2 text-small font-semibold text-carbon">預算上限</p>
-          <BudgetControl value={params.budget} onChange={(budget) => onParams({ budget })} />
-        </section>
-        <section aria-label="類型">
-          <p className="mb-2 text-small font-semibold text-carbon">想吃什麼</p>
-          <CategoryChips scroll bleed="-mx-4 px-4" value={params.cat} onChange={(cat) => onParams({ cat })} />
-        </section>
-        <button type="button" data-testid="search-button" onClick={onSearch} className="btn-ink h-14 w-full gap-2 text-[17px]">
-          <Search aria-hidden size={20} />
-          找 {params.budget} 元內的餐點
-        </button>
-        <div className="flex flex-col items-start">
-          <GpsLink locating={loc.locating} onUseGps={loc.onUseGps} />
-          <LocationNote note={loc.note} />
-        </div>
-      </div>
-      {results && (
-        <section className="receipt" data-testid="sample-receipt" aria-label="附近預算內的餐點">
-          <h2 className="text-[16px] font-bold">{where}附近，今天查得到</h2>
-          <div className="mt-1 flex flex-col">
-            {sample.length === 0 && <p className="py-3 text-aux text-carbon">這個範圍內沒有 {params.budget} 元內的餐點。</p>}
-            {sample.map((v) => (
-              <div key={v.food.id} className="flex min-h-[48px] items-center border-b border-leader last:border-b-0">
-                <LeaderRow left={v.food.name} right={v.food.price} />
-              </div>
-            ))}
+      <dialog className="focus-dialog" aria-labelledby="finder-dialog-title" ref={picker}>
+        <div className="focus-dialog-body" data-testid="location-panel">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="finder-dialog-title" className="text-xl font-bold">選擇出發點</h2>
+            <button type="button" className="focus-icon-button" aria-label="關閉出發點" onClick={() => picker.current?.close()}>
+              <X aria-hidden size={20}/>
+            </button>
           </div>
-          <p className="mt-2 text-small text-carbon">
-            {withinWords(params.dist)}共 <span className="amount" data-testid="sample-count">{results.length}</span> 道
-            {isMock && (
-              <>
-                {' '}
-                <TestDataTag />
-              </>
-            )}
-          </p>
-        </section>
-      )}
+          <ul className="mt-2">
+            {VISIBLE_PRESETS.map((center) => (
+              <li key={center.name}>
+                <button type="button" aria-pressed={center.name === where} className="focus-area-option" onClick={() => {
+                  loc.onPickPreset(center.name);
+                  picker.current?.close();
+                }}>
+                  <span className="min-w-0 flex-1">{center.name}</span>
+                  <RouteTags lines={linesAt(center)} />
+                  {center.name === where && <Check aria-hidden size={18} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </dialog>
     </div>
   );
 }
