@@ -72,6 +72,7 @@ before(async () => {
   server = await startServer(OUT);
   const port = new URL(server.url).port;
   browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
     args: ['--no-sandbox', `--host-resolver-rules=MAP ${HOST} 127.0.0.1:${port},MAP localhost-gtag 127.0.0.1`],
   });
   server.port = port;
@@ -84,6 +85,12 @@ after(async () => {
 /** 開頁；回傳攔截到的 GA 事件 (name＋params)、gtag 載入網址、所有送往 Google 的請求 */
 async function openReal(path, { host = HOST, session, viewport = { width: 375, height: 812 } } = {}) {
   const context = await browser.newContext({ viewport, locale: 'zh-TW', permissions: [] });
+  // Serve our local build even on hosts with a system proxy. Never contact production.
+  await context.route(`http://${host}:${server.port}/**`, async route => {
+    const url = new URL(route.request().url());
+    const response = await fetch(server.url + url.pathname.slice(1), { redirect: 'error' });
+    return route.fulfill({ status: response.status, contentType: response.headers.get('content-type'), body: Buffer.from(await response.arrayBuffer()) });
+  });
   const cap = { events: [], gtagScripts: [], googleRequests: [], reportPosts: 0 };
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await context.route(/pe-fixture\.supabase\.test/, async (r) => {
@@ -141,8 +148,8 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     assert.deepEqual(search[0].params, { ref: 'fb-南港', budget: 100, area: '南港車站', cat: '不限', dist: 500, results: 6 });
     const meals = named(cap, 'found_meal');
     assert.deepEqual(meals.map((e) => e.params), [
-      { ref: 'fb-南港', budget: 100, area: '南港車站', method: 'open_food' },
-      { ref: 'fb-南港', budget: 100, area: '南港車站', method: 'navigate' },
+      { ref: 'fb-南港', budget: 100, area: '南港車站', method: 'open_food', fm_seq: 1 },
+      { ref: 'fb-南港', budget: 100, area: '南港車站', method: 'navigate', fm_seq: 2 },
     ]);
     assert.deepEqual(named(cap, 'share_click').map((e) => e.params), [
       { ref: 'fb-南港', location: 'food' },
@@ -226,5 +233,28 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
       assert.deepEqual(named(cap, 'page_view').map((e) => e.params.page_path), [`/${p}`], p);
       await context.close();
     }
+  });
+  it('區域頁進站與按開始各一次，無座標，測試分頁不載入 GA', async () => {
+    for (const slug of ['neihu', 'nangang', 'xinyi', 'songshan']) {
+      const p = 'area/' + slug + '/100';
+      const { context, page, cap } = await openReal(p + '?ref=qa');
+      await settle(page);
+      assert.deepEqual(named(cap, 'page_view').map(e => e.params.page_path), ['/' + p]);
+      await page.getByTestId('start-search').click();
+      await settle(page);
+      const clicks = named(cap, 'area_search_click');
+      assert.equal(clicks.length, 1);
+      assert.equal(clicks[0].params.area, { neihu: '內湖科技園區', nangang: '南港車站', xinyi: '市政府站', songshan: '松山車站' }[slug]);
+      assert.equal(clicks[0].params.budget, 100);
+      assert.equal(clicks[0].params.ref, 'qa');
+      assert.doesNotMatch(JSON.stringify(cap.events), /lat=|lng=/);
+      await context.close();
+    }
+    const { context, page, cap } = await openReal('area/neihu/100?ref=qa&ref=internal_test');
+    await settle(page);
+    await page.getByTestId('start-search').click();
+    await settle(page);
+    assert.equal(cap.googleRequests.length, 0);
+    await context.close();
   });
 });
