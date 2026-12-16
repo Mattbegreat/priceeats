@@ -28,10 +28,25 @@ export function BudgetControl({ value, onChange, compact = false, row = false, f
       {focus && (
         <div className="focus-budget-grid" role="group" aria-label="常用預算">
           {FOCUS_QUICK.map((budget) => (
-            <button type="button" key={budget} className="focus-budget-choice" aria-pressed={value === budget && !customOpen} onClick={() => pick(budget)}>
+            <button type="button" key={budget} className="focus-budget-choice" aria-pressed={value === budget} onClick={() => pick(budget)}>
               {budget}<span> 元</span>
             </button>
           ))}
+        </div>
+      )}
+      {focus && (
+        <div className="flex items-center gap-3 mt-1">
+          <input type="range" min={1} max={Math.max(300, value)} step={1} value={value}
+            aria-label="快速調整預算" aria-valuetext={value + ' 元'}
+            className="focus-budget-range min-w-0 flex-1"
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setError(null);
+              setText(String(next));
+              onChange(next);
+            }} />
+          <span aria-hidden="true" className="text-right font-bold tabular-nums whitespace-nowrap"
+            style={{ color: 'var(--focus-accent)', minWidth: '4.5em' }}>{value} 元</span>
         </div>
       )}
       <div className={focus ? 'focus-budget-more' : row ? 'contents' : 'flex flex-wrap gap-2'} role="group" aria-label="預算上限">
@@ -52,22 +67,11 @@ export function BudgetControl({ value, onChange, compact = false, row = false, f
           </button>
         ))}
         <button type="button" aria-expanded={focus ? showCustom : undefined} aria-pressed={focus ? undefined : showCustom} onClick={() => { setError(null); setCustomOpen((o) => !o); }} className={focus ? 'focus-quiet' : `opt opt-mono${compact ? ' opt-compact' : ''}`}>
-          {focus && !showCustom && !FOCUS_QUICK.some((b) => b === value) ? `自訂（${value} 元）` : '自訂'}
+          自訂
         </button>
       </div>
       {showCustom && (
         <div className={row ? 'shrink-0' : 'mt-3'}>
-          {focus && (
-            <input type="range" min={1} max={Math.max(300, value)} step={1} value={value}
-              aria-label="快速調整預算" aria-valuetext={value + ' 元'}
-              className="focus-budget-range"
-              onChange={(e) => {
-                const next = Number(e.target.value);
-                setError(null);
-                setText(String(next));
-                onChange(next);
-              }} />
-          )}
           <label className="flex items-center gap-2 text-aux font-semibold">
             輸入預算 (1–2000 元)
             <input

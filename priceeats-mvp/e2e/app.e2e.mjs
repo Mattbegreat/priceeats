@@ -935,11 +935,14 @@ describe('聚焦流程：首頁、預算、搜尋分層', () => {
       assert.match(await page.getByTestId('center-button').innerText(), /南港車站/);
       await page.getByTestId('center-button').click();
       await page.getByRole('button', { name: /台北車站/ }).click();
+      const slider = page.getByRole('slider', { name: '快速調整預算' });
+      assert.ok(await slider.isVisible());
+      await slider.press('ArrowRight');
+      assert.equal(await slider.inputValue(), '101');
       await page.getByRole('button', { name: '自訂', exact: true }).click();
-      await page.getByRole('slider', { name: '快速調整預算' }).press('ArrowRight');
       assert.equal(await page.getByLabel('自訂預算金額').inputValue(), '101');
       await page.getByRole('button', { name: '$120', exact: true }).click();
-      await page.getByRole('button', { name: '自訂（120 元）' }).waitFor();
+      assert.equal(await slider.inputValue(), '120');
       await budgets.getByRole('button', { name: '150 元' }).click();
       const count = await page.getByTestId('budget-count').innerText();
       assert.match(count, /家店符合條件|沒有符合/);
