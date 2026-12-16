@@ -257,4 +257,19 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     assert.equal(cap.googleRequests.length, 0);
     await context.close();
   });
+  it('價差入口進入 120 元結果，事件與一般搜尋分開', async () => {
+    const { context, page, cap } = await openReal('area/nangang/100?ref=qa');
+    await settle(page);
+    await page.locator('[data-budget-entry="results"]').click();
+    await settle(page);
+    const events = named(cap, 'budget_compare_click');
+    assert.equal(events.length, 1);
+    assert.equal(events[0].params.budget, 120);
+    assert.equal(events[0].params.from_budget, 100);
+    assert.equal(events[0].params.ref, 'qa');
+    assert.equal(named(cap, 'area_search_click').length, 0);
+    assert.equal(new URL(page.url()).searchParams.get('budget'), '120');
+    assert.doesNotMatch(JSON.stringify(events), /lat=|lng=|store=/);
+    await context.close();
+  });
 });

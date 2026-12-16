@@ -17,6 +17,14 @@ export function Analytics() {
     if (!area) return;
     function onClick(event: MouseEvent) {
       if (!area || event.defaultPrevented || !(event.target instanceof Element)) return;
+      const comparison = event.target.closest('a[data-budget-entry]');
+      if (comparison) {
+        tracker.track('budget_compare_click', {
+          area: findArea(area[1])?.name ?? 'other', budget: 120, from_budget: Number(area[2]),
+          entry_point: comparison.getAttribute('data-budget-entry') ?? 'unknown', transport_type: 'beacon',
+        });
+        return;
+      }
       const link = event.target.closest('a[data-area-entry]');
       if (!link) return;
       tracker.track('area_search_click', {
