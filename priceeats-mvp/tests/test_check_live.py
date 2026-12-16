@@ -1,0 +1,63 @@
+"""Run python3 -m unittest discover -s tests -p test_check_live.py"""
+import importlib.util
+from io import BytesIO
+import unittest
+from email.message import Message
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+spec = importlib.util.spec_from_file_location('live', Path(__file__).resolve().parents[1] / 'scripts/check-live.py')
+live = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(live)
+BASE = live.BASE
+AREA = '/area/neihu/100'
+PATHS = {'/', AREA}
+HOME = f'<link href="{BASE}/" rel="canonical"><a href="{AREA}">area</a>'
+
+
+def issues(path, body, mime='text/html', tag='all'):
+    h = Message()
+    h['Content-Type'] = mime
+    h['X-Robots-Tag'] = tag
+    return list(live.inspect(path, h, body, PATHS))
+
+
+class LiveTest(unittest.TestCase):
+    def test_home(self):
+        self.assertFalse(issues('/', HOME))
+        self.assertTrue(issues('/', HOME.replace(AREA, '/missing')))
+        self.assertTrue(issues('/', HOME.replace(BASE, BASE + '/wrong')))
+
+    def test_noindex(self):
+        self.assertTrue(issues('/', HOME, tag='googlebot: NOINDEX, follow'))
+        self.assertTrue(issues('/', HOME + '<meta name="robots" content="none">'))
+
+    def test_start(self):
+        page = f'<link rel="canonical" href="{BASE}{AREA}">'
+        self.assertTrue(issues(AREA, page))
+        self.assertFalse(issues(AREA, page + '<a data-area-entry="start">go</a>'))
+
+    def test_map(self):
+        def check(paths):
+            urls = ''.join(f'<url><loc>{BASE}{p}</loc></url>' for p in paths)
+            return issues(live.MAP, f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', 'application/xml')
+        self.assertFalse(check(PATHS))
+        self.assertTrue(check(['/', AREA, AREA]))
+        self.assertTrue(check(['/', '/different']))
+
+    def test_robots(self):
+        body = 'User-agent: *\nDisallow: /area/\nSitemap: ' + BASE + live.MAP
+        self.assertTrue(issues('/robots.txt', body, 'text/plain'))
+        self.assertFalse(issues('/robots.txt', body.replace('Disallow', 'Allow'), 'text/plain'))
+
+    def test_network(self):
+        with patch.object(live, 'fetch', side_effect=TimeoutError):
+            self.assertEqual(live.check('/', PATHS)[0], 2)
+        with patch.object(live, 'fetch', side_effect=HTTPError(BASE, 302, '', {}, None)):
+            self.assertEqual(live.check('/', PATHS)[0], 1)
+
+    def test_client_block_is_inconclusive(self):
+        error = HTTPError(BASE, 403, '', {}, BytesIO(b'error code: 1010'))
+        with patch.object(live, 'fetch', side_effect=error):
+            self.assertEqual(live.check('/', PATHS)[0], 2)
