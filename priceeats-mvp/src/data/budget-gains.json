@@ -1,0 +1,151 @@
+{
+  "checked": "2026-12-16",
+  "areas": {
+    "nangang": {
+      "from": 35,
+      "to": 39,
+      "fromDishes": 336,
+      "toDishes": 386,
+      "moreAtExisting": 44,
+      "added": [
+        {
+          "id": "a387b537-fe5f-4004-8ea9-b041cb537606",
+          "name": "賽門鄧普拉 環球南港車站店",
+          "walk": 1,
+          "dish": "餛飩酥甜不辣",
+          "price": 120,
+          "month": "2026/08"
+        },
+        {
+          "id": "caff6f0f-3c14-4f9e-a731-0ab6dea6248d",
+          "name": "台鐵便當-南港車站",
+          "walk": 1,
+          "dish": "梅鰻素宴",
+          "price": 120,
+          "month": "2025/10"
+        },
+        {
+          "id": "d5ced8ef-8543-47e4-8293-0f0e3c2072e0",
+          "name": "天天烤肉飯（南港店）",
+          "walk": 4,
+          "dish": "雙醬炸豬排",
+          "price": 120,
+          "month": "2026/09"
+        },
+        {
+          "id": "93e4591a-ef85-450d-b3f9-393c260430b4",
+          "name": "飯丸屋-台北南港店",
+          "walk": 6,
+          "dish": "沖繩經典（套餐）",
+          "price": 107,
+          "month": "2026/05"
+        }
+      ]
+    },
+    "neihu": {
+      "from": 59,
+      "to": 71,
+      "fromDishes": 527,
+      "toDishes": 730,
+      "moreAtExisting": 139,
+      "added": [
+        {
+          "id": "d054d0b8-677b-403f-895a-06055d73b46c",
+          "name": "榛品越南河粉",
+          "walk": 4,
+          "dish": "越式雞絲乾拌",
+          "price": 110,
+          "month": "2026/07"
+        },
+        {
+          "id": "ec0b3dd2-7c4e-4bcc-ab85-fe64a4f997bd",
+          "name": "GET POWER 給力盒子 內科店",
+          "walk": 4,
+          "dish": "爐烤鮮時蔬",
+          "price": 110,
+          "month": "2026/07"
+        },
+        {
+          "id": "a224535e-c9ee-4eb4-a918-53d8834bee9c",
+          "name": "亞記牛肉河粉",
+          "walk": 5,
+          "dish": "酸辣羊肉河粉（小碗）",
+          "price": 110,
+          "month": "2026/10"
+        },
+        {
+          "id": "a4612e73-0e9a-4437-9cd5-8ccb44d78c0d",
+          "name": "阿華食堂",
+          "walk": 5,
+          "dish": "蛋炒飯",
+          "price": 110,
+          "month": "2026/06"
+        },
+        {
+          "id": "50ac5db2-735b-4c28-b628-eabdf40107f3",
+          "name": "七飯",
+          "walk": 5,
+          "dish": "奶油起司巴特小豬",
+          "price": 120,
+          "month": "2026/09"
+        },
+        {
+          "id": "1260cfd7-4cf2-4770-b13e-8befcaba6c94",
+          "name": "港式炒飯麵/河粉",
+          "walk": 6,
+          "dish": "鹹魚雞粒炒飯",
+          "price": 110,
+          "month": "2025/12"
+        },
+        {
+          "id": "16ff65e7-f088-4fad-8bfc-f2e32e7e6c0f",
+          "name": "鴻鼎小籠包蒸餃館-台北內湖區",
+          "walk": 6,
+          "dish": "鍋貼（大份8入）",
+          "price": 110,
+          "month": "2026/09"
+        },
+        {
+          "id": "8b64eeb1-c5fa-4284-b440-c3bdd29d6c9c",
+          "name": "太子洺町壽司",
+          "walk": 6,
+          "dish": "炒烏龍",
+          "price": 110,
+          "month": "2026/07"
+        },
+        {
+          "id": "4dc43a04-e88a-48bd-8453-ba2c4abb234a",
+          "name": "雷鳥居酒屋_RAICHO IZAKAYA",
+          "walk": 6,
+          "dish": "鮭魚風茶泡飯（1份）",
+          "price": 120,
+          "month": "2025/12"
+        },
+        {
+          "id": "8d3b0850-61ed-4153-b470-11e03714ba1b",
+          "name": "鮮廚房",
+          "walk": 6,
+          "dish": "鮮味海鮮麵",
+          "price": 120,
+          "month": "2026/06"
+        },
+        {
+          "id": "3bcb565a-160a-4dcf-b7eb-8a886284ff47",
+          "name": "越迷 Viet Bites",
+          "walk": 7,
+          "dish": "越式爽拌米線",
+          "price": 110,
+          "month": "2026/10"
+        },
+        {
+          "id": "5796c9b4-d8a7-4e5a-bab3-48633ff1a402",
+          "name": "星越牛肉河粉",
+          "walk": 7,
+          "dish": "豬肉炒飯",
+          "price": 110,
+          "month": "2026/07"
+        }
+      ]
+    }
+  }
+}

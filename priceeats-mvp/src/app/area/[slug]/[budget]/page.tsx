@@ -1,3 +1,4 @@
+import { BudgetGain } from '@/components/BudgetGain';
 import type { Metadata } from 'next';
 import { InfoCard, StaticPage } from '@/components/StaticPage';
 import stats from '@/data/area-stats.json';
@@ -60,10 +61,11 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           開始搜尋
         </a>
       </section>
+      {b === 100 && <BudgetGain area={area} stats={st} />}
       {stat?.list && stat.list.length > 0 && (
         <section aria-label="預算內的店" data-testid="area-list" className="flex flex-col gap-5">
           <h2 className="text-[17px] font-bold">
-            {b} 元內的店 <span className="amount text-small">{stat.list.length}</span>
+            {b} 元內的店 <span className="amount text-small text-carbon">{stat.list.length < stat.stores ? `預覽 ${stat.list.length} 家，共 ${stat.stores} 家` : `共 ${stat.stores} 家`}</span>
           </h2>
           {stat.list.map((store, i) => (
             <div key={store.id} id={`store-${i + 1}`} className="receipt !pb-3 !pt-3.5" data-testid="area-store">
@@ -123,6 +125,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
       </InfoCard>
       <InfoCard heading="價格怎麼來的">
         <p>價格是用 AI 讀店家的菜單照片整理出來的，每道菜旁邊的年月就是那張菜單的時間。店家可能已經調價，實際以店內價格為準。</p>
+        <p>同店的同款餐點，若只差份量或麵包，統計時合併為一道。搜尋結果會分開列出各種價格。</p>
         <p>這裡算的是一個人點一份主餐的價錢，小菜和多人份套餐不算在內。</p>
         <p>
           看到價格不對，可以到

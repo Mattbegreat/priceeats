@@ -64,8 +64,8 @@ export interface AreaEntry {
  * 入口頁用的資料：套用與前端相同的預設 (500m、排除單點小菜與多人份、排序「最貼近預算」、以店分組)，
  * 直接呼叫 search／groupByStore，不重寫規則。純函式，日期由 index 內的 freshness 決定。
  */
-export function buildAreaEntry(index: FoodBase[], center: { lat: number; lng: number }, budget: number, distM: number = AREA_DIST_M): AreaEntry {
-  const results = search(index, {
+function areaResults(index: FoodBase[], center: { lat: number; lng: number }, budget: number, distM: number) {
+  return search(index, {
     ...DEFAULT_PARAMS,
     budget,
     cat: '不限',
@@ -77,6 +77,31 @@ export function buildAreaEntry(index: FoodBase[], center: { lat: number; lng: nu
     lat: center.lat,
     lng: center.lng,
   });
+}
+
+/** Compare the full restaurant sets before any display limit. */
+export function budgetGain(index: FoodBase[], center: { lat: number; lng: number }) {
+  const lo = areaResults(index, center, 100, AREA_DIST_M);
+  const hi = areaResults(index, center, 120, AREA_DIST_M);
+  const existing = new Set(lo.map(v => v.restaurant.id));
+  const groups = groupByStore(hi);
+  const added = groups.filter(g => !existing.has(g.restaurantId)).map(g => {
+    const first = g.items[g.items.length - 1]!;
+    return {
+      id: g.restaurantId, name: first.restaurant.name, walk: walkMinutes(first.distanceM),
+      dish: first.food.name, price: first.food.price,
+      month: first.verification ? updatedLabel(first.verification.verified_at, first.freshness) : null,
+    };
+  }).sort((a, b) => a.walk - b.walk || a.price - b.price || a.id.localeCompare(b.id));
+  const distinct = (rows: typeof hi) => countDistinctDishes(rows.map(v => ({ restaurantId: v.restaurant.id, name: v.food.name })));
+  const fromDishes = distinct(lo);
+  const toDishes = distinct(hi);
+  const moreAtExisting = distinct(hi.filter(v => existing.has(v.restaurant.id))) - fromDishes;
+  return { from: existing.size, to: groups.length, fromDishes, toDishes, moreAtExisting, added };
+}
+
+export function buildAreaEntry(index: FoodBase[], center: { lat: number; lng: number }, budget: number, distM: number = AREA_DIST_M): AreaEntry {
+  const results = areaResults(index, center, budget, distM);
   const groups = groupByStore(results);
   const list: AreaListStore[] = groups.slice(0, LIST_STORES).map((g) => ({
     id: g.restaurantId,

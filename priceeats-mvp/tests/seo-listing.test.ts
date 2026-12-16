@@ -3,11 +3,12 @@ import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import AreaPage from '@/app/area/[slug]/[budget]/page';
 import sitemap from '@/app/sitemap';
+import gains from '@/data/budget-gains.json';
 import stats from '@/data/area-stats.json';
 import { AREAS, AREA_BUDGETS, AREA_DIST_M, findArea } from '@/data/areas';
 import { buildSeed, seedToDataset } from '@/data/seed';
 import { areaItemListJsonLd, areaSummary, joinZh, lastmodFor, lookupStat, publishedAreaPages, statDateLabel, taipeiToday, type AreaStats } from '@/lib/area-pages';
-import { LIST_ITEMS_PER_STORE, LIST_STORES, buildAreaEntry, countDistinctDishes, dishKey } from '@/lib/area-listing';
+import { LIST_ITEMS_PER_STORE, LIST_STORES, budgetGain, buildAreaEntry, countDistinctDishes, dishKey } from '@/lib/area-listing';
 import { walkMinutes } from '@/lib/geo/walk';
 import { buildIndex, search } from '@/lib/search/filter';
 import { groupByStore } from '@/lib/search/group';
@@ -26,7 +27,22 @@ describe('SEO 清單產生 (buildAreaEntry)', () => {
   const frontend = (budget: number) =>
     groupByStore(search(index, { ...DEFAULT_PARAMS, budget, cat: '不限', dist: AREA_DIST_M, sort: 'budget', sides: false, multi: false, minRating: 0, lat: center.lat, lng: center.lng }));
 
-  it('前 10 家店、順序、每家 2 道，與前端 search＋groupByStore 完全一致', () => {
+  it('價差以完整店家 ID 比對，既有店多出餐點不算新店', () => {
+    const sample = frontend(150)[0]!.head;
+    const row = (id: number, price: number) => ({
+      ...sample,
+      restaurant: { ...sample.restaurant, id: String(id), ...{ latitude: center.lat, longitude: center.lng } },
+      food: { ...sample.food, id: id + '-' + price, name: '便當' + price, restaurant_id: String(id), price },
+    });
+    const rows = Array.from({ length: 48 }, (_, i) => row(i, 100));
+    const g = budgetGain([...rows, row(46, 110), row(48, 120), row(48, 105), row(49, 121)], center);
+    expect(g.from).toBe(48);
+    expect(g.to).toBe(49);
+    expect(g.moreAtExisting).toBe(1);
+    expect(g.added).toMatchObject([{ id: '48', price: 105 }]);
+  });
+
+  it('前 40 家店、順序、每家 2 道，與前端 search＋groupByStore 完全一致', () => {
     const e = buildAreaEntry(index, center, 150);
     const g = frontend(150);
     expect(g.length).toBeGreaterThan(0);
@@ -106,7 +122,7 @@ describe('入口頁說明文字與清單', () => {
     const t = areaSummary('X站', 50, { stores: 3, dishes: 12, cheapest: { min: 31, max: 35 }, median: 45, topCategories: ['麵食', '便當', '小吃'] })!;
     expect(t).toBe('從X站走 7 分鐘內，50 元以內吃得到的有 3 家店、共 12 道。這一帶最多的是麵食、便當和小吃，一半的餐點在 45 元以內。');
     const withList = areaSummary('X站', 50, { stores: 1, dishes: 1, list: [{ id: 'a', name: 'A', walkMinutes: 1, items: [] }] })!;
-    expect(withList).toBe('從X站走 7 分鐘內，50 元以內吃得到的有 1 家店、共 1 道。下面列出每家店最接近 50 元的兩道，想看全部選擇就按「開始搜尋」。');
+    expect(withList).toBe('從X站走 7 分鐘內，50 元以內吃得到的有 1 家店、共 1 道。每家最多列兩道，按「開始搜尋」看所有符合預算的餐點。');
     expect(areaSummary('X站', 50, null)).toBeNull();
     expect(joinZh([])).toBe('');
     expect(joinZh(['麵食'])).toBe('麵食');
@@ -155,14 +171,14 @@ describe('入口頁說明文字與清單', () => {
 });
 
 describe('sitemap lastmod', () => {
-  it('每個網址都有 YYYY-MM-DD 的 lastmod；入口頁＝統計日期，首頁與說明頁＝建置日期', () => {
+  it('每個網址都有 YYYY-MM-DD 的 lastmod；入口頁採模板與統計的較新日期，首頁與說明頁＝建置日期', () => {
     const items = sitemap();
     expect(items).toHaveLength(4 + publishedAreaPages(st).length);
     const build = taipeiToday();
     expect(build).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const it of items) {
       expect(String(it.lastModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(it.lastModified).toBe(it.url.includes('/area/') ? st.generatedAt : build);
+      expect(it.lastModified).toBe(it.url.includes('/area/') ? [st.generatedAt!, '2026-12-16'].sort()[1] : build);
     }
   });
   it('lastmodFor：入口頁沒有統計日期就退回建置日期；格式不對也退回', () => {
@@ -200,5 +216,25 @@ describe('入口頁道數：同一道只差麵包或大小份算 1 道 (12/12 �
       { restaurantId: 'b', name: '火腿蛋（吐司）' },
     ];
     expect(countDistinctDishes(rows)).toBe(3);
+  });
+});
+
+
+describe('百元比較實驗', () => {
+  it('只有兩個試驗頁提供完整新增名單與 120 元入口', async () => {
+    for (const [slug, g] of Object.entries(gains.areas)) {
+      const page = await render(slug, '100');
+      expect(page).toContain('data-testid="budget-gain"');
+      expect(new Set(g.added.map(x => x.id)).size).toBe(g.to - g.from);
+      expect(page.match(/data-budget-entry="shop"/g)).toHaveLength(g.added.length);
+      for (const shop of g.added) {
+        expect(shop.price).toBeGreaterThan(100);
+        expect(shop.price).toBeLessThanOrEqual(120);
+        expect(page).toContain('store=' + shop.id);
+      }
+      expect(page).toContain('view=results&amp;budget=120');
+      expect(await render(slug, '120')).not.toContain('data-testid="budget-gain"');
+    }
+    for (const slug of ['xinyi', 'songshan']) expect(await render(slug, '100')).not.toContain('data-testid="budget-gain"');
   });
 });

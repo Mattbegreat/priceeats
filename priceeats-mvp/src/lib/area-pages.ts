@@ -93,7 +93,10 @@ export function areaSummary(centerName: string, budget: number, entry: AreaEntry
   if (cats.length && med !== null) parts.push(`這一帶最多的是${joinZh(cats)}，一半的餐點在 ${med} 元以內。`);
   else if (cats.length) parts.push(`這一帶最多的是${joinZh(cats)}。`);
   else if (med !== null) parts.push(`一半的餐點在 ${med} 元以內。`);
-  if (entry.list && entry.list.length) parts.push(`下面列出每家店最接近 ${budget} 元的兩道，想看全部選擇就按「開始搜尋」。`);
+  if (entry.list?.length) {
+    const intro = entry.list.length < entry.stores ? `下方先列 ${entry.list.length} 家，` : '';
+    parts.push(`${intro}每家最多列兩道，按「開始搜尋」看所有符合預算的餐點。`);
+  }
   return parts.join('');
 }
 
