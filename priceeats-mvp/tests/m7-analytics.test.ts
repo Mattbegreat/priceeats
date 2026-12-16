@@ -103,7 +103,10 @@ describe('M7 載入', () => {
     t.init();
     t.init();
     expect(f.scripts).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-TEST123']);
-    const cfg = Array.from(f.dataLayer[1] as ArrayLike<unknown>);
+    const commands = f.dataLayer.map((a) => Array.from(a as ArrayLike<unknown>));
+    expect(commands.map(([name]) => name)).toEqual(['set', 'js', 'config']);
+    expect(commands[0]).toEqual(['set', { send_page_view: false }]);
+    const cfg = commands[2];
     expect(cfg[0]).toBe('config');
     expect(cfg[2]).toEqual({ send_page_view: false, page_location: 'https://priceeats.pages.dev/' });
   });
