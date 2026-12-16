@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Footprints } from 'lucide-react';
 import type { LineCode } from '@/data/stations';
 import { accentColor } from '@/lib/geo/station';
 import { walkLabel } from '@/lib/geo/walk';
@@ -36,7 +36,7 @@ export function StoreCard({
   const accent = accentColor(lines);
   return (
     <div
-      className={`relative rounded-2xl border border-edge bg-white ${inList ? 'px-5 pb-1 pt-1' : 'px-5 pb-1 pt-1'}`}
+      className="focus-store-card"
       data-testid="store-card"
       data-selected={inList ? String(selected) : undefined}
       style={
@@ -45,7 +45,7 @@ export function StoreCard({
           : undefined
       }
     >
-      <h2 className={`min-w-0 font-extrabold leading-tight ${inList ? 'text-[22px]' : 'text-[22px]'}`} title={restaurant.name}>
+      <h2 className="min-w-0 text-lg font-extrabold leading-tight" title={restaurant.name}>
         <button
           type="button"
           onClick={() => onSelect(restaurant.id)}
@@ -57,19 +57,19 @@ export function StoreCard({
           {restaurant.name}
         </button>
       </h2>
-      <p className="-mt-1.5 text-[15px] leading-snug text-carbon" data-testid="store-walk">
-        {walkLabel(distanceM)}
+      <p className="focus-walk" data-testid="store-walk">
+        <Footprints aria-hidden size={15} />{walkLabel(distanceM)}
       </p>
       {restaurant.is_test_data && (
         <p className="mt-0.5 text-[12px] leading-snug text-carbon/80">
           測試資料 · <RatingText rating={rating} isTest />
         </p>
       )}
-      <ul className="mt-2" data-testid="store-rep">
+      <ul className="mt-1" data-testid="store-rep">
         {shown.map((v, i) => (
           <li
             key={v.food.id}
-            className={`flex items-baseline justify-between gap-3 py-2.5 ${i < shown.length - 1 ? 'border-b border-leader' : ''}`}
+            className={`flex items-baseline justify-between gap-3 py-1.5 ${i < shown.length - 1 ? 'border-b border-leader' : ''}`}
           >
             <span className={`min-w-0 leading-snug ${inList ? 'text-[16px]' : 'text-[18px]'}`}>
               {v.food.name}
@@ -84,7 +84,7 @@ export function StoreCard({
                 </span>
               )}
             </span>
-            <span className={`amount shrink-0 ${inList ? 'text-[16px] !font-medium' : 'text-[18px] !font-medium'}`} data-testid="card-price">
+            <span className="amount focus-card-price" data-testid="card-price">
               <span>$</span>
               {v.food.price}
             </span>

@@ -46,6 +46,7 @@ export function App() {
   const [locNote, setLocNote] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState({ query: '', count: 3 });
   const cur = useRef<UrlState>({ view: 'home', params: DEFAULT_PARAMS, food: null, store: null });
   const openedByPush = useRef(false);
   const storeByPush = useRef(false);
@@ -264,11 +265,11 @@ export function App() {
   /** 進店家頁捲到頂；返回結果頁還原捲動位置 */
   useLayoutEffect(() => {
     if (!ready) return;
-    if (view === 'store') window.scrollTo(0, 0);
+    if (view === 'store' || view === 'home') window.scrollTo(0, 0);
     else if (view === 'results' && resultsScroll.current !== null) {
       window.scrollTo(0, resultsScroll.current);
       resultsScroll.current = null;
-    }
+    } else if (view === 'results') window.scrollTo(0, 0);
   }, [ready, view]);
 
   const storeData = useMemo(
@@ -287,7 +288,14 @@ export function App() {
   }, [foodId, index, params]);
 
   const loc = { source: locSource, note: locNote, locating, onUseGps: useGps, onPickPreset: pickPreset };
-  const ready2 = ready && !loadError && data && index;
+  const resultKey = buildQuery({ view: 'results', params, food: null });
+  const shownCount = revealed.query === resultKey ? revealed.count : 3;
+  const showMore = (after: number) => setRevealed({ query: resultKey, count: after + 3 });
+  const startSearch = () => {
+    setRevealed({ query: '', count: 3 });
+    go('results');
+  };
+  const focusFlow = view === 'home' || view === 'results' || (desktop && view === 'store');
 
   let body: React.ReactNode;
   if (!ready)
@@ -299,7 +307,7 @@ export function App() {
       </>
     );
   else if (view === 'home')
-    // 首頁不等資料：表單立即可操作，範例收據在資料載入後才出現
+    // 首頁不等資料：先選出發點和預算，結果在下一步再載入畫面
     body = (
       <>
         {loadError && (
@@ -310,10 +318,9 @@ export function App() {
         <HomeView
           params={params}
           onParams={setSearchParams}
-          onSearch={() => go('results')}
+          onSearch={startSearch}
           isMock={repo.kind === 'mock'}
           loc={loc}
-          results={ready2 ? results : null}
         />
         <AreaDirectory />
         <SiteFooter />
@@ -330,6 +337,9 @@ export function App() {
         results={results}
         desktop={desktop}
         selectedStore={storeId}
+        shownCount={shownCount}
+        onShowMore={showMore}
+        onEditSearch={() => go('home')}
         onParams={setSearchParams}
         onOpenStore={openStore}
         onSelectStore={selectStore}
@@ -347,6 +357,9 @@ export function App() {
         results={results}
         desktop
         selectedStore={storeId}
+        shownCount={shownCount}
+        onShowMore={showMore}
+        onEditSearch={() => go('home')}
         onParams={setSearchParams}
         onOpenStore={openStore}
         onSelectStore={selectStore}
@@ -389,7 +402,7 @@ export function App() {
     );
 
   return (
-    <div className={`min-h-screen ${desktop ? 'pb-6' : 'pb-24'}`}>
+    <div className={`min-h-screen ${desktop ? 'pb-6' : 'pb-24'}${focusFlow ? ' focus-flow' : ''}`} data-focus-line={focusFlow ? linesAt(params)[0] ?? 'default' : undefined}>
       {desktop && <TopBar view={view} onGo={go} favCount={favs.length} />}
       {refreshing && data && !loadError && (
         <div role="status" className="bg-white px-5 py-1 text-center text-small font-bold">

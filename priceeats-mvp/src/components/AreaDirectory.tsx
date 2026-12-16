@@ -11,10 +11,8 @@ export function AreaDirectory() {
   const rows = AREAS.map((a) => ({ a, info: findArea(a.slug), budgets: pub[a.slug] ?? [] })).filter((r) => r.info && r.budgets.length > 0);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="各區預算餐點" data-testid="area-directory" className="receipt mt-8">
-      <div className="receipt-head">
-        <h2 className="text-[17px] font-bold">各區預算餐點</h2>
-      </div>
+    <details aria-label="各區預算餐點" data-testid="area-directory" className="focus-directory mt-5">
+      <summary className="focus-quiet font-bold">瀏覽各區預算餐點</summary>
       <p className="mt-1 text-small text-carbon">選一個地點和預算，看走路 {walkMinutes(AREA_DIST_M)} 分鐘內吃得到哪些店、一餐多少錢。</p>
       <ul className="mt-3 flex flex-col gap-3">
         {rows.map(({ a, info, budgets }) => (
@@ -32,6 +30,6 @@ export function AreaDirectory() {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { QUICK_BUDGETS, parseBudgetInput } from '@/lib/search/params';
 
 /** 預算：$50／$100／$150／$200 快捷鍵＋自訂 (輸入 1–2000)；選中＝黑底 */
-export function BudgetControl({ value, onChange, compact = false, row = false }: { value: number; onChange: (v: number) => void; compact?: boolean; /** 橫向捲動列：不換行，自訂輸入框接在同一列 */ row?: boolean }) {
+const FOCUS_QUICK = [80, 100, 120] as const;
+
+export function BudgetControl({ value, onChange, compact = false, row = false, focus = false }: { value: number; onChange: (v: number) => void; compact?: boolean; /** 橫向捲動列：不換行，自訂輸入框接在同一列 */ row?: boolean; focus?: boolean }) {
   const isQuick = (QUICK_BUDGETS as readonly number[]).includes(value);
   const [customOpen, setCustomOpen] = useState(false);
   const [text, setText] = useState(String(value));
@@ -14,28 +16,38 @@ export function BudgetControl({ value, onChange, compact = false, row = false }:
     if (!error) setText(String(value));
   }, [value, error]);
 
-  const showCustom = customOpen || !isQuick;
+  const showCustom = customOpen || (!focus && !isQuick);
+  const pick = (budget: number) => {
+    setError(null);
+    setCustomOpen(false);
+    onChange(budget);
+  };
 
   return (
     <div className={row ? 'contents' : undefined}>
-      <div className={row ? 'contents' : 'flex flex-wrap gap-2'} role="group" aria-label="預算上限">
-        {QUICK_BUDGETS.map((b) => (
+      {focus && (
+        <div className="focus-budget-grid" role="group" aria-label="常用預算">
+          {FOCUS_QUICK.map((budget) => (
+            <button type="button" key={budget} className="focus-budget-choice" aria-pressed={value === budget && !customOpen} onClick={() => pick(budget)}>
+              {budget}<span> 元</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={focus ? 'focus-budget-more' : row ? 'contents' : 'flex flex-wrap gap-2'} role="group" aria-label="預算上限">
+        {(!focus || showCustom ? QUICK_BUDGETS.filter((b) => !focus || b !== 100) : []).map((b) => (
           <button
             key={b}
             type="button"
             aria-pressed={value === b && !customOpen}
-            onClick={() => {
-              setError(null);
-              setCustomOpen(false);
-              onChange(b);
-            }}
+            onClick={() => pick(b)}
             className={`opt opt-mono${compact ? ' opt-compact' : ''}`}
           >
             ${b}
           </button>
         ))}
-        <button type="button" aria-pressed={showCustom} onClick={() => setCustomOpen((o) => !o)} className={`opt opt-mono${compact ? ' opt-compact' : ''}`}>
-          自訂
+        <button type="button" aria-expanded={focus ? showCustom : undefined} aria-pressed={focus ? undefined : showCustom} onClick={() => { setError(null); setCustomOpen((o) => !o); }} className={focus ? 'focus-quiet' : `opt opt-mono${compact ? ' opt-compact' : ''}`}>
+          {focus && !showCustom && !FOCUS_QUICK.some((b) => b === value) ? `自訂（${value} 元）` : '自訂'}
         </button>
       </div>
       {showCustom && (

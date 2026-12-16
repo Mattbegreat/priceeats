@@ -164,14 +164,27 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     await context.close();
   });
 
-  it('桌機 1440x900：預選首店與手動點店都不送 found_meal；手動點店送 select_store (budget、area)；網址 store= 用 replace；點右欄餐點才算 open_food', async () => {
+  it('舊版分享網址含 area 與 ref：直接開結果，且各送一次 page_view 與 search', async () => {
+    const { context, page, cap } = await openReal('?view=results&area=nangang&budget=100&ref=share', { viewport: { width: 390, height: 844 } });
+    await page.getByTestId('focus-results').waitFor();
+    assert.equal(await page.getByTestId('center-text').innerText(), '南港車站附近');
+    assert.equal(await page.getByTestId('budget-value').innerText(), '$100');
+    assert.equal(await page.getByTestId('store-card').count(), 3);
+    await settle(page);
+    assert.deepEqual(named(cap, 'page_view').map((e) => e.params.page_path), ['/?view=results']);
+    assert.deepEqual(named(cap, 'search').map((e) => [e.params.ref, e.params.area]), [['share', '南港車站']]);
+    assert.equal(named(cap, 'found_meal').length, 0);
+    await context.close();
+  });
+
+  it('桌機 1440x900：初次顯示與手動點店都不送 found_meal；手動點店送 select_store (budget、area)；網址 store= 用 replace；點右欄餐點才算 open_food', async () => {
     const { context, page, cap } = await openReal('?view=results&budget=100&dist=5000&ref=desk', { viewport: { width: 1440, height: 900 } });
     await page.getByTestId('desktop-split').waitFor();
     await settle(page);
     assert.equal(await page.getByTestId('store-card').count(), 3);
-    assert.equal(await page.getByTestId('store-panel').count(), 1, '預選首店：右欄已顯示菜單');
-    assert.equal(named(cap, 'found_meal').length, 0, '預選不得送 found_meal');
-    assert.equal(named(cap, 'select_store').length, 0, '預選不送 select_store');
+    assert.equal(await page.getByTestId('store-panel').count(), 0, '選店前不顯示菜單');
+    assert.equal(named(cap, 'found_meal').length, 0, '搜尋結果不得送 found_meal');
+    assert.equal(named(cap, 'select_store').length, 0, '搜尋結果不送 select_store');
     const histBefore = await page.evaluate(() => history.length);
     await page.getByTestId('store-menu-btn').nth(1).click();
     await settle(page);
