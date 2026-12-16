@@ -131,6 +131,8 @@ export function createTracker(cfg: AnalyticsConfig, env: TrackerEnv | null) {
     if (started) return true;
     started = true;
     ref(); // 先把進站 ref 記下來 (之後 App 可能改寫網址)
+    // 在 Google 代碼初始化前就停用全域自動瀏覽，避免每次載入與手動 page_view 重複。
+    gtag('set', { send_page_view: false });
     gtag('js', new Date());
     gtag('config', cfg.gaId, { send_page_view: false, page_location: env.location.origin + env.location.pathname });
     env.injectScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cfg.gaId)}`);
