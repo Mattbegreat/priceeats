@@ -193,7 +193,7 @@ button, select, input, textarea { font-family: inherit; }
 .focus-sky svg { height: auto; width: 100%; max-height: 133px; margin: 0 auto; }
 .focus-finder { padding: 17px 18px 18px; }
 .focus-label { color: var(--focus-ink); font-size: 16px; font-weight: 750; }
-.focus-place, .focus-budget-choice {
+.focus-place {
   border: 1.5px solid var(--focus-border); border-radius: 13px; min-height: 54px;
 }
 .focus-place {
@@ -203,13 +203,16 @@ button, select, input, textarea { font-family: inherit; }
 .focus-place > svg:first-child { color: var(--focus-accent); }
 .focus-place > svg { flex: none; }
 .focus-budget { min-width: 0; margin-top: 19px; }
-.focus-budget-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 7px; }
-.focus-budget-choice { font-size: 22px; font-weight: 730; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.focus-budget-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 7px; padding: 4px; border-radius: 16px; background: var(--focus-tint); }
+.focus-budget-choice { min-height: 50px; border-radius: 12px; color: var(--focus-accent); font-size: 22px; font-weight: 730; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .focus-budget-choice span { font-size: 15px; font-weight: 550; }
 .focus-budget-choice[aria-pressed='true'] {
-  background: var(--focus-tint); color: var(--focus-accent); border-color: var(--focus-accent);
-  box-shadow: inset 0 0 0 1px var(--focus-accent);
+  background: var(--focus-accent); color: white;
+  box-shadow: 0 2px 5px #0002;
 }
+.focus-budget-range { display: block; width: 100%; height: 44px; accent-color: var(--focus-accent); }
+.focus-availability { margin-right: auto; font-size: 14px; color: #465462; }
+.focus-availability strong { color: var(--focus-accent); }
 .focus-budget-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .focus-budget-more .focus-quiet { font-size: 14px; }
 .focus-cta {
@@ -268,7 +271,8 @@ button, select, input, textarea { font-family: inherit; }
 .focus-store-pane { background: #fff; border: 1px solid var(--focus-border); border-radius: 16px; padding: 19px 23px; overflow-y: auto; min-width: 0; }
 .focus-pane-hint { display: flex; align-items: center; gap: 10px; padding: 8px; color: var(--focus-muted); font-size: 16px; }
 @media (hover: hover) {
-  .focus-place:hover, .focus-budget-choice:hover, .focus-store-card:hover { border-color: var(--focus-accent); }
+  .focus-budget-choice:hover { box-shadow: inset 0 0 0 1px var(--focus-accent); }
+  .focus-place:hover, .focus-store-card:hover { border-color: var(--focus-accent); }
   .focus-cta:hover { filter: brightness(.92); }
   .focus-quiet:hover, .focus-area-option:hover, .focus-load-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 }

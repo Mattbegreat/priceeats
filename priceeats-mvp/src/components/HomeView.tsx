@@ -21,12 +21,13 @@ export interface LocProps {
 }
 
 export function HomeView({
-  params, onParams, onSearch, isMock, loc,
+  params, onParams, onSearch, isMock, loc, storeCount,
 }: {
   params: SearchParams;
   onParams: (p: Partial<SearchParams>) => void;
   onSearch: () => void;
   isMock: boolean;
+  storeCount: number | null;
   loc: LocProps;
 }) {
   const [filters, setFilters] = useState(false);
@@ -55,7 +56,7 @@ export function HomeView({
           </div>
           <fieldset className="focus-budget">
             <legend className="focus-label">一餐多少錢以內？</legend>
-            <BudgetControl focus value={params.budget} onChange={(budget) => onParams({ budget })} />
+            <BudgetControl focus storeCount={storeCount} value={params.budget} onChange={(budget) => onParams({ budget })} />
           </fieldset>
           <button type="submit" data-testid="search-button" className="focus-cta">
             <Search aria-hidden size={22} /> 看附近餐點

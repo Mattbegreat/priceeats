@@ -447,7 +447,7 @@ for (const size of SIZES) {
       const page = await context.newPage();
       await page.goto(server.url, { waitUntil: 'domcontentloaded' });
       const t0 = Date.now();
-      const quick = page.getByRole('button', { name: '120 元', exact: true });
+      const quick = page.getByRole('button', { name: '150 元', exact: true });
       let pressed = false;
       while (Date.now() - t0 < 1000 && !pressed) {
         if (await quick.isVisible()) {
@@ -456,7 +456,7 @@ for (const size of SIZES) {
         }
         if (!pressed) await page.waitForTimeout(30);
       }
-      assert.ok(pressed, `DOMContentLoaded 後 1 秒內應可點 120 元 並看到選中，實際 ${Date.now() - t0} ms`);
+      assert.ok(pressed, `DOMContentLoaded 後 1 秒內應可點 150 元 並看到選中，實際 ${Date.now() - t0} ms`);
       assert.match(await page.getByTestId('search-button').innerText(), /看附近餐點/);
       await context.close();
     });
@@ -928,23 +928,30 @@ describe('聚焦流程：首頁、預算、搜尋分層', () => {
       const { context, page, errors } = await open('', { viewport: { width, height: 820 } });
       await page.getByRole('heading', { name: '附近吃什麼？' }).waitFor();
       const budgets = page.getByRole('group', { name: '常用預算' });
-      assert.deepEqual(await budgets.getByRole('button').allInnerTexts(), ['80 元', '100 元', '120 元']);
+      assert.deepEqual(await budgets.getByRole('button').allInnerTexts(), ['80 元', '100 元', '150 元']);
       assert.equal(await page.getByRole('group', { name: '走多遠' }).count(), 0);
       await page.getByTestId('center-button').click();
       await page.getByRole('button', { name: /南港車站/ }).click();
       assert.match(await page.getByTestId('center-button').innerText(), /南港車站/);
       await page.getByTestId('center-button').click();
       await page.getByRole('button', { name: /台北車站/ }).click();
-      await budgets.getByRole('button', { name: '120 元' }).click();
+      await page.getByRole('button', { name: '自訂', exact: true }).click();
+      await page.getByRole('slider', { name: '快速調整預算' }).press('ArrowRight');
+      assert.equal(await page.getByLabel('自訂預算金額').inputValue(), '101');
+      await page.getByRole('button', { name: '$120', exact: true }).click();
+      await page.getByRole('button', { name: '自訂（120 元）' }).waitFor();
+      await budgets.getByRole('button', { name: '150 元' }).click();
+      const count = await page.getByTestId('budget-count').innerText();
+      assert.match(count, /家店符合條件|沒有符合/);
       await page.getByTestId('search-button').click();
       await page.getByTestId('focus-results').waitFor();
-      assert.equal(await page.getByTestId('budget-value').innerText(), '$120');
+      assert.equal(await page.getByTestId('budget-value').innerText(), '$150');
       assert.equal(await page.getByTestId('center-text').innerText(), '台北車站附近');
       assert.ok(await cards(page).count() <= 3);
       assert.equal(await page.getByTestId('store-panel').count(), 0);
       assert.equal(await overflowX(page), 0);
       await page.getByTestId('edit-search').click();
-      assert.equal(await budgets.getByRole('button', { name: '120 元' }).getAttribute('aria-pressed'), 'true');
+      assert.equal(await budgets.getByRole('button', { name: '150 元' }).getAttribute('aria-pressed'), 'true');
       assert.equal(await overflowX(page), 0);
       assert.deepEqual(errors, []);
       await context.close();

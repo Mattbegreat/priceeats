@@ -319,6 +319,7 @@ export function App() {
           params={params}
           onParams={setSearchParams}
           onSearch={startSearch}
+          storeCount={index && !loadError && !refreshing ? new Set(results.map(r => r.restaurant.id)).size : null}
           isMock={repo.kind === 'mock'}
           loc={loc}
         />
