@@ -6,7 +6,7 @@ import { centerLabel } from '@/data/centers';
 import { accentColor, linesAt, nearestStation } from '@/lib/geo/station';
 import { withinWords } from '@/lib/geo/format';
 import { storeMenu } from '@/lib/search/store-menu';
-import type { FoodBase } from '@/lib/search/filter';
+import { search, type FoodBase } from '@/lib/search/filter';
 import { groupByStore } from '@/lib/search/group';
 import type { FoodView, SearchParams, SortKey } from '@/types';
 import { EmptyState } from './EmptyState';
@@ -54,6 +54,12 @@ export function ResultsView({
   const groups = useMemo(() => groupByStore(results), [results]);
   const [drawer, setDrawer] = useState(false);
   const lines = useMemo(() => linesAt({ lat: params.lat, lng: params.lng }), [params.lat, params.lng]);
+  const gain = useMemo(() => {
+    if (params.budget !== 100 || !results.length) return null;
+    const next = search(index, { ...params, budget: 150 });
+    const stores = new Set(next.map(r => r.restaurant.id)).size - groups.length;
+    return stores > 0 ? { stores, dishes: next.length - results.length } : null;
+  }, [index, params, results, groups.length]);
   const selIndex = desktop && selectedStore ? groups.findIndex((g) => g.restaurantId === selectedStore) : -1;
   // Deep links retain their selected store even if it sits past the initial three.
   const selId = selIndex >= 0 ? groups[selIndex].restaurantId : null;
@@ -143,6 +149,14 @@ export function ResultsView({
                     onSelect={desktop ? onSelectStore : onOpenStore} />
                 </li>
               ))}
+              {gain && (
+                <li>
+                  <button type="button" className="focus-quiet w-full" data-testid="raise-budget"
+                    onClick={() => onParams({ budget: 150 })}>
+                    改為 150 元，多 {gain.stores} 家店、{gain.dishes} 道餐點
+                  </button>
+                </li>
+              )}
               {limit < groups.length && (
                 <li key="show-more">
                   <button type="button" className="focus-load-more" data-testid="show-more-stores" onClick={openMore}>

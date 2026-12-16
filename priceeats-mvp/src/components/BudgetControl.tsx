@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { QUICK_BUDGETS, parseBudgetInput } from '@/lib/search/params';
 
 /** 預算：$50／$100／$150／$200 快捷鍵＋自訂 (輸入 1–2000)；選中＝黑底 */
-const FOCUS_QUICK = [80, 100, 120] as const;
+const FOCUS_QUICK = [80, 100, 150] as const;
 
-export function BudgetControl({ value, onChange, compact = false, row = false, focus = false }: { value: number; onChange: (v: number) => void; compact?: boolean; /** 橫向捲動列：不換行，自訂輸入框接在同一列 */ row?: boolean; focus?: boolean }) {
+export function BudgetControl({ value, onChange, compact = false, row = false, focus = false, storeCount }: { value: number; onChange: (v: number) => void; compact?: boolean; /** 橫向捲動列：不換行，自訂輸入框接在同一列 */ row?: boolean; focus?: boolean; storeCount?: number | null }) {
   const isQuick = (QUICK_BUDGETS as readonly number[]).includes(value);
   const [customOpen, setCustomOpen] = useState(false);
   const [text, setText] = useState(String(value));
@@ -35,7 +35,12 @@ export function BudgetControl({ value, onChange, compact = false, row = false, f
         </div>
       )}
       <div className={focus ? 'focus-budget-more' : row ? 'contents' : 'flex flex-wrap gap-2'} role="group" aria-label="預算上限">
-        {(!focus || showCustom ? QUICK_BUDGETS.filter((b) => !focus || b !== 100) : []).map((b) => (
+        {focus && (
+          <span className="focus-availability" role="status" data-testid="budget-count">
+            {error ? '請確認預算' : storeCount == null ? '' : storeCount === 0 ? '目前沒有符合的店家' : <>附近有 <strong>{storeCount}</strong> 家店符合條件</>}
+          </span>
+        )}
+        {(focus ? (showCustom ? [50, 120, 200] : []) : QUICK_BUDGETS).map((b) => (
           <button
             key={b}
             type="button"
@@ -52,6 +57,17 @@ export function BudgetControl({ value, onChange, compact = false, row = false, f
       </div>
       {showCustom && (
         <div className={row ? 'shrink-0' : 'mt-3'}>
+          {focus && (
+            <input type="range" min={1} max={Math.max(300, value)} step={1} value={value}
+              aria-label="快速調整預算" aria-valuetext={value + ' 元'}
+              className="focus-budget-range"
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setError(null);
+                setText(String(next));
+                onChange(next);
+              }} />
+          )}
           <label className="flex items-center gap-2 text-aux font-semibold">
             輸入預算 (1–2000 元)
             <input
