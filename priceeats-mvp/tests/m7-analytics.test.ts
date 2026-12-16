@@ -244,3 +244,15 @@ describe('M7 隱私頁', () => {
     expect(out).not.toMatch(/不追蹤|不使用 cookie|不會追蹤|沒有任何追蹤/);
   });
 });
+
+it('排除重複 ref 及先前已有正式來源的測試分頁，下一頁也不發送', () => {
+  const session = { [REF_KEY]: 'threads' };
+  for (const search of ['?ref=threads&ref=internal_test', '?ref=seo_area_neihu100']) {
+    const f = fakeEnv({ search, session });
+    const t = createTracker(CFG, f.env);
+    t.pageView('/area/neihu/100');
+    t.track('area_search_click');
+    expect(f.scripts).toEqual([]);
+    expect(f.events()).toEqual([]);
+  }
+});

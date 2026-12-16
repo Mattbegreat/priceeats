@@ -62,7 +62,7 @@ export function allPaths(stats: AreaStats): string[] {
 }
 
 export function absoluteUrl(path: string): string {
-  return `${SITE_URL}${path === '/' ? '' : path}`;
+  return `${SITE_URL}${path}`;
 }
 
 /** 台北時間今天 YYYY-MM-DD (sitemap 的建置日期) */

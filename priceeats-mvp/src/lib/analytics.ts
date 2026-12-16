@@ -62,7 +62,17 @@ export interface TrackerEnv {
 }
 
 export function createTracker(cfg: AnalyticsConfig, env: TrackerEnv | null) {
-  const enabled = env !== null && analyticsEnabled(cfg, env.location.hostname);
+  // A test flag anywhere in the URL takes priority over saved campaign attribution.
+  // Keep exclusion tab-scoped so links from an area to results stay excluded.
+  const eligible = env !== null && analyticsEnabled(cfg, env.location.hostname);
+  let internal = eligible && new URLSearchParams(env.location.search).getAll('ref').includes('internal_test');
+  if (eligible) {
+    try {
+      if (internal) env.session?.setItem(REF_KEY, 'internal_test');
+      else internal = env.session?.getItem(REF_KEY) === 'internal_test';
+    } catch { /* Current URL still takes precedence if storage is blocked. */ }
+  }
+  const enabled = eligible && !internal;
   let started = false;
   let memRef: string | null = null;
   let memSeq = 0;

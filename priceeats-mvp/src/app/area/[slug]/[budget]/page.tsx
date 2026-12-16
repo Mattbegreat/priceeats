@@ -56,7 +56,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
             </p>
           )}
         </div>
-        <a href={href} data-testid="start-search" className="btn-ink mt-3 h-14 w-full text-[18px]">
+        <a href={href} data-area-entry="start" data-testid="start-search" className="btn-ink mt-3 h-14 w-full text-[18px]">
           開始搜尋
         </a>
       </section>
@@ -78,7 +78,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
                   <li key={j}>
                     <a
                       href={href}
-                      data-testid="area-dish"
+                      data-area-entry="dish" data-testid="area-dish"
                       aria-label={`${it.name} ${it.price} 元，${store.name}，到搜尋結果`}
                       className="flex min-h-[44px] w-full items-center !no-underline text-ink"
                     >

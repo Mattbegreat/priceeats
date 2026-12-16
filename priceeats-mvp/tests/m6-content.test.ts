@@ -178,7 +178,7 @@ describe('M6 sitemap／robots', () => {
     const n = 4 + publishedAreaPages(stats as AreaStats).length;
     expect(urls).toHaveLength(n);
     expect(new Set(urls).size).toBe(n);
-    expect(urls).toContain(SITE_URL);
+    expect(urls).toContain(SITE_URL + '/');
     expect(urls).toContain(`${SITE_URL}/about/source`);
     expect(urls).toContain(`${SITE_URL}${areaPath('nangang', 100)}`);
     expect(allPaths(stats as AreaStats)).toHaveLength(n);

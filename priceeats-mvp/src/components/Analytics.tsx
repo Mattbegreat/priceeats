@@ -1,5 +1,6 @@
 'use client';
 
+import { findArea } from '@/data/areas';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { getTracker, trackPageView } from '@/lib/analytics';
@@ -9,8 +10,23 @@ import { getTracker, trackPageView } from '@/lib/analytics';
 export function Analytics() {
   const pathname = usePathname();
   useEffect(() => {
-    getTracker().init();
+    const tracker = getTracker();
+    if (!tracker.init()) return;
     if (pathname && pathname !== '/') trackPageView(pathname);
+    const area = /^\/area\/([a-z0-9-]+)\/(\d+)\/?$/.exec(pathname ?? '');
+    if (!area) return;
+    function onClick(event: MouseEvent) {
+      if (!area || event.defaultPrevented || !(event.target instanceof Element)) return;
+      const link = event.target.closest('a[data-area-entry]');
+      if (!link) return;
+      tracker.track('area_search_click', {
+        area: findArea(area[1])?.name ?? 'other', budget: Number(area[2]),
+        entry_point: link.getAttribute('data-area-entry') ?? 'unknown',
+        transport_type: 'beacon',
+      });
+    }
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
   }, [pathname]);
   return null;
 }
