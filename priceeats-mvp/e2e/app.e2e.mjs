@@ -665,12 +665,19 @@ describe('M4 第一屏 (375x812)', () => {
     assert.equal(await g.getByRole('button', { name: '距離 5km' }).innerText(), '5km');
     assert.equal(await g.getByRole('button', { name: '距離 500m' }).getAttribute('aria-pressed'), 'true');
     await closeDrawer(page);
-    await openFirstFood(page);
+    await page.getByTestId('store-menu-btn').first().click();
+    const dish = page.getByTestId('store-within').getByTestId('food-card').first();
+    const month = (await dish.getByTestId('menu-month').innerText()).trim();
+    assert.ok((await dish.getAttribute('aria-label')).includes(month));
+    assert.ok(await dish.evaluate(el => el.scrollWidth <= el.clientWidth + 1), '菜單列不應水平溢出');
+    await dish.click();
+
     const dialog = page.getByRole('dialog');
     const row = dialog.locator('dt', { hasText: '價格更新' }).locator('xpath=following-sibling::dd');
     const t = (await row.innerText()).trim();
     assert.ok(/^(\d{4}\/\d{2}(（舊資料）)?|尚未驗證)$/.test(t), `價格更新：${t}`);
     assert.ok(!/更新$/.test(t));
+    assert.equal(month, t === '尚未驗證' ? '菜單年月不明' : `菜單 ${t}`, '菜單與詳情的月份和舊資料提示應一致');
     await context.close();
   });
 
