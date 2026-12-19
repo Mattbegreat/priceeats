@@ -97,6 +97,89 @@ return `<article><div class="line"><button class="name" data-meal="${x.k}">${esc
 ${reduce?'<p class="was">整份 '+range(x.low,x.high)+' 大卡・減飯約少 '+Math.round(x.ricecal/2)+' 大卡</p>':''}
 <div class="metric"><div><strong>${price(x.p)}</strong><p>${reduce?'半飯約 ':x.brand?'':'約 '}${range(shown.lo,shown.hi)} 大卡</p></div><button class="add" data-meal="${x.k}">${icon('plus')}記一餐</button></div></article>`
 }
+// Compare the upper end of each estimate. A missing cap is Infinity, never zero.
+function capsFor(c, dayKey) {
+  const goal=db.goal, used=totals(dayKey);
+  const dayCash=goal.cash ? goal.cash-used.p : Infinity;
+  const dayHeat=goal.heat && !used.unknown ? goal.heat-used.hi : Infinity;
+  return {cash:Math.min(c.cap,dayCash), heat:Math.min(c.heat||Infinity,dayHeat),
+    dailyCash:dayCash<c.cap, dailyHeat:dayHeat<(c.heat||Infinity),
+    missing:!!(goal.heat&&used.unknown)};
+}
+function overBudget(cost, lo, hi, caps) {
+  const notes=[];
+  if(cost>caps.cash) notes.push(caps.cash<0?'今日餐費已超出預算':
+    '超出'+(caps.dailyCash?'今日餘額':'這餐預算')+' '+(cost-caps.cash)+' 元');
+  if(hi>caps.heat) notes.push(caps.heat<0?'今日熱量可能已超過上限':
+    (lo<=caps.heat?'可能超過':'超過')+(caps.dailyHeat?'今日剩餘熱量':'這餐熱量上限')+
+    (lo<=caps.heat?'，最多約 ':'約 ')+(hi-caps.heat)+' 大卡');
+  return notes;
+}
+function baseName(n){return normalize(n).replace(/[（(].*?[)）]/g,'').trim()}
+// Match explicit menu wording only. "No meat pieces" can still mean meat broth.
+function matchesDiet(name,candidate){
+  if(/全素|純素|vegan/i.test(name))return /全素|純素|vegan/i.test(candidate);
+  if(/素|蔬食|植物肉/.test(name))return /素|蔬食|植物肉/.test(candidate);
+  if(/無肉/.test(name))return /素|蔬食|植物肉|無肉/.test(candidate);
+  return true;
+}
+function alternative(source,c,caps,draft={}){
+  if(caps.missing || caps.cash<=0 || caps.heat<=0)return null;
+  const {portion=1,rice=false,egg=false,drink=0,actual=0,p=source?.p}=draft;
+  const extraCost=(egg||drink)&&source?Math.max(0,p-source.p):0;
+  const candidates=[];
+  for(const item of dishes){
+    if(item.area!==c.area || (c.labeled&&!item.brand))continue;
+    if(c.category!=='全部'&&item.kind!==c.category)continue;
+    const same=item.k===source?.k;
+    if(same && (actual||rice||!item.rice||p>caps.cash))continue;
+    if(!same&&source&&!matchesDiet(source.n,item.n))continue;
+    const cost=same?p:item.p*Math.ceil(portion)+extraCost;
+    if(cost>caps.cash)continue;
+    const full=calc(item,portion,false,egg,drink);
+    const halfRice=same||full.hi>caps.heat||!!(rice&&item.rice);
+    if(halfRice&&(!item.rice||c.labeled))continue;
+    const val=halfRice?calc(item,portion,true,egg,drink):full;
+    if(val.hi>caps.heat)continue;
+    const sameShop=source?.s===item.s;
+    const similar=source&&baseName(source.n)===baseName(item.n);
+    // Serving change, like-for-like in the same shop, then nearby equivalents.
+    const rank=same?0:sameShop&&similar?1:sameShop&&source.g===item.g?2:
+      similar?3:sameShop&&source.kind===item.kind?4:source?.g===item.g?5:
+      source?.kind===item.kind?6:sameShop?7:8;
+    candidates.push({item,cost,halfRice,same,sameShop,rank,...val,
+      extraCost:same?0:extraCost, marked:item.brand&&!halfRice&&portion===1&&!egg&&!drink});
+  }
+  return candidates.sort((a,b)=>a.rank-b.rank||Number(a.halfRice)-Number(b.halfRice)||
+    Number(a.item.u.includes('舊資料'))-Number(b.item.u.includes('舊資料'))||
+    a.item.walk-b.item.walk||b.item.u.localeCompare(a.item.u)||a.cost-b.cost)[0]||null;
+}
+function proposalCard(offer, action, reason, detail=''){
+  const {item,cost,halfRice,same,sameShop,lo,hi,marked}=offer;
+  const label=same?'飯減半，價格不變':(sameShop?'同店・':'')+item.n+(halfRice?'（半飯）':'');
+  const line=price(cost)+' · '+(marked?'標示 ':'約 ')+range(lo,hi)+' 大卡';
+  return '<div class="advice"><div class="guide"><img src="/inspector.webp" width="40" height="37" alt=""><div>'+
+    '<strong>食價稽查員</strong><div>'+esc(reason)+'</div></div></div>'+
+    '<button class="proposal" type="button" data-proposal="'+action+'"><span><b>'+esc(label)+'</b>'+
+    (!same?'<small>'+esc(item.s)+' · 步行約 '+item.walk+' 分</small>':'')+
+    '<span>'+esc(line)+'</span></span><b class="try">'+(same?'試算半飯':action==='find'?'看餐點':'試換這道')+' ›</b></button>'+
+    (detail?'<small>'+esc(detail)+'</small>':'')+'</div>';
+}
+function emptyAlternative(c){
+  // Use the requested dish as the reference when a name search is blocked.
+  const matching=groupsFor({...c,cap:Infinity,heat:0}).full;
+  if(!matching.length||c.reducedOnly)return null;
+  const caps=capsFor(c,today());
+  const source=matching.slice().sort((a,b)=>Number(normalize(b.n)===normalize(c.term))-
+    Number(normalize(a.n)===normalize(c.term))||Number(b.p<=caps.cash)-Number(a.p<=caps.cash)||
+    a.p-b.p||a.high-b.high)[0];
+  const notes=overBudget(source.p,source.low,source.high,caps);
+  if(!notes.length)return null;
+  const offer=alternative(source,c,caps);
+  if(!offer)return null;
+  return {offer,reason:source.n+'・'+notes.join('，')};
+}
+
 // First offer a single reversible change. Never silently loosen either budget.
 function clue(c){
   const choices=[];
@@ -105,18 +188,6 @@ function clue(c){
   }
   if(c.term)choices.push(['term',{term:''},'清除關鍵字']);
   if(c.category!=='全部')choices.push(['kind',{category:'全部'},'看所有類別']);
-  if(page==='find'){
-    if(c.labeled)choices.push(['estimate',{labeled:false},'也看估算餐點']);
-    const area=c.area==='南港'?'內湖':'南港';
-    choices.push(['area',{area},'改看'+area]);
-    if(c.cap<200){
-      const alt={...c,cap:Infinity};
-      const {full,reduced,border}=groupsFor(alt);
-      const options=c.reducedOnly?reduced:c.includeBorder?full.concat(border):full;
-      const next=Math.min(...options.map(x=>x.p));
-      if(Number.isFinite(next)&&next>c.cap)choices.push(['price',{cap:next},'預算調到 '+next+' 元']);
-    }
-  }
   for(const [key,patch,label] of choices){
     const alt={...c,...patch};
     const {full,border,reduced}=groupsFor(alt);
@@ -126,18 +197,26 @@ function clue(c){
   }
   return null;
 }
-let suggestion=null;
+let suggestion=null, emptyOffer=null;
 function emptyPanel(){
+  emptyOffer=page==='find'?emptyAlternative(criteria()):null;
+  if(emptyOffer){
+    const {offer,reason}=emptyOffer;
+    return proposalCard(offer,'find',reason,offer.same?'只減飯量，配菜照吃。':'保留原預算，點開查看替代餐點。');
+  }
   const saved=page==='saved'&&!db.fav.length;
   suggestion=saved?null:clue(criteria());
-  const line=saved?'點一下餐點旁的愛心，下次就能直接回來找。':
+  const c=criteria();
+  const floor=page==='find'&&!suggestion ? Math.min(...groupsFor({...c,cap:Infinity}).full.map(x=>x.p)) : Infinity;
+  const gap=Number.isFinite(floor)&&floor>c.cap;
+  const line=gap?'符合其他條件的整份餐點從 '+floor+' 元起，還差 '+(floor-c.cap)+' 元。':saved?'點一下餐點旁的愛心，下次就能直接回來找。':
     suggestion?'改一個條件，就能找到 '+suggestion.count+' 道餐點。':
-    page==='saved'?'試著清除關鍵字或類別。':'試著放寬篩選，或改用其他關鍵字。';
-  const action=saved?'data-tab="find"':suggestion?'data-clue':'data-reset';
+    page==='saved'?'試著清除關鍵字或類別。':'本區目前沒有符合的餐點，試試其他關鍵字或類別。';
+  const action=saved?'data-tab="find"':suggestion?'data-clue':page==='saved'?'data-reset':'data-adjust';
   const title=saved?'先收藏第一道餐點':page==='saved'?'收藏裡沒找到這道餐點':'這次沒找到符合的餐點';
   return '<div class="empty case"><img class="case-icon" src="/inspector.webp" alt="" width="76" height="69">'+
     '<h3>'+title+'</h3><p>'+line+'</p><button class="primary" '+action+'>'+
-    (saved?'去找餐點':suggestion?esc(suggestion.label):'清除篩選')+'</button></div>';
+    (saved?'去找餐點':suggestion?esc(suggestion.label):page==='saved'?'清除篩選':'回到篩選條件')+'</button></div>';
 }
 function applyClue(){
   if(!suggestion)return;
@@ -172,7 +251,7 @@ let cut=rice&&x.rice?Math.round(x.ricecal/2):0,add=(egg?75:0)+drink;
 const step=n=>Math.max(0,Math.round((n-cut)*portion+add));
 return {lo:step(x.low),hi:step(x.high)}
 }
-function meal(k,edit,copy){
+function meal(k,edit,copy,original=null){
 const x=lookup[k],pre=edit||copy||{rice:page==='find'&&half&&!!x?.rice},isNew=!edit,unit=x?.units||[],custom=!x;
 let body=custom?'':`<p class="gray">${esc(x.s)} · ${x.area} · 步行約 ${x.walk} 分</p><div class="line wrapline"><small>菜單 ${esc(x.u)} · ${price(x.p)}</small><a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('台北市'+x.area+' '+x.s)}" rel="noopener noreferrer" target="_blank">${icon('pin')}地圖找店</a></div>
 <div class="box"><span class="muted">${x.brand?'品牌標示・每份':'依菜名估算・每份'}</span><strong class="summary">${range(x.low,x.high)} 大卡</strong>
@@ -184,8 +263,11 @@ ${custom?'<label for="title">餐點名稱</label><input id="title" required maxl
 <div class="fields"><div><label for="cost">實付金額（元）</label><input id="cost" type="number" required min="0" max="100000" inputmode="numeric" value="${pre.p??x?.p??''}"></div>
 <div><label for="actual">自填整餐大卡</label><input type="number" min="1" max="30000" id="actual" inputmode="numeric" placeholder="${custom?'可以留空':'取代試算'}" value="${pre.actual||''}"></div></div>
 <div class="fields"><div><label for="date">用餐日期</label><input type="date" id="date" required value="${pre.day||(page==='log'?day:today())}" max="${today()}"></div><div><label for="slot">餐別</label><select id="slot"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select></div></div>
+<div id="guide" aria-live="polite" hidden></div>
 <div id="exceed" hidden class="caution"></div><div class="box" id="amount" aria-live="polite"></div>
+${original?'<button type="button" id="undoMeal">還原原餐點與輸入</button>':''}
 <button class="primary">${edit?'儲存修改':'加入用餐紀錄'}</button></form>`);
+if(original)$('undoMeal').onclick=()=>meal(original.k,null,original);
 if(x)$('portion').value=String(pre.portion||1).replace(/^0\./,'.');
 const hr=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:'Asia/Taipei'}).format(new Date()));
 $('slot').value=pre.slot||(hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'點心');
@@ -194,11 +276,47 @@ let portion=+($('portion')?.value||1),rice=!!$('rice')?.checked,egg=!!$('egg')?.
 let val=actual?{lo:actual,hi:actual}:x?calc(x,portion,rice,egg,drink):{lo:0,hi:0};
 let mode=actual?'自填':custom?'熱量待補':x.brand&&portion===1&&!rice&&!egg&&!drink?'品牌標示':'估算';
 if(x)$('adjust').textContent=(rice?'每份少約 '+Math.round(x.ricecal/2)+' 大卡，再乘食用比例。':'')+(egg?'加蛋另計 75 大卡。':'')+'飲料與加蛋各計一次，實付金額含加購。';
-const notes=[];if(actual)notes.push('已用自填熱量取代整餐與加項');
-if(isNew&&page==='find'){if(!noCashCap&&p>+$('cash').value)notes.push('金額已超出這餐預算');if(limit&&val.hi>limit)notes.push(val.lo>limit?'超過這餐熱量上限':'可能超過這餐熱量上限')}
+const notes=[];
+const draft={k:k||'',n:x?x.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual};
+if(actual)notes.push('自填大卡已包含整餐與加項');
+const guide=$('guide');
+guide.innerHTML='';
+if(isNew && x && draft.day===today() && $('cost').value!=='' && $('entry').checkValidity()){
+  const c=criteria();
+  c.area=x.area;
+  if(page!=='find'){
+    c.category='全部'; c.labeled=false;
+    if(page==='log'){c.cap=Infinity;c.heat=0}
+  }
+  const caps=capsFor(c,draft.day);
+  const reasons=overBudget(p,val.lo,val.hi,caps);
+  const option=reasons.length?alternative(x,c,caps,draft):null;
+  if(option){
+    let detail='';
+    if(!option.same){
+      if(actual)detail='換餐後改用新餐點的熱量。';
+      if(egg||drink)detail+='保留加項，暫計加購 '+option.extraCost+' 元，請核對實付金額。';
+      else detail+='換餐依菜單價試算，請核對實付金額。';
+      if(portion!==1)detail+='沿用 '+portion+' 份，按 '+Math.ceil(portion)+' 份計價。';
+    }
+    guide.innerHTML=proposalCard(option,'meal',reasons.join('，'),detail);
+    guide.querySelector('button').onclick=()=>{
+      const replacement={...draft,k:option.item.k,p:option.cost,rice:option.halfRice,actual:0};
+      meal(option.item.k,null,replacement,original||draft);
+      $('undoMeal').focus({preventScroll:true});
+      $('undoMeal').scrollIntoView({block:'nearest'});
+    };
+  }else if(reasons.length){
+    notes.push(...reasons);
+    if(caps.missing)notes.push('有餐點熱量待補，暫不推薦');
+    else notes.push('目前沒有符合條件的替代餐點');
+  }
+}
+guide.hidden=!guide.firstChild;
 $('exceed').hidden=!notes.length;$('exceed').textContent=notes.join('，');
 $('amount').textContent=mode+'　'+(custom&&!actual?'':range(val.lo,val.hi)+' 大卡　')+price(p);
-return {k:k||'',n:x?x.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual}
+return draft;
+
 }
 read();$('entry').oninput=read;$('entry').onsubmit=e=>{e.preventDefault();let v=read();if(!v.n){$('title').focus();return}if(isNew){v.id=crypto.randomUUID();db.logs.unshift(v)}else Object.assign(edit,v);save();sheet.close();day=v.day;render(false);msg(isNew?'已記錄 '+v.n+' · '+price(v.p):'已更新紀錄')}
 }
@@ -230,6 +348,11 @@ $('more').onclick=()=>{take+=12;render(false)};
 $('kinds').innerHTML=['全部','便當','飯類','麵餃','早餐輕食'].map(k=>'<button data-kind="'+k+'">'+k+'</button>').join('');
 document.addEventListener('click',e=>{
 const btn=e.target.closest('button');if(!btn)return;const d=btn.dataset;
+if(d.proposal==='find'&&emptyOffer){
+  const {item,halfRice}=emptyOffer.offer;
+  return meal(item.k,null,{rice:halfRice});
+}
+if(d.adjust!==undefined){$('cash').focus();return $('cash').scrollIntoView({block:'center'})}
 if(d.tab)return tab(d.tab);
 if(d.clue!==undefined)return applyClue();
 if(d.close!==undefined)return sheet.close();
@@ -249,6 +372,9 @@ else return;
 render()
 });
 $('about').onclick=()=>modal('資料與估算方式',`<p>2026/12/12 食價登錄菜單快照，南港車站與內湖科技園區各選 100 道，含早餐及小份單品。步行時間從區域中心估算，店家售價及供應以現場為準。</p>
-<p>10 道依 12/19 品牌公開標示取整數。其餘 190 道依菜名推估份量，參考<a href="https://www.cmuh.cmu.edu.tw/HealthEdus/Detail?no=4799" target="_blank" rel="noreferrer">食物代換表</a>。豆魚蛋肉每份依類型計 55、75 或 120 大卡，混合餡料暫以 90 大卡估計。炸衣、醬汁另作假設。</p><p>顯示的上下限為中心值加減 20% 至 30% 的情境估算，並非實測值或保證。飯減半只列額外符合的選擇，價格不變，調整後一律屬估算。炒飯、拌飯不套用。修改飯量時只扣推估米飯，食用比例則套用至整份主餐。自填熱量會覆蓋所有加項。</p><p>預設只列標示或估算上限符合的餐點。開啟「含可能超出」會加列橫跨門檻者。</p><p><a href="validation.html">查看第二輪獨立對照</a></p>`);
+<p>10 道依 12/19 品牌公開標示取整數。其餘 190 道依菜名推估份量，參考<a href="https://www.cmuh.cmu.edu.tw/HealthEdus/Detail?no=4799" target="_blank" rel="noreferrer">食物代換表</a>。豆魚蛋肉每份依類型計 55、75 或 120 大卡，混合餡料暫以 90 大卡估計。炸衣、醬汁另作假設。</p><p>稽查員會先試算減飯，再找同區可替換的餐點，優先考慮同店及類似品項。已設定每日預算時，記餐建議也會參考當日剩餘額度。替代選項仍須自行核對食材、價格與份量。</p><p>顯示的上下限為中心值加減 20% 至 30% 的情境估算，並非實測值或保證。飯減半只列額外符合的選擇，價格不變，調整後一律屬估算。炒飯、拌飯不套用。修改飯量時只扣推估米飯，食用比例則套用至整份主餐。自填熱量會覆蓋所有加項。</p><p>預設只列標示或估算上限符合的餐點。開啟「含可能超出」會加列橫跨門檻者。</p><p><a href="validation.html">查看第二輪獨立對照</a></p>`);
 window.addEventListener('storage',e=>{if(e.key===key&&e.newValue&&!sheet.open){db=JSON.parse(e.newValue);render(false)}});
-fetch('dishes.json').then(r=>r.json()).then(a=>{dishes=a;lookup=Object.fromEntries(a.map(x=>[x.k,x]));render()}).catch(()=>{$('cards').innerHTML='<div class="empty">餐點載入失敗，請檢查連線後重新整理。</div>'})
+fetch('dishes.json').then(r=>r.json()).then(a=>{dishes=a;lookup=Object.fromEntries(a.map(x=>[x.k,x]));
+const focus=a.find(x=>x.k===query.get('dish')&&x.area===db.area);
+if(focus)$('q').value=focus.n;
+render()}).catch(()=>{$('cards').innerHTML='<div class="empty">餐點載入失敗，請檢查連線後重新整理。</div>'})

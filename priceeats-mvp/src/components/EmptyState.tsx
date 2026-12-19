@@ -3,7 +3,7 @@
 import { IS_REAL_DATA, VISIBLE_PRESETS, type CenterPreset } from '@/data/centers';
 import { outsideCoverage } from '@/lib/geo/nearest';
 import { relaxSuggestions } from '@/lib/search/relax';
-import type { FoodBase } from '@/lib/search/filter';
+import { search, type FoodBase } from '@/lib/search/filter';
 import type { SearchParams } from '@/types';
 
 /** 空狀態：收據上印「查無資料」＋下一步按鈕。正式資料中心離 8 區都超過 3 公里時，改引導到最近一區或上傳菜單。 */
@@ -26,6 +26,12 @@ export function EmptyState({
 }) {
   const far = real ? outsideCoverage(params, areas) : null;
   const suggestions = far ? [] : relaxSuggestions(index, params);
+  const wider = suggestions.find((s) => s.kind === 'dist' && s.count > 0);
+  const byType = real && !far && params.cat !== '不限' && !/素|蔬食|無肉|vegan/i.test(params.cat)
+    ? search(index, { ...params, cat: '不限' })[0] : undefined;
+  const pick = byType ?? (real && wider ? search(index, wider.params)[0] : undefined);
+  const cheapest = real && !far && !pick
+    ? search(index, { ...params, budget: Infinity, sort: 'price' })[0] : undefined;
   return (
     <div className="receipt" data-testid="empty-state">
       <div className="inspector-hint">
@@ -49,9 +55,27 @@ export function EmptyState({
             </button>
           </div>
         </div>
+      ) : real ? (
+        <div className="mt-3">
+          {pick ? (
+            <>
+              <p className="text-aux">保留 {params.budget} 元預算，{byType ? '換個類型' : '多走一點'}就有選擇。</p>
+              <button type="button" data-testid="inspector-more"
+                onClick={() => onParams(byType ? { cat: '不限' } : { dist: wider!.params.dist })}
+                className="btn-line mt-2 min-h-[48px] w-full px-3 py-2 text-left text-[15px]">
+                <span>{pick.restaurant.name} · {pick.food.name}　${pick.food.price}<br />
+                {byType ? '看所有類型' : '搜尋 ' + wider?.params.dist + ' 公尺內'} ›</span>
+              </button>
+            </>
+          ) : (
+            <p className="text-aux">{cheapest && cheapest.food.price > params.budget
+              ? `附近符合其他條件的餐點從 ${cheapest.food.price} 元起，還差 ${cheapest.food.price - params.budget} 元。`
+              : '附近暫時沒有符合條件的餐點，可以試試其他類型或地點。'}</p>
+          )}
+        </div>
       ) : (
         <>
-          <p className="mt-3 text-[16px] font-bold">找不到符合條件的餐點</p>
+          <p className="mt-3 text-[16px] font-bold">查無資料，找不到符合條件的餐點</p>
           <p className="mt-1 text-aux">試著放寬條件：</p>
           <div className="mt-3 flex flex-col gap-2">
             {suggestions.map((s) => (
