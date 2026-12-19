@@ -21,6 +21,11 @@ function runtime(pkg,version,pick){
   const file=execFileSync('npm',['pack',pkg+'@'+version,'--silent','--ignore-scripts','--fetch-retries=1'],opts).trim();
   execFileSync('tar',['-xzf',file],opts);
   const dist=resolve(dir,'package/dist');
+  if(pkg.endsWith('-tflite')) {
+    for(const f of readdirSync(resolve(dir,'package'),{recursive:true}).filter(n=>/wasm$|wasm.*js$|_cc.*js$/.test(n))){
+      copyFileSync(resolve(dir,'package',f),resolve(root,basename(f)));
+    }
+  }
   for(const f of readdirSync(dist,{recursive:true}).filter(pick)){
     mkdirSync(dirname(resolve(root,f)),{recursive:true});
     copyFileSync(resolve(dist,f),resolve(root,f));
@@ -31,12 +36,12 @@ let stage='model';
 try {
   await Promise.all([asset('lite-model_aiy_vision_classifier_food_V1_1.tflite','4566976bc5a919e1936aa8717823a116f199f84f',21151551,'food-v1.tflite'),asset('aiy_food_V1_labelmap.txt','1c8df311c0bb5b02a34a6b70bcf053a2cf24fe09',25189,'labels.txt')]);
   stage='tfjs';
-  runtime('@tensorflow/tfjs','4.22.0',f=>f==='tf.min.js');
+  runtime('@tensorflow/tfjs','4.9.0',f=>f==='tf.min.js');
   stage='tflite';
-  runtime('@tensorflow/tfjs-tflite','0.0.1-alpha.10',f=>/\.(wasm|js)$/.test(f) && !/tf-tflite\.(node|es2017)/.test(f));
+  runtime('@tensorflow/tfjs-tflite','0.0.1-alpha.9',f=>f==='tf-tflite.min.js'||/tflite_web_api_cc.*\.(wasm|js)$/.test(f));
   const files=readdirSync(root);
   if(!['tf.min.js','tf-tflite.min.js'].every(f=>files.includes(f))||!files.some(f=>f.endsWith('.wasm')))throw Error('runtime files');
-  writeFileSync(resolve(root,'NOTICE.txt'),'Google AIY Vision Classifier Food V1, TensorFlow.js 4.22.0 and TFJS TFLite 0.0.1-alpha.10. Copyright Google LLC and TensorFlow Authors. Apache License 2.0. See LICENSE.txt. https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1\nDish names only. Never infer nutrients or allergens from image predictions.');
+  writeFileSync(resolve(root,'NOTICE.txt'),'Google AIY Vision Classifier Food V1, TensorFlow.js 4.9.0 and TFJS TFLite 0.0.1-alpha.9. Copyright Google LLC and TensorFlow Authors. Apache License 2.0. See LICENSE.txt. https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1\nDish names only. Never infer nutrients or allergens from image predictions.');
   stage='ready';
 } catch(err){console.warn('Local photo support unavailable:',stage,err.message)}
 finally{rmSync(tmp,{recursive:true,force:true})}

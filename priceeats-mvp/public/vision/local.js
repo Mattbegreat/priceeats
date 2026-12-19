@@ -14,7 +14,7 @@
     await script('tf-tflite.min.js');
     const {tf,tflite}=window;
     await tf.setBackend('cpu');await tf.ready();
-    tflite.setWasmPath(root);
+    tflite.setWasmPath(location.origin+root);
     const [model,labels]=await Promise.all([
       tflite.loadTFLiteModel(root+'food-v1.tflite',{numThreads:1}),
       fetch(root+'labels.txt').then(r=>r.text()).then(s=>s.trim().split(/\r?\n/))
