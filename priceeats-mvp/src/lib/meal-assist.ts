@@ -54,12 +54,19 @@ export function estimateDescription(text:string,portion:number,baseName:string,b
   const clean=(s:string)=>s.normalize('NFKC').replace(/[\s，,。]/g,'');
   const input=clean(text).replace(/^(?:我今天|我|今天)?吃(?:了)?(?:一份|一碗)?(?=[^半])/,'');
   const exact=input===clean(baseName);
-  const halfRice=/飯減半|半碗飯|飯半份|半飯|飯少一半/.test(input);
-  const egg=/加(?:一|1)?(?:顆|個)?蛋/.test(input);
-  const half=/吃(?:了)?一?半|半份/.test(input.replace('飯半份',''));
   const dish=input.replace(/飯減半|半碗飯|飯半份|半飯|飯少一半|加(?:一|1)?(?:顆|個)?蛋|吃(?:了)?一?半|半份|[+＋]/g,'');
-  const original=clean(baseName)===input||dish===clean(baseName);
-  if(!exact&&(/(?:不要|不|免|沒)加蛋|加蛋.*加蛋|(?:加|多)(?:兩|二|[2-9])(?:個|顆)?蛋/.test(input)||/[+＋]/.test(input.replace(/\+加(?:一|1)?(?:顆|個)?蛋/g,''))))throw Error('一次請填一道餐點，加蛋可另外勾選。');
+  const known=clean(baseName);
+  const suffix=input.startsWith(known)?input.slice(known.length):input;
+  // Treat an existing menu title as one unit, including a '+' or an egg in its name.
+  const appended=!!known&&input.startsWith(known)&&
+    /^(?:飯減半|半碗飯|飯半份|半飯|飯少一半|加(?:一|1)?(?:顆|個)?蛋|吃(?:了)?一?半|半份|[+＋])+$/.test(suffix)&&
+    !/^[+＋]+$/.test(suffix);
+  const original=exact||dish===known||appended;
+  const changes=appended?suffix:input;
+  const halfRice=/飯減半|半碗飯|飯半份|半飯|飯少一半/.test(changes);
+  const egg=/加(?:一|1)?(?:顆|個)?蛋/.test(changes);
+  const half=/吃(?:了)?一?半|半份/.test(changes.replace('飯半份',''));
+  if(!exact&&(/(?:不要|不|免|沒)加蛋|加蛋.*加蛋|(?:加|多)(?:兩|二|[2-9])(?:個|顆)?蛋/.test(changes)||/[+＋]/.test(changes.replace(/\+加(?:一|1)?(?:顆|個)?蛋/g,''))))throw Error('一次請填一道餐點，加蛋可另外勾選。');
   if(!dish||/(?:^|[^0-9])(?:0|[0-9]{3,})(?:顆|片|粒|入|貫)/.test(input)||(!original&&/[\d.]+(?:公克|克|g|公斤|份|碗)|不要|[和及]|搭配|另外|加(?:兩|2)/i.test(input)))throw Error('一次請填一道餐名，食用比例用下方選單調整。');
   if(!original&&/^\d+(?:顆|粒|貫|片|入)$/.test(dish))throw Error('請再填上餐名。');
   const e=original?base:energy('',dish,'其他',false,false);
@@ -75,7 +82,7 @@ export function estimateDescription(text:string,portion:number,baseName:string,b
   const low=Math.max(0,e.low-cut-margin), high=e.high-cut+margin;
   const lo=Math.round(low*qty)+(extra?48:0),hi=Math.round(high*qty)+(extra?102:0);
   if(high<=0||high>30000||hi>30000)throw Error('請重新確認餐名和數量。');
-  const name=isChange?dish+(halfRice?'・飯減半':''):baseName;
+  const name=isChange?(original?baseName:dish)+(halfRice?'・飯減半':''):baseName;
   const reasons=[e.brand?'以品牌標示為基準':e.hint,cut?'每份飯減半約減 '+cut+' 大卡':'',extra?'另加一顆蛋，約 75 大卡':''].filter(Boolean);
   return {n:name,portion:qty,low,high,lo,hi,egg:!!extra,other:!original,original:original&&!cut,why:reasons.join('。'),rough:e.rough};
 }

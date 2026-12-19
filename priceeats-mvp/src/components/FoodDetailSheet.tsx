@@ -205,8 +205,8 @@ export function FoodDetailSheet({
             </div>
           )}
 
-          <details className="mt-3 border-t border-leader">
-          <summary className="min-h-[44px] cursor-pointer py-3 text-[15px] font-semibold text-carbon">價格來源與回報</summary>
+          <details key={food.id} className="mt-3 border-t border-leader">
+          <summary className="min-h-[44px] cursor-pointer py-3 text-[15px] font-semibold text-carbon">菜單照片、價格來源與回報</summary>
           <dl className="mt-3.5 flex flex-col gap-1.5 border-t border-leader pt-3 text-aux">
             <div className="flex items-center justify-between gap-3">
               <dt>價格更新</dt>
@@ -230,6 +230,43 @@ export function FoodDetailSheet({
             <ReportForm foodId={food.id} currentPrice={food.price} repo={repo} today={today} onReported={onReported} />
           )}
 
+            <div className="mt-3.5 border-t border-leader pt-3" aria-label="價格歷史與菜單照片">
+              <section aria-label="價格歷史">
+                <h3 className="receipt-head text-[15px] font-bold">價格歷史</h3>
+                <ul className="mt-2 flex flex-col text-aux" data-testid="price-history">
+                  {history.map((v) => (
+                    <li key={v.id} className="flex items-center justify-between gap-2 border-b border-leader py-1.5 last:border-b-0">
+                      <span>
+                        <span className="amount">{new Date(v.verified_at).toISOString().slice(0, 10)}</span> · {STATUS_LABEL[v.verification_status]}
+                        {v.report_type ? `（${REPORT_LABEL[v.report_type]}）` : ''}
+                      </span>
+                      <span className="amount shrink-0">{v.reported_price !== null ? `$${v.reported_price}` : '—'}</span>
+                    </li>
+                  ))}
+                  {history.length === 0 && <li className="py-1.5">尚無價格紀錄</li>}
+                </ul>
+              </section>
+              <section aria-label="菜單照片" className="mt-4">
+                <h3 className="receipt-head text-[15px] font-bold">菜單照片</h3>
+                {menuImages.length === 0 ? (
+                  <div className="mt-2 flex items-center justify-between gap-2 text-aux">
+                    <p>{noPhotoText(verification)}</p>
+                    <button type="button" onClick={onUploadMenu} className="link-carbon text-aux">
+                      傳菜單
+                    </button>
+                  </div>
+                ) : (
+                  <ul className="mt-2 grid grid-cols-3 gap-2">
+                    {menuImages.map((m) => (
+                      <li key={m.id} className="aspect-square overflow-hidden border border-leader rounded-xl bg-white">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={m.image_url} alt="菜單照片" loading="lazy" referrerPolicy="no-referrer" className="block h-full w-full object-cover" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
           </details>
 
           {food.price <= params.budget && (alt.within.length > 0 || alt.extra.length > 0) && (
@@ -256,43 +293,6 @@ export function FoodDetailSheet({
           )}
         </div>
 
-        <div className="receipt mt-8" aria-label="價格歷史與菜單照片">
-          <section aria-label="價格歷史">
-            <h3 className="receipt-head text-[15px] font-bold">價格歷史</h3>
-            <ul className="mt-2 flex flex-col text-aux" data-testid="price-history">
-              {history.map((v) => (
-                <li key={v.id} className="flex items-center justify-between gap-2 border-b border-leader py-1.5 last:border-b-0">
-                  <span>
-                    <span className="amount">{new Date(v.verified_at).toISOString().slice(0, 10)}</span> · {STATUS_LABEL[v.verification_status]}
-                    {v.report_type ? `（${REPORT_LABEL[v.report_type]}）` : ''}
-                  </span>
-                  <span className="amount shrink-0">{v.reported_price !== null ? `$${v.reported_price}` : '—'}</span>
-                </li>
-              ))}
-              {history.length === 0 && <li className="py-1.5">尚無價格紀錄</li>}
-            </ul>
-          </section>
-          <section aria-label="菜單照片" className="mt-4">
-            <h3 className="receipt-head text-[15px] font-bold">菜單照片</h3>
-            {menuImages.length === 0 ? (
-              <div className="mt-2 flex items-center justify-between gap-2 text-aux">
-                <p>{noPhotoText(verification)}</p>
-                <button type="button" onClick={onUploadMenu} className="link-carbon text-aux">
-                  傳菜單
-                </button>
-              </div>
-            ) : (
-              <ul className="mt-2 grid grid-cols-3 gap-2">
-                {menuImages.map((m) => (
-                  <li key={m.id} className="aspect-square overflow-hidden border border-leader rounded-xl bg-white">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.image_url} alt="菜單照片" loading="lazy" referrerPolicy="no-referrer" className="block h-full w-full object-cover" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
       </div>
       <div className={`grid ${restaurant.is_test_data ? 'grid-cols-1' : 'grid-cols-2'} gap-3 bg-ground px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3`}>
         <a href={navUrl} target="_blank" rel="noopener noreferrer" aria-label="導航過去，用 Google 地圖開啟"

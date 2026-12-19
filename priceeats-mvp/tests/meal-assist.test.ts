@@ -24,4 +24,15 @@ describe('確認餐名後試算',()=>{
     expect(()=>meal('牛肉麵飯減半')).toThrow();
     expect(()=>meal('？')).toThrow();
   });
+  it('菜名內的加號和加蛋不重算，另加的一顆蛋不隨主餐折半',()=>{
+    const title='叉燒飯+溫泉蛋';
+    const rice=energy('',title,'飯類',false,false);
+    const half=estimateDescription(title+'，半份',1,title,rice);
+    expect(half.other).toBe(false);
+    expect(half.lo).toBe(Math.round(rice.low/2));
+    const extra=meal(name+'，飯減半，加蛋',.5);
+    expect([extra.lo,extra.hi]).toEqual([222,325]);
+    expect(()=>meal('雞腿便當+牛肉麵')).toThrow();
+    expect(meal('牛肉麵').other).toBe(true);
+  });
 });
