@@ -6,6 +6,7 @@ import { centerLabel, VISIBLE_PRESETS } from '@/data/centers';
 import { linesAt } from '@/lib/geo/station';
 import { withinWords } from '@/lib/geo/format';
 import type { SearchParams } from '@/types';
+import { BudgetLink } from './BudgetLink';
 import { BudgetControl } from './BudgetControl';
 import { CategoryChips, DistanceChips } from './Chips';
 import { GpsLink, LocationNote, type LocSource } from './LocationPanel';
@@ -61,6 +62,7 @@ export function HomeView({
           <button type="submit" data-testid="search-button" className="focus-cta">
             <Search aria-hidden size={22} /> 看附近餐點
           </button>
+          <BudgetLink where={where} budget={params.budget} source="home" />
           <div className="focus-extras">
             <GpsLink locating={loc.locating} onUseGps={loc.onUseGps} />
             <button className="focus-quiet" type="button" aria-expanded={filters} aria-controls="finder-filters"
