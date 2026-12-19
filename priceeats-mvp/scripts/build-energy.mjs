@@ -123,6 +123,11 @@ async function run(){
     writeFileSync(resolve(out,'review.json'),JSON.stringify(checks,null,2));
   }
   writeFileSync(resolve(out,'coverage.json'),JSON.stringify(stats,null,2));
+  if(process.env.CF_PAGES_BRANCH==='energy/brand19'){
+    const index={};
+    for(const row of Object.values(lists).flat())(index[row.s]??=[]).push(row.n);
+    writeFileSync(resolve(out,'names.json'),JSON.stringify(index));
+  }
   console.log('Menu coverage',stats);
 }
 if(url&&anon)await run();
