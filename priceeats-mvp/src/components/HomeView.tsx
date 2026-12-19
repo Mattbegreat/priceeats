@@ -6,7 +6,8 @@ import { centerLabel, VISIBLE_PRESETS } from '@/data/centers';
 import { linesAt } from '@/lib/geo/station';
 import { withinWords } from '@/lib/geo/format';
 import type { SearchParams } from '@/types';
-import { BudgetLink } from './BudgetLink';
+import { AREAS } from '@/data/areas';
+import { EnergyLimit } from './BudgetLink';
 import { BudgetControl } from './BudgetControl';
 import { CategoryChips, DistanceChips } from './Chips';
 import { GpsLink, LocationNote, type LocSource } from './LocationPanel';
@@ -35,6 +36,9 @@ export function HomeView({
   const picker = useRef<HTMLDialogElement>(null);
   const where = loc.source === 'gps' ? '目前位置' : centerLabel(params);
   const lines = linesAt(params);
+  const meal = new URLSearchParams({budget: String(params.budget), kcal: String(params.kcal ?? 0)});
+  const area = AREAS.find(a => a.center === where)?.slug;
+  if (area) meal.set('area', area);
 
   return (
     <div data-testid="home-view">
@@ -61,12 +65,13 @@ export function HomeView({
           </div>
           <fieldset className="focus-budget">
             <legend className="focus-label">一餐多少錢以內？</legend>
-            <BudgetControl focus storeCount={storeCount} value={params.budget} onChange={(budget) => onParams({ budget })} />
+            <BudgetControl focus storeCount={storeCount} value={params.budget} onChange={(budget) => onParams({ budget })}>
+              <EnergyLimit params={params} onParams={onParams} />
+            </BudgetControl>
           </fieldset>
           <button type="submit" data-testid="search-button" className="focus-cta">
             <Search aria-hidden size={22} /> 看附近餐點
           </button>
-          <BudgetLink where={where} budget={params.budget} source="home" />
           <div className="focus-extras">
             <GpsLink locating={loc.locating} onUseGps={loc.onUseGps} />
             <button className="focus-quiet" type="button" aria-expanded={filters} aria-controls="finder-filters"
@@ -85,9 +90,13 @@ export function HomeView({
                 <p className="focus-label">想吃什麼</p>
                 <CategoryChips scroll value={params.cat} onChange={(cat) => onParams({ cat })} />
               </section>
+              <a className="focus-quiet" data-testid="meal-budget" href={`/budget/?${meal}`}>依餐名找餐、試算半飯 ›</a>
             </div>
           )}
+          <div className="flex flex-wrap items-center justify-between gap-1">
           <p className="focus-helper">搜尋範圍：{withinWords(params.dist)}{params.cat !== '不限' && ` · ${params.cat}`}</p>
+          <a className="focus-quiet !text-sm" href={`/budget/?${meal}&tab=log`}>用餐紀錄 ›</a>
+          </div>
         </form>
       </section>
       {isMock && (

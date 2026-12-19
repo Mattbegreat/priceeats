@@ -105,6 +105,7 @@ export interface FoodView {
 
 export interface SearchParams {
   budget: number;
+  kcal?: number;
   cat: CategoryFilter;
   /** 半徑 (公尺) */
   dist: number;

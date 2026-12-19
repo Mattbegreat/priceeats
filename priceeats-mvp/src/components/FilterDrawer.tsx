@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IS_REAL_DATA } from '@/data/centers';
 import { RATING_OPTIONS, availableSorts } from '@/lib/search/params';
 import type { SearchParams, SortKey } from '@/types';
+import { EnergyLimit } from './BudgetLink';
 import { BudgetControl } from './BudgetControl';
 import { CategoryChips, DistanceChips } from './Chips';
 import { CenterSelect, GpsLink, type LocSource } from './LocationPanel';
@@ -100,6 +101,7 @@ export function FilterDrawer({
           <section className={sec} aria-label="預算上限">
             <h3 className={secTitle}>預算上限</h3>
             <BudgetControl compact value={params.budget} onChange={(budget) => onParams({ budget })} />
+            <EnergyLimit params={params} onParams={onParams} />
           </section>
           <section className={sec} aria-label="類型">
             <h3 className={secTitle}>類型</h3>

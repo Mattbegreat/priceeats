@@ -226,7 +226,7 @@ export function App() {
       return;
     }
     if (!analyticsOn() || !data || loadError || refreshing) return;
-    const key = [params.budget, params.cat, params.dist, params.lat, params.lng, params.sort, params.minRating, params.sides, params.multi].join('|');
+    const key = [params.budget, params.kcal, params.cat, params.dist, params.lat, params.lng, params.sort, params.minRating, params.sides, params.multi].join('|');
     if (searchedKey.current === key) return;
     const t = setTimeout(() => {
       searchedKey.current = key;
@@ -373,7 +373,7 @@ export function App() {
       <StorePanel
         menu={storeData}
         lines={linesAt({ lat: params.lat, lng: params.lng })}
-        budget={params.budget}
+        budget={params.budget} kcal={params.kcal}
         onBack={closeStore}
         onOpenFood={openFood}
         onNavigate={navigateTracked}

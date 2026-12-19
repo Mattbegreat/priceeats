@@ -6,7 +6,7 @@ import { QUICK_BUDGETS, parseBudgetInput } from '@/lib/search/params';
 /** 預算：$50／$100／$150／$200 快捷鍵＋自訂 (輸入 1–2000)；選中＝黑底 */
 const FOCUS_QUICK = [80, 100, 150] as const;
 
-export function BudgetControl({ value, onChange, compact = false, row = false, focus = false, storeCount }: { value: number; onChange: (v: number) => void; compact?: boolean; /** 橫向捲動列：不換行，自訂輸入框接在同一列 */ row?: boolean; focus?: boolean; storeCount?: number | null }) {
+export function BudgetControl({ value, onChange, compact = false, row = false, focus = false, storeCount, children }: { children?: React.ReactNode;  value: number; onChange: (v: number) => void; compact?: boolean; /** 橫向捲動列：不換行，自訂輸入框接在同一列 */ row?: boolean; focus?: boolean; storeCount?: number | null }) {
   const isQuick = (QUICK_BUDGETS as readonly number[]).includes(value);
   const [customOpen, setCustomOpen] = useState(false);
   const [text, setText] = useState(String(value));
@@ -51,10 +51,11 @@ export function BudgetControl({ value, onChange, compact = false, row = false, f
       )}
       <div className={focus ? 'focus-budget-more' : row ? 'contents' : 'flex flex-wrap gap-2'} role="group" aria-label="預算上限">
         {focus && (
-          <span className="focus-availability" role="status" data-testid="budget-count">
+          <span className="sr-only" role="status" data-testid="budget-count">
             {error ? '請確認預算' : storeCount == null ? '' : storeCount === 0 ? '目前沒有符合的店家' : <>附近有 <strong>{storeCount}</strong> 家店符合條件</>}
           </span>
         )}
+        {children}
         {(focus ? (showCustom ? [50, 120, 200] : []) : QUICK_BUDGETS).map((b) => (
           <button
             key={b}
@@ -67,7 +68,7 @@ export function BudgetControl({ value, onChange, compact = false, row = false, f
           </button>
         ))}
         <button type="button" aria-expanded={focus ? showCustom : undefined} aria-pressed={focus ? undefined : showCustom} onClick={() => { setError(null); setCustomOpen((o) => !o); }} className={focus ? 'focus-quiet' : `opt opt-mono${compact ? ' opt-compact' : ''}`}>
-          自訂
+          自訂金額
         </button>
       </div>
       {showCustom && (

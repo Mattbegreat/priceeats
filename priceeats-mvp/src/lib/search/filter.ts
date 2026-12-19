@@ -8,6 +8,8 @@ import { groupByFood, latestVerification } from '@/lib/pricing/verification';
 import type { CategoryName, Dataset, FoodView, SearchParams } from '@/types';
 
 /** 與搜尋中心無關的預先計算結果 (距離之外的欄位) */
+import { withinEnergy } from './meal-energy';
+
 export type FoodBase = Omit<FoodView, 'distanceM'>;
 
 /** 把資料集攤平成可搜尋的清單；today 由呼叫端注入 */
@@ -114,6 +116,7 @@ export function search(index: FoodBase[], p: SearchParams, seed?: string): FoodV
     if (p.minRating > 0 && (b.rating === null || b.rating < p.minRating)) continue;
     const distanceM = haversineM(center, { lat: b.restaurant.latitude, lng: b.restaurant.longitude });
     if (distanceM > p.dist) continue;
+    if (p.kcal && !withinEnergy(b, p.kcal)) continue;
     out.push({ ...b, distanceM });
   }
   return out.sort(compareBy(p.sort, seed));

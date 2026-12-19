@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { energy, pilot } from '@/lib/energy';
+import { pilot } from '@/lib/energy';
 import { mealCenter } from '@/lib/energy-area';
-import { isSideDish } from '@/lib/search/side-dish';
+import { mealEnergy, energyText } from '@/lib/search/meal-energy';
 import { isMultiServing } from '@/lib/search/multi-serving';
 import { walkOrKm } from '@/lib/geo/walk';
 import { foodShareText } from '@/lib/share';
@@ -88,11 +88,11 @@ export function FoodDetailSheet({
   const menuImages = data.menuImages.filter((m) => m.restaurant_id === restaurant.id);
   const alt = useMemo(() => sameStoreAlternatives(index, view, params), [index, view, params]);
 
-  const estimate = energy(restaurant.name, food.name, view.categoryName, isSideDish(view), isMultiServing(view));
+  const estimate = mealEnergy(view);
   const slug = mealCenter({lat:restaurant.latitude,lng:restaurant.longitude}).center.slug;
-  const mealLink = new URLSearchParams({area:slug,budget:String(params.budget),dish:pilot(restaurant.name,food.name)?.k ?? food.id,open:'1'});
+  const mealLink = new URLSearchParams({area:slug,budget:String(params.budget),kcal:String(params.kcal ?? 0),dish:pilot(restaurant.name,food.name)?.k ?? food.id,open:'1'});
   const swap = useMemo(() => {
-    if (view.food.price <= params.budget) return null;
+    if (view.food.price <= params.budget && (!params.kcal || !energyText(view) || mealEnergy(view).high <= params.kcal)) return null;
     // 無肉 may describe beef broth with no meat pieces. Keep that distinct from 素食.
     const strict = /全素|純素|vegan/i;
     const veg = /素|蔬食|植物肉/;
@@ -184,17 +184,17 @@ export function FoodDetailSheet({
               <strong>試算與記餐 ›</strong>
             </a>
           )}
-          {food.price > params.budget && (
+          {(food.price > params.budget || !!(params.kcal && energyText(view) && estimate.high > params.kcal)) && (
             <div className="inspector-hint mt-3 rounded-xl border border-leader p-3">
               <span className="inspector-portrait" aria-hidden="true" style={{ width: 40 }} />
               <div className="min-w-0">
-                <p className="text-aux">超出預算 {food.price - params.budget} 元</p>
+                <p className="text-aux">{food.price > params.budget ? `超出預算 ${food.price - params.budget} 元` : '熱量可能超過上限'}</p>
                 {swap ? (
                   <button type="button" data-testid="inspector-swap" onClick={() => onSwitch(swap.food.id)}
                     className="min-h-[44px] text-left text-[15px] font-bold text-store">
                     {swap.restaurant.id === restaurant.id ? '同店可換 · ' : swap.restaurant.name + ' · '}
                     {swap.food.name}　${swap.food.price} ›
-                    <span className="block text-small">省 {food.price - swap.food.price} 元 · {walkOrKm(swap.distanceM)}</span>
+                    <span className="block text-small">{swap.food.price < food.price && `省 ${food.price - swap.food.price} 元 · `}{energyText(swap)} {walkOrKm(swap.distanceM)}</span>
                   </button>
                 ) : <p className="text-small">附近暫時沒有符合條件的替代餐點。</p>}
               </div>

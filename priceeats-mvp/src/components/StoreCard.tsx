@@ -5,6 +5,7 @@ import type { LineCode } from '@/data/stations';
 import { accentColor } from '@/lib/geo/station';
 import { walkLabel } from '@/lib/geo/walk';
 import type { StoreGroup } from '@/lib/search/group';
+import { energyText } from '@/lib/search/meal-energy';
 import { isMultiServing } from '@/lib/search/multi-serving';
 import { RatingText } from './Badges';
 
@@ -30,7 +31,7 @@ export function StoreCard({
   onSelect: (id: string) => void;
 }) {
   const { restaurant, distanceM, rating } = group.head;
-  const shown = group.items.slice(0, CARD_DISHES);
+  const shown = group.items.slice(0, selected === undefined ? 1 : CARD_DISHES);
   const total = group.items.length;
   const inList = selected !== undefined;
   const accent = accentColor(lines);
@@ -73,6 +74,7 @@ export function StoreCard({
           >
             <span className={`min-w-0 leading-snug ${inList ? 'text-[16px]' : 'text-[18px]'}`}>
               {v.food.name}
+              {energyText(v) && <span className="mt-0.5 block text-[15px] font-normal text-carbon">{energyText(v)}</span>}
               {isMultiServing(v) && (
                 <span className="tag ml-1.5 align-middle" data-testid="multi-tag">
                   多人份
@@ -98,7 +100,7 @@ export function StoreCard({
           data-testid="store-menu-btn"
           className={`link-brand relative z-10 pr-3 ${inList ? 'text-[16px]' : 'text-[17px]'}`}
         >
-          {total > CARD_DISHES ? `看這家全部 ${total} 道餐點` : '查看菜單'}
+          {inList && total > CARD_DISHES ? `看這家全部 ${total} 道餐點` : '查看菜單'}
           <ChevronRight aria-hidden size={18} strokeWidth={2.4} />
         </button>
       </div>
