@@ -352,7 +352,8 @@ if(isNew && x && !adjusted?.other && draft.day===today() && $('cost').value!==''
 }
 guide.hidden=!guide.firstChild;
 $('exceed').hidden=!notes.length;$('exceed').textContent=notes.join('，');
-$('amount').textContent=mode+'　'+(custom&&!actual?'':range(val.lo,val.hi)+' 大卡　')+price(p);
+const paid=$('cost').value===''?'金額待填':$('cost').validity.valid?price(p):'請確認金額';
+$('amount').textContent=mode+'　'+(custom&&!actual?'':range(val.lo,val.hi)+' 大卡　')+paid;
 return draft;
 
 }
