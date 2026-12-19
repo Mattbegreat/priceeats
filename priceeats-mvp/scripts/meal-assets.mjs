@@ -47,7 +47,14 @@ try {
 finally{rmSync(tmp,{recursive:true,force:true})}
 writeFileSync(resolve(root,'availability.json'),JSON.stringify({available:stage==='ready'}));
 if(process.env.CF_PAGES_BRANCH==='feature/meal-mark-estimate-1219'){
-  writeFileSync(resolve(root,'check.html'),'<meta charset="utf-8"><pre>'+stage+' '+JSON.stringify(readdirSync(root).filter(n=>n.includes('wasm')||n.includes('simd')||!n.includes('.')))+'</pre><output>loading</output><script src="local.js"></script><script>const o=document.querySelector("output");(async()=>{try{const canvas=document.createElement("canvas");canvas.width=canvas.height=224;const ctx=canvas.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,224,224);const img=new Image();img.crossOrigin="anonymous";img.src="https://storage.googleapis.com/tfhub-visualizers/google/aiy/vision/classifier/food_V1/1/image_1.jpg";try{await img.decode()}catch{}const a=await window.recognizeMeal(img.naturalWidth?img:canvas);document.querySelector("pre").textContent+=img.naturalWidth;o.textContent=JSON.stringify(a)}catch(e){o.textContent=e.message+" "+e.stack}})()</script>');
+  // Non-production smoke test using the TensorFlow examples food fixture.
+  const sample='https://raw.githubusercontent.com/tensorflow/examples/2cd83cb865498a4d5edda2d2bdbd827d21c272fd/tensorflow_examples/lite/model_maker/core/data_util/testdata/searcher_images/food/burger.jpg';
+  let fixture='';
+  try{
+    const buf=Buffer.from(await (await fetch(sample,{signal:AbortSignal.timeout(12000)})).arrayBuffer());
+    if(buf.length===30300)fixture='data:image/jpeg;base64,'+buf.toString('base64');
+  }catch{}
+  writeFileSync(resolve(root,'check.html'),'<meta charset="utf-8"><pre>'+stage+'</pre><img width="224" src="'+fixture+'"><output>loading</output><script src="local.js"></script><script>const o=document.querySelector("output");(async()=>{try{const img=document.querySelector("img");await img.decode();const a=await window.recognizeMeal(img);o.textContent=JSON.stringify(a)}catch(e){o.textContent=e.message}})()</script>');
 }
 // Generate both install sizes from the same scalable lens used by the header.
 const {default:sharp}=await import('sharp');
