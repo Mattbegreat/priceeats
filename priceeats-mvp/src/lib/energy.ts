@@ -16,7 +16,7 @@ for(const x of samples.filter(x=>x.brand && /麥當勞|蛋白盒子/.test(x.s)))
 }
 
 export function energy(shop:string,name:string,category:string,side:boolean,multi:boolean,prior?:Original){
-  const n=name.normalize('NFKC').replace(/\s/g,'').replace(/麪/g,'麵');
+  const n=name.normalize('NFKC').replace(/\s/g,'').replace(/麪/g,'麵').replace(/鷄/g,'雞');
   const label=labels.find(([brand,item])=>brand.test(shop)&&name.trim()===item);
   const original=prior??pilot(shop,name);
   if(original&&!label)return {...original,rough:false};
@@ -27,15 +27,15 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
       brand:true,src,url,rice,ricecal:rice?(original?.ricecal||280):0,rough:false,hint:'標準份量'};
   }
   const has=(re:RegExp)=>re.test(n);
-  const count=Number(n.match(/(\d{1,3})(?:顆|粒|個|貫|片|入|支|串|隻|件|塊|只|枚|pcs)/i)?.[1]||0);
+  const count=Math.min(100,Number(n.match(/(\d{1,3})(?:顆|粒|個|貫|片|入|支|串|隻|件|塊|只|枚|pcs)/i)?.[1]||0));
   const people=Number(n.match(/(\d{1,2})人/)?.[1]||0)||(has(/雙人|兩人|二人/)?2:has(/三人/)?3:has(/四人/)?4:has(/五人/)?5:has(/六人/)?6:0);
   const size=has(/特大|超大|加大|大碗|大份|\(大\)|大杯/)?1.3:has(/迷你|小碗|小份|\(小\)|小杯|兒童/)?0.72:1;
   const fried=has(/炸|酥|天婦羅|唐揚|卡啦|脆皮|雞排|排骨|椒麻|豬排/);
   const fatty=has(/肥|五花|控肉|爌肉|焢肉|滷肉|魯肉|肉燥|油雞|松阪|培根|香腸/);
   const rich=has(/奶油|起司|焗|芝士|奶酥|美乃滋|麻醬|濃湯|花生|白醬|巧克力|塔塔|沙茶/);
   const meat=has(/雞|牛|羊|豬|肉|魚|蝦|鴨|鵝|排骨|海鮮|叉燒|里肌|鮪|鮭|鯖|小卷|蛤|鰻|火腿|培根|香腸|燒臘|豆腐|豆皮|豆包|排飯|豚/)&&!has(/無肉|肉湯麵|清湯麵|雞湯麵/);
-  const combo=has(/套餐|超值餐|附飲料|附湯|附餐|附紅茶|\+.+(茶|飲|湯|薯|蛋|飯|麵|堡)/);
-  const staple=has(/飯|餃|鍋貼|麵|米粉|粉絲|冬粉|河粉|米線|粿條|粄條|烏龍|丼|便當|弁當|餐盒|蛋餅|漢堡|三明治|吐司|定食|鍋物|拉麵|粥|主餐/);
+  const combo=has(/套餐|超值餐|附飲料|附湯|附餐|附紅茶|兒童餐|超值雙主餐|\+.+(茶|飲|湯|薯|蛋|飯|麵|堡|可樂|奶|咖啡|果汁)/);
+  const staple=has(/飯|餃|鍋貼|麵|米粉|粉絲|冬粉|河粉|米線|粿條|粄條|烏龍|丼|便當|弁當|餐盒|蛋餅|漢堡|三明治|吐司|定食|鍋物|拉麵|粥|主餐|堡|厚片|鬆餅|可樂餅|貝果|西多士|潛艇|土司|餅乾|燒餅/);
   const drink=!staple&&!combo&&has(/鮮奶|咖啡|拿鐵|可樂|美式咖啡|美式\(|雪碧|汽水|豆漿|米漿|可可|奶茶|紅茶|綠茶|青茶|烏龍茶|果汁|汁飲|冰沙|多多|檸檬水|柳橙汁|冬瓜茶|珍奶|氣泡水|礦泉水|啤酒|豆奶|燕麥奶|抹茶歐蕾|茶飲|茶$|茶\((冰|熱|大|中|小)\)/)&&!has(/茶葉蛋|茶泡|茶碗|茶凍|鬆餅|厚片|奶酥|蛋糕|冰淇淋|布丁/);
   const small=side||drink;
   const coef=fatty?120:has(/雞胸|舒肥|魚片|蝦仁|白肉|鮪魚/)?55:75;
@@ -50,7 +50,9 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     note='主食 '+grain+' 份、豆魚蛋肉 '+pro+' 份、油脂 '+fat+' 份、蔬菜 '+veg+' 份'+(extra?'，醬汁或炸衣另估 '+extra+' 大卡':'');
   }
   function item(type:string,family:string,kcal:number,why:string){group=type;kind=family;base=kcal;note=why}
-  if(drink){
+  if(has(/^(加購|加點|加價|升級|加料|加一份|加大份量|單加|加肉|加菜|加蛋|加麵|加飯)/)&&!has(/套餐|組合/)){
+    item('加購','單點',has(/飯|麵/)?165:has(/蛋/)?75:has(/肉/)?175:95,'按單一加購品項推估，不含主餐');rough=true;
+  }else if(drink){
     const ml=Number(n.match(/(\d{2,4})(?:ml|毫升|cc)/i)?.[1]||0);
     const volume=ml||Math.round(400*size);
     const plain=has(/礦泉水|白開水|無糖|美式|黑咖啡|氣泡水|零卡/)&&!has(/奶|漿|汁|啤酒|拿鐵|可可|珍珠/);
@@ -65,6 +67,8 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
   }else if(has(/壽司|軍艦|握鮨|散壽司|手卷|握壽司|花壽司|握り|海苔卷/)){
     const pcs=count||(has(/手卷/)?1:has(/盛合|拼盤|組合/)?8:2);
     item('壽司','飯類',pcs*(has(/手卷/)?165:fried||rich?95:66),'按 '+pcs+' 件估，醋飯、醬料和配料浮動');rough=rough||!count;
+  }else if(has(/可樂餅/)){
+    item('可樂餅','單點',(count||1)*195,'按 '+(count||1)+' 塊油炸可樂餅試算');rough=true;
   }else if(has(/義大利[麵面]|焗烤麵|筆管麵|燉飯|披薩|比薩|pizza/i)){
     if(has(/披薩|比薩|pizza/i)){
       const inches=Number(n.match(/(\d+)吋/)?.[1]||8);
@@ -75,9 +79,9 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     portion(dry?'乾拌或炒麵':'湯麵','麵餃',4.5,protein,dry?2.5:1,0.5,false,has(/豚骨|拉麵|麻辣|濃厚|叻沙/)?140:35);
   }else if(has(/蛋餅|蔥抓餅|蔥油餅|抓餅|捲餅/)){
     portion('蛋餅與抓餅','早餐輕食',has(/抓餅|捲餅/)?3.5:2.5,meat?2:1,2,0);
-  }else if(has(/漢堡|堡|吐司|土司|三明治|總匯|厚片|鬆餅|貝果|可頌|潛艇堡|麵包|丹麥|帕尼尼|燒餅|饅頭/) && !has(/漢堡排飯|漢堡排定食|堡排便當/)){
+  }else if(has(/漢堡|堡|吐司|土司|三明治|總匯|厚片|鬆餅|貝果|可頌|潛艇堡|西多士|歐包|菠蘿麵包|麵包|丹麥|帕尼尼|燒餅|饅頭/) && !has(/漢堡排飯|漢堡排定食|堡排便當/)){
     portion(has(/堡/)?'漢堡':'麵包與輕食','早餐輕食',has(/總匯|鬆餅|潛艇/)?4:3,meat?2:has(/蛋/)?1:0,1.5,0.3,false,has(/奶酥|鬆餅|果醬|總匯|雙層/)?100:20);
-  }else if(has(/飯糰|飯團|粽子|肉粽|米糕|油飯|筒仔米糕/)){
+  }else if(has(/飯糰|飯團|粽子|肉粽|米糕|(?<!雞|豬|鵝|蔥)油飯|筒仔米糕/)){
     portion('糯米主食','飯類',4,meat?1.5:1,1.5,0.3);
   }else if(has(/粥|泡飯/)){
     portion('粥品','飯類',2.7,protein,1,0.5);
@@ -85,7 +89,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     portion('炒拌飯類','飯類',5,protein,has(/炒飯/)?3:2,0.8,false,has(/蛋包|咖哩/)?100:20);
   }else if(has(/^(白飯|白米飯|糙米飯|紫米飯|加飯|加麵|白米|白粥|王子麵|米飯)(\(|$)/)){
     portion('單份主食','單點',3,0,0,0);
-  }else if(has(/便當|弁當|餐盒|定食|飯盒|飯包|盒餐|健康餐|自助餐|特餐/) || (!side&&category==='便當'&&!has(/單點|單品|湯$/))){
+  }else if(has(/便當|弁當|餐盒|定食|飯盒|飯包|盒餐|健康餐|自助餐|特餐/) || (!side&&category==='便當'&&!has(/單點|單品|湯$|加購/))){
     portion('便當','便當',4.5,meat?3:2,2.5,1.5,!has(/無飯|不含飯|去飯|無米|低碳|減醣|沙拉|無澱粉|不要飯|菜代飯/),has(/雙拼|雙主|雙享/)?180:40);
   }else if(has(/飯|丼|咖哩|蓋澆|鰻重|滷肉飯/)&&!has(/飯後|飯店|加飯/)){
     const braised=has(/滷肉飯|魯肉飯|肉燥飯|雞肉飯|火雞飯|瓜仔肉飯/);
@@ -96,9 +100,9 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     portion('湯羹與餛飩','單點',has(/餛飩|抄手|雲吞/)?2:has(/羹|濃湯/)?1:0,meat?1.8:1,1,0.5);rough=rough||!meat;
   }else if(has(/沙拉|沙律|生菜碗/)){
     portion('沙拉','早餐輕食',1,meat?2.5:0.5,1.5,2,false,35);
-  }else if(has(/牛排|豬排|雞排|排餐|羊排/)&&!small){
+  }else if(has(/牛排|豬排|雞排|排餐|羊排/)&&!small&&category!=='早餐'){
     portion('排餐','其他',3,5,3,1,false,70);rough=true;
-  }else if(has(/雞塊|薯條|薯餅|雞翅|雞柳|花枝丸|貢丸|魚丸|肉丸|香腸|熱狗|水煎包|肉包|菜包|蘿蔔糕/)){
+  }else if(!combo&&has(/雞塊|薯條|薯餅|雞翅|雞柳|花枝丸|貢丸|魚丸|肉丸|香腸|熱狗|水煎包|肉包|菜包|蘿蔔糕/)){
     const each=has(/雞塊|花枝丸|貢丸|魚丸|肉丸/)?52:has(/薯條|肉包|菜包/)?270:140;
     const pcs=count||(has(/雞塊/)?5:1);
     item('小點','單點',each*pcs,'以 '+pcs+' 個或份估計，實際大小依店家');rough=rough||!count;
@@ -121,6 +125,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
   if(combo){base+=180;note+='，套餐另預留約 180 大卡，配餐內容待確認'}
   if(people>1){base=people*(combo?800:Math.max(560,base));note='按整組 '+people+' 人份概估，內容及配菜不明'}
   if(multi&&!people){note+='。可能為多人份，按一份菜單品項估，分食請另調整'}
+  if(multi&&people<=1&&has(/全家|分享桶|歡樂桶|派對桶/)&&!count){base=Math.max(1800,base);note='假設為整桶或整組分享餐，配餐與件數不明'}
   if(rough)spread=Math.max(spread,multi?65:50);
   const low=Math.max(0,Math.floor(base*(100-spread)/1000)*10);
   const high=Math.max(10,Math.ceil(base*(100+spread)/1000)*10);

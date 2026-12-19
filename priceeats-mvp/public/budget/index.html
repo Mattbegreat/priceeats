@@ -1,9 +1,9 @@
 <!doctype html><html lang="zh-Hant-TW"><head><base href="/budget/">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf8"><meta name="description" content="南港車站、內湖科技園區各 100 道餐點，依金額與熱量預算篩選，試算飯減半並記錄每日餐費。熱量包含品牌標示及份量估算。">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf8"><meta name="description" content="南港、內湖、市政府、松山、汐止、東湖、忠孝復興、民生社區八區菜單，依金額與熱量預算篩選，試算飯減半並記錄每日餐費。熱量包含品牌標示及份量估算。">
 <link rel="canonical" href="https://priceeats.pages.dev/budget/">
 <meta property="og:title" content="食價登錄｜兩個預算，找一餐">
-<meta property="og:description" content="南港、內湖 200 道餐點，選餐費、看熱量估算，還能試算飯減半。">
-<link rel="icon" type="image/webp" href="/inspector.webp"><meta name="referrer" content="no-referrer"><title>食價登錄｜熱量預算制・南港與內湖</title><link rel="stylesheet" href="ui.css?v=1219suggest2">
+<meta property="og:description" content="八區餐點，選餐費、看熱量估算，還能試算飯減半。">
+<link rel="icon" type="image/webp" href="/inspector.webp"><meta name="referrer" content="no-referrer"><title>食價登錄｜熱量預算制・八區找餐</title><link rel="stylesheet" href="ui.css?v=1219all1">
 </head><body>
 <header><div class="wrap top"><a class="brand" href="/" aria-label="回食價登錄首頁"><img class="agent" src="/inspector.webp" width="56" height="51" alt=""><span>食價登錄<small>熱量預算制</small></span></a>
 <nav id="tabs"><button data-tab="find" class="on"><i data-i="find"></i>找餐點</button><button data-tab="saved"><i data-i="heart"></i>我的收藏</button><button data-tab="log"><i data-i="book"></i>用餐紀錄</button></nav>
@@ -12,8 +12,8 @@
 <div id="notice" role="alert" hidden></div>
 <div id="browse">
 <section class="hero" id="finder">
-<div class="heading"><div><h1>熱量預算制</h1><p class="gray">車站或園區周邊 500 公尺內的餐點</p></div>
-<div class="locations"><button data-area="南港" class="on"><i data-i="pin"></i>南港車站</button><button data-area="內湖"><i data-i="pin"></i>內湖科技園區</button></div></div>
+<div class="heading"><div><h1>熱量預算制</h1><p class="gray">依最近的區域中心分組，步行時間從中心起算</p></div>
+<div class="locations"><label for="area"><i data-i="pin"></i>找餐區域</label><select id="area" aria-label="找餐區域"></select><small id="areaCount" aria-live="polite"></small></div></div>
 <div class="filters">
 <div><label for="cash"><i data-i="wallet"></i>這餐預算 <output id="money"></output></label>
 <input type="range" min="1" max="300" step="1" value="100" id="cash">
@@ -22,16 +22,16 @@
 <input type="range" min="300" max="1600" step="50" value="600" id="heat">
 <div class="chips" id="heats"><button data-h="500">500</button><button data-h="600">600</button><button data-h="800">800</button><button data-h="0">不限</button></div></div>
 </div></section>
-<div id="saveTitle" hidden><h1>我的收藏</h1><p class="gray">兩區一起看，依收藏時間排列。</p></div>
-<div class="toolbar"><div class="search"><i data-i="find"></i><input type="search" placeholder="搜尋店名、餐點" aria-label="搜尋店名、餐點" id="q"></div><button id="options" aria-expanded="false">更多篩選</button><div class="chips" id="kinds"></div></div>
+<div id="saveTitle" hidden><h1>我的收藏</h1><p class="gray">跨區一起看，依收藏時間排列。</p></div>
+<div class="toolbar"><div class="search"><i data-i="find"></i><input type="search" placeholder="搜尋店名、餐點" aria-label="搜尋店名、餐點" id="q"></div><button id="options" aria-expanded="false">更多篩選</button><div class="chips" id="kinds"></div><label id="switchExtra"><input type="checkbox" id="includeExtra">含單點、飲料與可能多人份</label></div>
 <div id="criteria">
 <div class="riceSwitch" role="group" aria-label="用餐方式">
 <button id="full" aria-pressed="true">整份 <span id="fullCount"></span></button>
 <button id="half" aria-pressed="false">飯減半可多選 <span id="halfCount"></span></button>
 </div><p id="riceNote" class="gray" hidden>只列原份超過門檻、飯吃一半後估計可符合的餐點。原價計算，配菜照吃，店家能否減飯請先詢問。</p><div class="line"><h2 id="num" aria-live="polite"></h2><select id="order" aria-label="餐點排序"><option value="walk">步行最近</option><option value="price">價格最低</option><option value="low">熱量較低</option><option value="new">菜單較新</option></select></div>
 <div class="modes"><label><input type="checkbox" id="maybe">含可能超出 <span id="amb"></span></label><label><input type="checkbox" id="official">只看品牌標示</label></div></div>
-<div id="accuracy"><span>標示或估算，實際熱量可能不同。</span> <a href="validation.html">查看估算誤差</a></div><div id="cards"><p role="status">讀取餐點中…</p></div><noscript>請啟用 JavaScript 進行篩選與記餐。</noscript><button id="more" hidden></button></div>
+<div id="accuracy"><span>熱量含估算，粗估品項誤差較大。</span> <a href="validation.html">查看估算誤差</a></div><div id="cards"><p role="status">讀取餐點中…</p></div><noscript>請啟用 JavaScript 進行篩選與記餐。</noscript><button id="more" hidden></button></div>
 <div id="diary" hidden></div>
-<footer><a href="/">回食價登錄首頁</a><button id="about">估算方式</button><a href="/about/privacy">隱私說明</a></footer></main>
+<details id="sample" hidden><summary>全站收錄範圍</summary><p id="coverage"></p><p>預設顯示主餐。可在「更多篩選」勾選單點等品項，或直接搜尋品名。步行時間從所選區域中心估算。</p></details><footer><a href="/">回食價登錄首頁</a><button id="about">估算方式</button><a href="/about/privacy">隱私說明</a></footer></main>
 <dialog id="sheet"></dialog><div id="toast" role="status" hidden></div>
-<script src="app.js?v=1219suggest2"></script></body></html>
+<script src="app.js?v=1219all1"></script></body></html>

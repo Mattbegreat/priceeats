@@ -71,3 +71,22 @@ dialog{color:inherit;border:0;border-radius:22px;max-width:min(500px,100vw);widt
 .try{flex:none;font-size:.86rem}
 #undoMeal{width:100%;font-size:.92rem;margin:-6px 0 4px}
 @media(max-width:360px){.proposal{padding:9px}.advice{padding:9px}.proposal .try{font-size:.8rem}}
+
+.locations{padding:4px 10px;display:flex;align-items:center;gap:9px}
+.locations label{white-space:nowrap;font-weight:650;font-size:.92rem}
+.locations select{flex:1;min-width:145px;color:var(--g);background-color:white;min-height:40px;padding-block:6px}
+.locations small{white-space:nowrap;font-variant-numeric:tabular-nums}
+#kinds{flex-wrap:wrap;gap:6px}
+#switchExtra{grid-column:1/-1;font-weight:500;font-size:.93rem;margin-bottom:4px}
+#browse:not(.expanded) #switchExtra,#saveTitle:not([hidden])~.toolbar #switchExtra{display:none}
+#sample{margin-top:20px;font-size:.9rem;color:var(--sub);line-height:1.7}
+#sample p{margin-top:8px}
+#sample summary{cursor:pointer}
+#sample a{display:inline-block;margin:4px 12px 4px 0}
+#cards article{overflow-wrap:anywhere}
+@media(max-width:740px){
+ .locations{padding:3px 6px;gap:6px}
+ .locations select{min-width:0;font-size:1rem;min-height:38px}
+ .locations label,.locations small{font-size:.85rem}
+}
+@media(max-width:365px){.locations label i{display:none}.locations select{padding-left:5px}.locations{gap:4px}}
