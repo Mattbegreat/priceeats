@@ -27,6 +27,7 @@ try {
       cwd: root, stdio: 'inherit', env: process.env,
     });
     if (energy.status !== 0) process.exitCode = energy.status ?? 1;
+    await import('./meal-assets.mjs');
   }
 } finally {
   if (moved) renameSync(stash, api);

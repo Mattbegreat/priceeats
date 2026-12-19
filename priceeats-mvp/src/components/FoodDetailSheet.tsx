@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pilot } from '@/lib/energy';
+import { MealAssist } from './MealAssist';
 import { mealCenter } from '@/lib/energy-area';
 import { mealEnergy, energyText } from '@/lib/search/meal-energy';
 import { isMultiServing } from '@/lib/search/multi-serving';
@@ -184,6 +185,7 @@ export function FoodDetailSheet({
               <strong>試算與記餐 ›</strong>
             </a>
           )}
+          {!restaurant.is_test_data && <MealAssist key={food.id} name={food.name} base={estimate} link={mealLink.toString()} />}
           {(food.price > params.budget || !!(params.kcal && energyText(view) && estimate.high > params.kcal)) && (
             <div className="inspector-hint mt-3 rounded-xl border border-leader p-3">
               <span className="inspector-portrait" aria-hidden="true" style={{ width: 40 }} />

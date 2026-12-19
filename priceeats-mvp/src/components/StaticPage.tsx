@@ -1,3 +1,4 @@
+import { FocusWordmark } from './FocusArtwork';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SiteFooter } from './SiteFooter';
@@ -10,7 +11,7 @@ export function StaticPage({ title, children }: { title: string; children: React
         <div className="space-y-2.5 pb-4">
           <div className="flex items-center justify-between text-small font-bold">
             <Link href="/" prefetch={false} className="link-carbon !text-ink !no-underline">
-              PriceEats
+              <FocusWordmark />
             </Link>
           </div>
           <h1 className="text-title text-balance">{title}</h1>

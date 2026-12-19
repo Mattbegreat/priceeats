@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_TW',
-    siteName: 'PriceEats',
+    siteName: '食價登錄 PriceEats',
     url: SITE_URL,
     title: SITE_TITLE,
     description: DESCRIPTION,
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [OG_IMAGE_URL],
   },
-  applicationName: 'PriceEats',
-  appleWebApp: { capable: true, title: 'PriceEats', statusBarStyle: 'default' },
+  applicationName: '食價登錄 PriceEats',
+  appleWebApp: { capable: true, title: '食價登錄', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
@@ -43,9 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-Hant-TW">
       <head>
         {/* 絕對路徑：說明頁與入口頁在子目錄 (/about/…、/area/…)，相對路徑會找不到 */}
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/icon-192.png" />
+        <link rel="manifest" href="/manifest.webmanifest?v=inspector1" />
+        <link rel="icon" href="/icon.svg?v=inspector1" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/icon-192.png?v=inspector1" />
       </head>
       <body className="bg-ground font-sans text-ink antialiased">
         {children}

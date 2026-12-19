@@ -42,15 +42,10 @@ export function HomeView({
 
   return (
     <div data-testid="home-view">
-      <div className="focus-brand-row lg:hidden"><FocusWordmark /></div>
       <section className="focus-surface" aria-labelledby="finder-title">
         <div className="focus-sky">
-          <div className="inspector-title">
-            <span>食價稽查員</span>
-            <h1 id="finder-title">附近吃什麼？</h1>
-          </div>
+          <h1 id="finder-title"><FocusWordmark hero /><span className="sr-only">附近吃什麼？</span></h1>
           <FocusSkyline />
-          <span className="inspector-portrait" aria-hidden="true" />
         </div>
         <form className="focus-finder" onSubmit={(event) => { event.preventDefault(); onSearch(); }}>
           <div className="focus-location">

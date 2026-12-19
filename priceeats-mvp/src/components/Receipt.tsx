@@ -1,3 +1,4 @@
+import { FocusWordmark } from './FocusArtwork';
 import type { ReactNode } from 'react';
 
 /** 「預算內」小標籤 (灰底圓角，不是印章) */
@@ -23,7 +24,7 @@ export function PageTitle({ title, aside }: { title: string; aside?: ReactNode }
   return (
     <div className="space-y-2 pb-4">
       <div className="flex items-center justify-between text-small font-semibold text-carbon">
-        <span>PriceEats</span>
+        <span className="lg:hidden"><FocusWordmark /></span>
         {aside}
       </div>
       <h1 className="text-title">{title}</h1>
