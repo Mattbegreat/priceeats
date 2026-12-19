@@ -147,7 +147,7 @@ export function ResultsView({
               {groups.slice(0, limit).map((group) => (
                 <li key={group.restaurantId}>
                   <StoreCard group={group} lines={lines} selected={desktop ? group.restaurantId === selId : undefined}
-                    onSelect={desktop ? onSelectStore : onOpenStore} />
+                    onSelect={desktop ? onSelectStore : onOpenStore} onOpenFood={onOpenFood} />
                 </li>
               ))}
               {gain && (

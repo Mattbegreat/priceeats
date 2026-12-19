@@ -90,7 +90,8 @@ async function run(){
     const a=lists[slug];assert(a.length>0);
     const main=a.filter(x=>!x.extraItem);
     const under=main.filter(x=>x.p<=100&&x.high<=600);
-    const half=main.filter(x=>x.p<=100&&x.rice&&x.high>600&&x.high-Math.round(x.ricecal/2)<=600);
+    const halfHigh=x=>{const cut=Math.round(x.ricecal/2);return x.high-cut+(x.brand?Math.ceil(cut*.35):0)};
+    const half=main.filter(x=>x.p<=100&&x.rice&&x.high>600&&halfHigh(x)<=600);
     const path='menu-'+slug+'.json';
     const payload=JSON.stringify(a);
     assert(Buffer.byteLength(payload)<24000000);
@@ -98,7 +99,7 @@ async function run(){
     const scenarios={};
     for(const [p,h] of [[80,500],[100,600],[120,600],[150,600],[200,600],[100,800]]){
       const full=main.filter(x=>x.p<=p&&x.high<=h).length;
-      const reduced=main.filter(x=>x.p<=p&&x.rice&&x.high>h&&x.high-Math.round(x.ricecal/2)<=h).length;
+      const reduced=main.filter(x=>x.p<=p&&x.rice&&x.high>h&&halfHigh(x)<=h).length;
       scenarios[p+'-'+h]=[full,reduced];
     }
     stats.areas.push({slug,center,scenarios,total:a.length,main:main.length,labels:a.filter(x=>x.brand).length,rough:a.filter(x=>x.rough).length,under:under.length,half:half.length});

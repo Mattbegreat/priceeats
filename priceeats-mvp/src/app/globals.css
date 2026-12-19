@@ -327,3 +327,6 @@ button, select, input, textarea { font-family: inherit; }
 .meal-assist input[type=text]{margin-top:6px;width:100%;display:block;}
 .meal-assist select{width:54%}
 .meal-assist button:disabled{opacity:.6}
+
+/* Avoid a second action that would discard the portion or photo draft. */
+[data-testid="detail-sheet"]:has(.meal-assist[open]) div:has(> [data-testid="record-meal"]) {display:none}

@@ -37,16 +37,16 @@ export function MealAssist({name,base,link}:{name:string;base:ReturnType<typeof 
   function useDraft(){
     if(!answer)return;
     const query=new URLSearchParams(link);
-    const {low,high,n,portion}=answer;
+    const {low,high,n,portion,egg,original,other}=answer;
     try{
-      sessionStorage.setItem('pe-assist',JSON.stringify({k:query.get('dish'),time:Date.now(),n,low,high,portion}));
+      sessionStorage.setItem('pe-assist',JSON.stringify({k:query.get('dish'),time:Date.now(),n,low,high,portion,egg,original,other}));
       query.set('draft','1');
       window.location.assign('/budget/?'+query);
-    }catch{setError('這個瀏覽器無法暫存試算，請改用上方的記餐入口。')}
+    }catch{setError('這個瀏覽器無法暫存試算，請改用下方的記餐入口。')}
   }
   return (
     <details className="meal-assist">
-      <summary>幫我估熱量</summary>
+      <summary>拍照或輸入餐名估熱量</summary>
       <div className="rounded-xl border border-edge p-3">
         <label className="block text-sm font-bold">餐名或描述
           <input type="text" maxLength={90} autoComplete="off" value={text} onChange={e=>{reset();setText(e.target.value)}} placeholder="雞腿便當，飯減半，加蛋" />
