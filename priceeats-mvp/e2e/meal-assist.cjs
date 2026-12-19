@@ -34,6 +34,12 @@ const host=process.env.PRICEEATS_BASE||'http://127.0.0.1:8291';
    assert.match(await page.locator('#diary').innerText(),/雞腿便當・飯減半[\s\S]*加蛋/);
    await page.click('[data-edit]');
    assert((await page.locator('#amount').innerText()).includes(answer.slice(2)));
+   await page.locator('#cost').fill('');
+   assert((await page.locator('#amount').innerText()).includes('金額待填'));
+   await page.locator('#entry .primary').click();
+   assert(await page.locator('#entry').isVisible());
+   await page.locator('#cost').fill('0');
+   assert((await page.locator('#amount').innerText()).includes('$0'));
    console.log('Brand widths, conditional loading, confirmation, transfer, logging and edit passed');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
