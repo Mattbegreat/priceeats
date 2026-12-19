@@ -86,9 +86,13 @@ export function FoodDetailSheet({
 
   const swap = useMemo(() => {
     if (view.food.price <= params.budget) return null;
-    const veg = /素食|蔬食|無肉|蛋素|素肉|全素/;
+    // 無肉 may describe beef broth with no meat pieces. Keep that distinct from 素食.
+    const strict = /全素|純素|vegan/i;
+    const veg = /素|蔬食|植物肉/;
+    const label = strict.test(view.food.name) ? strict : veg.test(view.food.name) ? veg
+      : /無肉/.test(view.food.name) ? /素|蔬食|植物肉|無肉/ : null;
     const options = search(index, params).filter(
-      (b) => !veg.test(view.food.name) || veg.test(b.food.name),
+      (b) => !label || label.test(b.food.name),
     );
     const same = (b: FoodBase) => b.restaurant.id === view.restaurant.id;
     const similar = (b: FoodBase) => b.categoryName === view.categoryName;
@@ -174,7 +178,7 @@ export function FoodDetailSheet({
                 {swap ? (
                   <button type="button" data-testid="inspector-swap" onClick={() => onSwitch(swap.food.id)}
                     className="min-h-[44px] text-left text-[15px] font-bold text-store">
-                    {swap.restaurant.id === restaurant.id ? '同店可換' : swap.restaurant.name + ' · '}
+                    {swap.restaurant.id === restaurant.id ? '同店可換 · ' : swap.restaurant.name + ' · '}
                     {swap.food.name}　${swap.food.price} ›
                     <span className="block text-small">省 {food.price - swap.food.price} 元 · {walkOrKm(swap.distanceM)}</span>
                   </button>

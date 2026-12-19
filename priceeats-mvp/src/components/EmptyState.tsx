@@ -27,7 +27,7 @@ export function EmptyState({
   const far = real ? outsideCoverage(params, areas) : null;
   const suggestions = far ? [] : relaxSuggestions(index, params);
   const wider = suggestions.find((s) => s.kind === 'dist' && s.count > 0);
-  const byType = real && !far && params.cat !== '不限'
+  const byType = real && !far && params.cat !== '不限' && !/素|蔬食|無肉|vegan/i.test(params.cat)
     ? search(index, { ...params, cat: '不限' })[0] : undefined;
   const pick = byType ?? (real && wider ? search(index, wider.params)[0] : undefined);
   const cheapest = real && !far && !pick

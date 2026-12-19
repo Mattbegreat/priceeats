@@ -116,6 +116,13 @@ function overBudget(cost, lo, hi, caps) {
   return notes;
 }
 function baseName(n){return normalize(n).replace(/[（(].*?[)）]/g,'').trim()}
+// Match explicit menu wording only. "No meat pieces" can still mean meat broth.
+function matchesDiet(name,candidate){
+  if(/全素|純素|vegan/i.test(name))return /全素|純素|vegan/i.test(candidate);
+  if(/素|蔬食|植物肉/.test(name))return /素|蔬食|植物肉/.test(candidate);
+  if(/無肉/.test(name))return /素|蔬食|植物肉|無肉/.test(candidate);
+  return true;
+}
 function alternative(source,c,caps,draft={}){
   if(caps.missing || caps.cash<=0 || caps.heat<=0)return null;
   const {portion=1,rice=false,egg=false,drink=0,actual=0,p=source?.p}=draft;
@@ -126,8 +133,7 @@ function alternative(source,c,caps,draft={}){
     if(c.category!=='全部'&&item.kind!==c.category)continue;
     const same=item.k===source?.k;
     if(same && (actual||rice||!item.rice||p>caps.cash))continue;
-    if(!same&&source&&/(素食|蔬食|無肉|蛋素|素肉|五行素)/.test(source.n)&&
-      !/(素食|蔬食|無肉|蛋素|素肉|五行素)/.test(item.n))continue;
+    if(!same&&source&&!matchesDiet(source.n,item.n))continue;
     const cost=same?p:item.p*Math.ceil(portion)+extraCost;
     if(cost>caps.cash)continue;
     const full=calc(item,portion,false,egg,drink);
@@ -151,7 +157,7 @@ function alternative(source,c,caps,draft={}){
 function proposalCard(offer, action, reason, detail=''){
   const {item,cost,halfRice,same,sameShop,lo,hi,marked}=offer;
   const label=same?'飯減半，價格不變':(sameShop?'同店・':'')+item.n+(halfRice?'（半飯）':'');
-  const line=price(cost)+' · '+(marked?'標示 ':'估約 ')+range(lo,hi)+' 大卡';
+  const line=price(cost)+' · '+(marked?'標示 ':'約 ')+range(lo,hi)+' 大卡';
   return '<div class="advice"><div class="guide"><img src="/inspector.webp" width="40" height="37" alt=""><div>'+
     '<strong>食價稽查員</strong><div>'+esc(reason)+'</div></div></div>'+
     '<button class="proposal" type="button" data-proposal="'+action+'"><span><b>'+esc(label)+'</b>'+
