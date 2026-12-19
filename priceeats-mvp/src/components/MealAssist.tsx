@@ -51,7 +51,7 @@ export function MealAssist({name,base,link}:{name:string;base:ReturnType<typeof 
         <label className="block text-sm font-bold">餐名或描述
           <input type="text" maxLength={90} autoComplete="off" value={text} onChange={e=>{reset();setText(e.target.value)}} placeholder="雞腿便當，飯減半，加蛋" />
         </label>
-        <p className="mt-1 text-sm text-carbon">可補充「飯減半」、「加蛋」或顆數。</p>
+        <p className="mt-1 text-sm text-carbon">可寫「白飯 150 克」、「飯減半」、「不喝湯」或「加蛋」。</p>
         <input type="file" accept="image/*" hidden ref={file} onChange={e=>{
           const selected=e.currentTarget.files?.[0];e.currentTarget.value='';
           if(selected)void recognize(selected);

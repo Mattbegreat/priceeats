@@ -15,7 +15,7 @@ import { walkMinutes } from '../src/lib/geo/walk.ts';
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL, anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const date=new Date();
 const out=resolve(process.argv[2]||'out/budget');
-const stats={date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date),areas:[],stores:0,total:0,labels:0,rough:0,pilot:0,groups:{}};
+const stats={date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date),areas:[],stores:0,total:0,labels:0,publishedHalf:0,perPiece:0,labelSources:{},rough:0,pilot:0,groups:{}};
 const lists=Object.fromEntries(AREAS.map(a=>[a.slug,[]]));
 async function get(table,query){
   async function page(offset){
@@ -79,6 +79,9 @@ async function run(){
     stats.total++;
     stats.pilot+=Number(k!==food.id);
     stats.labels+=Number(row.brand);
+    if(row.brand)stats.labelSources[row.src]=(stats.labelSources[row.src]||0)+1;
+    if(row.publishedHalf)stats.publishedHalf++;
+    if(row.perPiece)stats.perPiece++;
     stats.rough+=Number(row.rough);
     stats.groups[row.g]=(stats.groups[row.g]||0)+1;
   }
@@ -90,7 +93,7 @@ async function run(){
     const a=lists[slug];assert(a.length>0);
     const main=a.filter(x=>!x.extraItem);
     const under=main.filter(x=>x.p<=100&&x.high<=600);
-    const halfHigh=x=>{const cut=Math.round(x.ricecal/2);return x.high-cut+(x.brand?Math.ceil(cut*.35):0)};
+    const halfHigh=x=>{if(x.publishedHalf)return x.publishedHalf;const cut=Math.round(x.ricecal/2);return x.high-cut+(x.brand?Math.ceil(cut*.35):0)};
     const half=main.filter(x=>x.p<=100&&x.rice&&x.high>600&&halfHigh(x)<=600);
     const path='menu-'+slug+'.json';
     const payload=JSON.stringify(a);

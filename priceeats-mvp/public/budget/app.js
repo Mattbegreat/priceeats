@@ -102,9 +102,9 @@ const reduce=page==='find'&&half, shown=calc(x,1,reduce,false,0);
 let fav=db.fav.includes(x.k),cross=page==='find'&&!reduce&&limit&&x.high>limit;
 return `<article><div class="line"><button class="name" data-meal="${x.k}">${esc(x.n)}</button><button class="favorite" data-fav="${x.k}" aria-pressed="${fav}" aria-label="${fav?'取消收藏':'收藏'}${esc(x.n)}">${icon('heart')}</button></div>
 <div class="line"><span class="store">${esc(x.s)}</span><span class="walk">${icon('walk')}${walkText(x)}</span></div>
-<div class="badges">${x.brand&&!reduce?'<span class="pill checked">品牌標示</span>':''}${cross?'<span class="pill caution">可能超出</span>':''}${x.multi?'<span class="pill">可能多人份</span>':''}</div>
+<div class="badges">${x.brand&&(!reduce||x.publishedHalf)?'<span class="pill checked">品牌標示</span>':''}${cross?'<span class="pill caution">可能超出</span>':''}${x.multi?'<span class="pill">可能多人份</span>':''}</div>
 ${reduce?'<p class="was">整份 '+range(x.low,x.high)+' 大卡・減飯約少 '+Math.round(x.ricecal/2)+' 大卡</p>':''}
-<div class="metric"><div><strong>${price(x.p)}</strong>${x.rough&&!reduce&&(!limit||page==='saved')?'':`<p>${reduce?'半飯約 ':x.brand?'':x.rough?'粗估 ':'約 '}${range(shown.lo,shown.hi)} 大卡</p>`}</div><button class="add" data-meal="${x.k}">${icon('plus')}記一餐</button></div></article>`
+<div class="metric"><div><strong>${price(x.p)}</strong>${x.rough&&!reduce&&(!limit||page==='saved')?'':`<p>${reduce?(x.publishedHalf?'半飯 ':'半飯約 '):x.brand?'':x.rough?'粗估 ':'約 '}${range(shown.lo,shown.hi)} 大卡</p>`}</div><button class="add" data-meal="${x.k}">${icon('plus')}記一餐</button></div></article>`
 }
 // Compare the upper end of each estimate. A missing cap is Infinity, never zero.
 function capsFor(c, dayKey) {
@@ -159,7 +159,7 @@ function alternative(source,c,caps,draft={}){
       similar?3:sameShop&&source.kind===item.kind?4:source?.g===item.g?5:
       source?.kind===item.kind?6:sameShop?7:8;
     candidates.push({item,cost,halfRice,same,sameShop,rank,...val,
-      extraCost:same?0:extraCost, marked:item.brand&&!halfRice&&portion===1&&!egg&&!drink});
+      extraCost:same?0:extraCost, marked:item.brand&&(!halfRice||item.publishedHalf)&&portion===1&&!egg&&!drink});
   }
   return candidates.sort((a,b)=>a.rank-b.rank||Number(a.halfRice)-Number(b.halfRice)||
     Number(a.item.u.includes('舊資料'))-Number(b.item.u.includes('舊資料'))||
@@ -261,7 +261,7 @@ sheet.innerHTML='<div class="modal"><div class="line"><h2>'+esc(title)+'</h2><bu
 }
 function totals(date){return db.logs.filter(x=>x.day===date).reduce((a,x)=>({lo:a.lo+x.lo,hi:a.hi+x.hi,p:a.p+x.p,unknown:a.unknown+Number(x.unknown)}),{lo:0,hi:0,p:0,unknown:0})}
 function calc(x,portion,rice,egg,drink){
-const cut=rice&&x.rice?Math.round(x.ricecal/2):0,margin=x.brand?Math.ceil(cut*.35):0;
+const cut=rice&&x.rice?Math.round(x.ricecal/2):0,margin=x.brand&&!x.publishedHalf?Math.ceil(cut*.35):0;
 const step=(n,addon)=>Math.max(0,Math.round((n-cut)*portion))+(egg?addon:0)+drink;
 return {lo:step(x.low-margin,48),hi:step(x.high+margin,102)}
 }
@@ -285,7 +285,7 @@ let body=custom?'':`<p class="gray meal-store">${esc(x.s)}</p>
 <details class="evidence"><summary>菜單與熱量依據</summary>
 <p>菜單 ${esc(x.u)} · ${price(x.p)} · ${walkText(x)}</p>
 <div class="box"><span class="muted">${x.brand?'品牌標示・每份':x.multi?'粗估・可能多人份，請確認食用比例':x.rough?'粗估・份量或內容待確認':x.parts?'單品加總・已含飲料':'依菜名估算・每份'}</span><strong class="summary">${range(x.low,x.high)} 大卡</strong>
-${x.brand?'<a href="'+esc(x.url)+'" rel="noopener noreferrer" target="_blank">'+esc(x.src)+'</a> · 2026/12/19 查核':`<details><summary>份量與估算依據</summary><p>${esc(x.hint)}。${unit.length?`主食 ${unit[0]} 份、豆魚蛋肉 ${unit[1]} 份、油脂 ${unit[2]} 份、蔬菜 ${unit[3]} 份。</p><p>蛋白質食物每份按 ${x.coef} 大卡，另計炸衣或醬汁 ${x.extra} 大卡。`:''}${x.parts?x.parts.map(part=>'<a target="_blank" rel="noreferrer" href="'+esc(part.url)+'">'+esc(part.name)+' '+part.kcal+' 大卡</a>').join(' ＋ '):'中心值約 '+x.mid+' 大卡，按 ±'+x.d+'% 向外取整。份量未秤重。'}</p>${x.ref?'<p>另有<a href="'+esc(x.url)+'" rel="noreferrer" target="_blank">'+esc(x.src)+'</a> '+Math.round(x.ref)+' 大卡，因版本或通路不同未直接套用。</p>':''}</details>`}</div></details>`;
+${x.brand?'<a href="'+esc(x.url)+'" rel="noopener noreferrer" target="_blank">'+esc(x.src)+'</a> · 2026/12/19 查核'+(x.publishedHalf?' · 半飯 '+x.publishedHalf+' 大卡':''):`<details><summary>份量與估算依據</summary><p>${esc(x.hint)}。${unit.length?`主食 ${unit[0]} 份、豆魚蛋肉 ${unit[1]} 份、油脂 ${unit[2]} 份、蔬菜 ${unit[3]} 份。</p><p>蛋白質食物每份按 ${x.coef} 大卡，另計炸衣或醬汁 ${x.extra} 大卡。`:''}${x.parts?x.parts.map(part=>'<a target="_blank" rel="noreferrer" href="'+esc(part.url)+'">'+esc(part.name)+' '+part.kcal+' 大卡</a>').join(' ＋ '):'中心值約 '+x.mid+' 大卡，按 ±'+x.d+'% 向外取整。份量未秤重。'}</p>${x.perPiece?'<a href="'+esc(x.url)+'" rel="noreferrer" target="_blank">'+esc(x.src)+'單顆參考表</a>':''}${x.ref?'<p>另有<a href="'+esc(x.url)+'" rel="noreferrer" target="_blank">'+esc(x.src)+'</a> '+Math.round(x.ref)+' 大卡，因版本或通路不同未直接套用。</p>':''}</details>`}</div></details>`;
 if(adjusted){
   body=adjusted.other?'<p class="gray">已更換餐點，請填實付金額。</p>':'<p class="gray">'+esc(x.s)+' · 菜單品項 '+esc(x.n)+'</p><p class="box">依確認的內容估算，每份 '+range(adjusted.low,adjusted.high)+' 大卡。加購另計。</p>';
 }
@@ -311,8 +311,8 @@ $('slot').value=pre.slot||(hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'點心'
 function read(){
 let portion=+($('portion')?.value||1),rice=!!$('rice')?.checked,egg=!!$('egg')?.checked,drink=+($('drink')?.value||0),actual=+$('actual').value,p=+$('cost').value;
 let val=actual?{lo:actual,hi:actual}:x?calc(estimateRow,portion,rice,egg,drink):{lo:0,hi:0};
-let mode=actual?'自填':custom?'熱量待補':adjusted?'份量估算':x.brand&&portion===1&&!rice&&!egg&&!drink?'品牌標示':x.rough?'粗估':'估算';
-if(x)$('adjust').textContent=(rice?'每份少約 '+Math.round(x.ricecal/2)+' 大卡，再乘食用比例。':'')+(egg?'加蛋另估約 75 大卡。':'')+'飲料與加蛋各計一次，實付金額含加購。';
+let mode=actual?'自填':custom?'熱量待補':adjusted?'份量估算':x.brand&&portion===1&&(!rice||x.publishedHalf)&&!egg&&!drink?'品牌標示':x.rough?'粗估':'估算';
+if(x)$('adjust').textContent=(rice&&x.publishedHalf?'品牌半飯每份 '+x.publishedHalf+' 大卡。':rice?'每份少約 '+Math.round(x.ricecal/2)+' 大卡，再乘食用比例。':'')+(egg?'加蛋另估約 75 大卡。':'')+'飲料與加蛋各計一次，實付金額含加購。';
 $('when').textContent=($('date').value===today()?'今天':$('date').value||'請選日期')+' · '+$('slot').value+'　更改';
 const notes=[];
 const draft={k:k||'',adjusted:adjusted||null,n:x?estimateRow.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual};
@@ -426,7 +426,7 @@ else return;
 render()
 });
 $('about').onclick=()=>modal('資料與估算方式',`<p>${esc($('coverage').textContent)}</p><p>每次正式部署重新彙整供應中的公開餐點。按最近區域中心歸類，步行時間以該中心起算。售價及供應以現場為準。</p>
-<p>品牌標示採核對過的標準單品。其他餐點依名稱、大小、顆數及烹調方式試算，參考<a href="https://www.cmuh.cmu.edu.tw/HealthEdus/Detail?no=4799" target="_blank" rel="noreferrer">食物代換表</a>。部分餐點按常見單份概估。估算上下限為份量情境，非實測或保證。粗估品項的不確定性較大，請優先使用餐盒標示修正。</p><p>稽查員會先試算減飯，再找同區可替換的餐點，優先考慮同店及類似品項。已設定每日預算時，記餐建議也會參考當日剩餘額度。替代選項仍須自行核對食材、價格與份量。</p><p>顯示的上下限為中心值加減 20% 至 65% 的情境估算，並非實測值或保證。飯減半只列額外符合的選擇，價格不變，調整後一律屬估算。炒飯、拌飯不套用。修改飯量時只扣推估米飯，食用比例則套用至整份主餐。自填熱量會覆蓋所有加項。</p><p>預設只列標示或估算上限符合的餐點。開啟「含可能超出」會加列橫跨門檻者。</p><p><a href="validation.html">查看估算誤差</a></p>`);
+<p>品牌標示取自官網或註明由品牌提供的公開表，四捨五入至整數。部分餐盒另有半飯標示。其他餐點依名稱、大小、顆數及烹調方式試算，參考<a href="https://www.cmuh.cmu.edu.tw/HealthEdus/Detail?no=4799" target="_blank" rel="noreferrer">食物代換表</a>。部分餐點按常見單份概估。估算上下限為份量情境，非實測或保證。粗估品項的不確定性較大，請優先使用餐盒標示修正。</p><p>稽查員會先試算減飯，再找同區可替換的餐點，優先考慮同店及類似品項。已設定每日預算時，記餐建議也會參考當日剩餘額度。替代選項仍須自行核對食材、價格與份量。</p><p>顯示的上下限為中心值加減 20% 至 65% 的情境估算，並非實測值或保證。飯減半只列額外符合的選擇，價格不變，調整後一律屬估算。炒飯、拌飯不套用。修改飯量時只扣推估米飯，食用比例則套用至整份主餐。自填熱量會覆蓋所有加項。</p><p>預設只列標示或估算上限符合的餐點。開啟「含可能超出」會加列橫跨門檻者。</p><p><a href="validation.html">查看估算誤差</a></p>`);
 const cache=new Map();
 const slugFor=area=>Object.keys(places).find(k=>places[k][0]===area);
 let coverage, revision=0, loading=false;
@@ -471,11 +471,11 @@ async function loadMenu(focusKey){
     for(const id of cache.keys())if(!need.has(id))cache.delete(id);
     lookup=Object.fromEntries(dishes.map(x=>[x.k,x]));
     $('areaCount').textContent=lists[0].length.toLocaleString('zh-TW')+' 道';
-    $('coverage').textContent=coverage.date+' 菜單快照，按距離最近的區域中心分組。全站 '+coverage.areas.length+' 區共 '+coverage.total.toLocaleString('zh-TW')+' 筆，含單點與可能多人份。'+coverage.labels+' 筆按品牌標示，其餘依菜名和份量估算，其中 '+coverage.rough.toLocaleString('zh-TW')+' 筆為粗估。';
+    $('coverage').textContent=coverage.date+' 菜單快照，按距離最近的區域中心分組。全站 '+coverage.areas.length+' 區共 '+coverage.total.toLocaleString('zh-TW')+' 筆，含單點與可能多人份。'+coverage.labels+' 筆按品牌標示，其餘依菜名、公開單顆資料和份量估算，其中 '+coverage.rough.toLocaleString('zh-TW')+' 筆為粗估。';
     $('sample').hidden=false;
     if(coverage.review){
       const r=coverage.review;
-      $('review').textContent='校對方式：把 '+r.n+' 個已有標示的品項暫時當成一般餐點推估。中心值平均相差 '+r.mae+' 大卡，平均絕對百分比誤差 '+r.mape+'%。區間平均寬 '+r.width+' 大卡，其中 '+r.within+' 筆涵蓋標示。這組資料以便當與漢堡為主，無法代表全站。';
+      $('review').textContent='校對方式：把 '+r.n+' 個已有標示的品項暫時當成一般餐點推估。中心值平均相差 '+r.mae+' 大卡，平均絕對百分比誤差 '+r.mape+'%。區間平均寬 '+r.width+' 大卡，其中 '+r.within+' 筆涵蓋標示。這組是已知品項回測，無法代表全站。';
     }
     loading=false;
     const focus=lists[0].find(x=>x.k===focusKey);
