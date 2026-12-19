@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-Hant-TW"><head><base href="/budget/">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf8"><meta name="description" content="南港車站、內湖科技園區各 100 道餐點，依金額與熱量預算篩選，試算飯減半並記錄每日餐費。熱量包含品牌標示及份量估算。">
+<link rel="canonical" href="https://priceeats.pages.dev/budget/">
+<meta property="og:title" content="食價登錄｜兩個預算，找一餐">
+<meta property="og:description" content="南港、內湖 200 道餐點，選餐費、看熱量估算，還能試算飯減半。">
+<meta name="referrer" content="no-referrer"><title>食價登錄｜熱量預算制・南港與內湖</title><link rel="stylesheet" href="ui.css">
+</head><body>
+<header><div class="wrap top"><a class="brand" href="/" aria-label="回食價登錄首頁"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#08654e"/><path d="M7 21H37A15 14 0 0 1 7 21" fill="#fff"/><path d="M15 17q-3-3 1-7m6 7q-3-4 1-10m6 10q-3-3 1-7" fill="none" stroke="#f7cf6f" stroke-width="2.4" stroke-linecap="round"/><path d="M17 36H27" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>食價登錄</a>
+<nav id="tabs"><button data-tab="find" class="on"><i data-i="find"></i>找餐點</button><button data-tab="saved"><i data-i="heart"></i>我的收藏</button><button data-tab="log"><i data-i="book"></i>用餐紀錄</button></nav>
+<button id="today" data-tab="log"><i data-i="wallet"></i><span>今日花費 <b id="spent">$0</b></span></button></div></header>
+<main class="wrap">
+<div id="notice" role="alert" hidden></div>
+<div id="browse">
+<section class="hero" id="finder">
+<div class="heading"><div><h1>熱量預算制</h1><p class="gray">車站或園區周邊 500 公尺內的餐點</p></div>
+<div class="locations"><button data-area="南港" class="on"><i data-i="pin"></i>南港車站</button><button data-area="內湖"><i data-i="pin"></i>內湖科技園區</button></div></div>
+<div class="filters">
+<div><label for="cash"><i data-i="wallet"></i>這餐預算 <output id="money"></output></label>
+<input type="range" min="25" max="200" step="5" value="100" id="cash">
+<div class="chips" id="prices"><button data-p="80">$80</button><button data-p="100">$100</button><button data-p="150">$150</button><button data-p="200">不限金額</button></div></div>
+<div><label for="heat"><i data-i="flame"></i>熱量上限 <output id="limit"></output></label>
+<input type="range" min="300" max="1600" step="50" value="600" id="heat">
+<div class="chips" id="heats"><button data-h="500">500</button><button data-h="600">600</button><button data-h="800">800</button><button data-h="0">不限</button></div></div>
+</div></section>
+<div id="saveTitle" hidden><h1>我的收藏</h1><p class="gray">兩區一起看，依收藏時間排列。</p></div>
+<div class="toolbar"><div class="search"><i data-i="find"></i><input type="search" placeholder="搜尋店名、餐點" aria-label="搜尋店名、餐點" id="q"></div><button id="options" aria-expanded="false">更多篩選</button><div class="chips" id="kinds"></div></div>
+<div id="criteria">
+<div class="riceSwitch" role="group" aria-label="用餐方式">
+<button id="full" aria-pressed="true">整份 <span id="fullCount"></span></button>
+<button id="half" aria-pressed="false">飯減半可多選 <span id="halfCount"></span></button>
+</div><p id="riceNote" class="gray" hidden>只列原份超過門檻、飯吃一半後估計可符合的餐點。原價計算，配菜照吃，店家能否減飯請先詢問。</p><div class="line"><h2 id="num" aria-live="polite"></h2><select id="order" aria-label="餐點排序"><option value="walk">步行最近</option><option value="price">價格最低</option><option value="low">熱量較低</option><option value="new">菜單較新</option></select></div>
+<div class="modes"><label><input type="checkbox" id="maybe">含可能超出 <span id="amb"></span></label><label><input type="checkbox" id="official">只看品牌標示</label></div></div>
+<div id="accuracy"><span>熱量為標示或估算，實際份量可能不同。</span> <a href="validation.html">查看估算誤差</a></div><div id="cards"><p role="status">讀取餐點中…</p></div><noscript>請啟用 JavaScript 進行篩選與記餐。</noscript><button id="more" hidden></button></div>
+<div id="diary" hidden></div>
+<footer><a href="/">回食價登錄首頁</a><button id="about">資料來源與估算誤差</button></footer></main>
+<dialog id="sheet"></dialog><div id="toast" role="status" hidden></div>
+<script src="app.js"></script></body></html>

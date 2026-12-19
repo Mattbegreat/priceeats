@@ -17,6 +17,7 @@ import { ShareButton } from './ShareButton';
 import { resultsShareText } from '@/lib/share';
 import { StoreCard } from './StoreCard';
 import { StorePanel } from './StorePanel';
+import { BudgetLink } from './BudgetLink';
 import { BudgetControl } from './BudgetControl';
 import { FilterPill } from './FilterPill';
 import { DistanceChips } from './Chips';
@@ -119,6 +120,7 @@ export function ResultsView({
               <SlidersHorizontal aria-hidden size={17} /> 更多條件
             </button>
           </div>
+          <BudgetLink where={where} budget={params.budget} source="results" />
         </header>
         {desktop && (
           <div data-testid="desktop-filters" className="focus-desktop-quick">
