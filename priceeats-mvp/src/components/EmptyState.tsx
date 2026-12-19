@@ -40,7 +40,7 @@ export function EmptyState({
       </div>
       {far ? (
         <div data-testid="no-coverage">
-          <p className="mt-3 text-[16px] font-bold">目前只有台北東區 {areas.length} 區</p>
+          <p className="mt-3 text-[16px] font-bold">附近還沒有收錄店家</p>
           <p className="mt-1 text-aux">你選的位置附近還沒有菜單資料。</p>
           <div className="mt-3 flex flex-col gap-2">
             <button type="button" data-testid="nearest-area" onClick={() => {
@@ -54,6 +54,13 @@ export function EmptyState({
               傳菜單
             </button>
           </div>
+        </div>
+      ) : params.kcal && search(index, { ...params, kcal: undefined }).length > 0 ? (
+        <div className="mt-3">
+          <p>附近沒有能確認在 {params.kcal} 大卡內的餐點。</p>
+          <button className="btn-line mt-3 min-h-[48px] w-full" type="button" onClick={() => onParams({ kcal: undefined })}>
+            不限熱量，保留 {params.budget} 元預算
+          </button>
         </div>
       ) : real ? (
         <div className="mt-3">

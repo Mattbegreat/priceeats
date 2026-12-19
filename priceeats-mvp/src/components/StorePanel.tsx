@@ -18,6 +18,7 @@ export function StorePanel({
   menu,
   lines,
   budget,
+  kcal,
   onBack,
   onOpenFood,
   onNavigate,
@@ -26,12 +27,14 @@ export function StorePanel({
   menu: StoreMenu;
   lines: LineCode[];
   budget: number;
+  kcal?: number;
   onBack?: () => void;
   onOpenFood: (id: string) => void;
   onNavigate: () => void;
   onUpload?: () => void;
 }) {
   const { restaurant, distanceM, within, others } = menu;
+  const [expanded, setExpanded] = useState(false);
   const [showOthers, setShowOthers] = useState(false);
   const rating = within[0]?.rating ?? restaurant.google_rating;
   const mobile = !!onBack;
@@ -83,16 +86,20 @@ export function StorePanel({
       </div>
 
       <div className={`${mobile ? 'mt-5' : ''} ${box}`}>
-        <h2 className={head}>{budget} 元內的餐點</h2>
+        <h2 className={head}>{budget} 元內{kcal ? ` · ${kcal} 大卡內` : '的餐點'}</h2>
         {within.length === 0 ? (
           <p className="px-4 py-3 text-aux" data-testid="store-within-empty">
             這家店目前沒有符合條件的餐點。
           </p>
         ) : (
           <div className={`flex flex-col ${mobile ? 'px-4' : ''}`} data-testid="store-within">
-            {within.map((v) => (
+            {(mobile && !expanded ? within.slice(0, 3) : within).map((v) => (
               <DishRow key={v.food.id} view={v} onOpen={onOpenFood} large={!mobile} />
             ))}
+            {mobile && within.length > 3 && (
+              <button type="button" className="link-brand min-h-[48px]" aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}>{expanded ? '收合' : '看更多符合的餐點'}</button>
+            )}
           </div>
         )}
       </div>
@@ -107,7 +114,7 @@ export function StorePanel({
             data-testid="store-others-toggle"
             className={`flex min-h-[52px] w-full items-center justify-between px-4 text-left text-[17px] font-bold ${mobile ? 'bg-soft' : 'rounded-xl border border-edge'}`}
           >
-            {showOthers ? '收合其他餐點' : `其他餐點（${others.length} 道）`}
+            {showOthers ? '收合其他餐點' : '其他餐點'}
             {showOthers ? <ChevronUp aria-hidden size={20} /> : <ChevronDown aria-hidden size={20} />}
           </button>
           {showOthers && (

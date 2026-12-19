@@ -17,7 +17,6 @@ import { ShareButton } from './ShareButton';
 import { resultsShareText } from '@/lib/share';
 import { StoreCard } from './StoreCard';
 import { StorePanel } from './StorePanel';
-import { BudgetLink } from './BudgetLink';
 import { BudgetControl } from './BudgetControl';
 import { FilterPill } from './FilterPill';
 import { DistanceChips } from './Chips';
@@ -114,13 +113,13 @@ export function ResultsView({
           <div className="focus-result-brief">
             <div className="focus-result-context">
               <span><strong data-testid="budget-value">${params.budget}</strong> 元內</span>
+              {params.kcal && <span className="font-bold text-store">{params.kcal} 大卡內</span>}
               <span>{withinWords(params.dist)}{params.cat !== '不限' && ` · ${params.cat}`}</span>
             </div>
             <button type="button" className="focus-quiet" data-testid="open-filter" onClick={() => setDrawer(true)}>
               <SlidersHorizontal aria-hidden size={17} /> 更多條件
             </button>
           </div>
-          <BudgetLink where={where} budget={params.budget} source="results" />
         </header>
         {desktop && (
           <div data-testid="desktop-filters" className="focus-desktop-quick">
@@ -133,7 +132,7 @@ export function ResultsView({
           </div>
         )}
         {loc.note && <div className="mt-2"><LocationNote note={loc.note} /></div>}
-        <p className="focus-result-total" data-testid="result-summary" aria-live="polite">
+        <p className="sr-only" data-testid="result-summary" aria-live="polite">
           <span data-testid="result-count">{results.length}</span> 道{results.length > 0 && (
             <>，先列{SORT_PHRASE[params.sort]}的<span data-testid="store-count"> · {groups.length} 家店</span></>
           )}
@@ -142,7 +141,7 @@ export function ResultsView({
           <EmptyState index={index} params={params} onParams={onParams} onPickArea={loc.onPickPreset} onUpload={onUpload} />
         ) : (
           <div className={desktop ? 'focus-desktop-grid' : undefined} data-testid={desktop ? 'desktop-split' : undefined}>
-            <ul ref={listRef} className={desktop ? 'focus-list focus-desktop-list' : 'focus-list'}
+            <ul ref={listRef} className={desktop ? 'focus-list focus-desktop-list mt-3' : 'focus-list mt-3'}
               style={desktop ? { height: listH ?? 460 } : undefined} data-testid="result-list"
               aria-label="附近符合預算的店家">
               {groups.slice(0, limit).map((group) => (
@@ -155,7 +154,7 @@ export function ResultsView({
                 <li>
                   <button type="button" className="focus-quiet w-full" data-testid="raise-budget"
                     onClick={() => onParams({ budget: 150 })}>
-                    改為 150 元，多 {gain.stores} 家店、{gain.dishes} 道餐點
+                    改看 150 元內
                   </button>
                 </li>
               )}
@@ -170,7 +169,7 @@ export function ResultsView({
             {desktop && (
               <div className="focus-store-pane" style={listH ? { maxHeight: listH } : undefined} data-testid="store-pane">
                 {menu ? (
-                  <StorePanel key={menu.restaurant.id} menu={menu} lines={lines} budget={params.budget}
+                  <StorePanel key={menu.restaurant.id} menu={menu} lines={lines} budget={params.budget} kcal={params.kcal}
                     onOpenFood={onOpenFood} onNavigate={onNavigate} onUpload={onUpload} />
                 ) : (
                   <div className="focus-pane-hint"><Utensils aria-hidden size={22} /> 選一家店看菜單</div>

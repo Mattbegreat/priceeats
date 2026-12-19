@@ -1,3 +1,4 @@
+import { withinEnergy } from './meal-energy';
 import { isMultiServing } from './multi-serving';
 import { isSideDish } from './side-dish';
 import type { FoodBase } from './filter';
@@ -20,13 +21,13 @@ export interface SameStore {
 const byName = (a: FoodBase, b: FoodBase) => a.food.name.localeCompare(b.food.name, 'zh-Hant') || a.food.id.localeCompare(b.food.id);
 
 /** 同一家店的其他餐點 (不含自己)；沿用搜尋的「含單點小菜／含多人份」勾選，上架中的餐點才列。 */
-export function sameStoreAlternatives(index: FoodBase[], current: Pick<FoodView, 'food'>, p: Pick<SearchParams, 'budget' | 'sides' | 'multi'>): SameStore {
+export function sameStoreAlternatives(index: FoodBase[], current: Pick<FoodView, 'food'>, p: Pick<SearchParams, 'budget' | 'kcal' | 'sides' | 'multi'>): SameStore {
   const pool = index.filter((b) => {
     if (b.food.restaurant_id !== current.food.restaurant_id || b.food.id === current.food.id) return false;
     if (!b.food.is_available) return false;
     if (p.sides === false && isSideDish(b)) return false;
     if (p.multi === false && isMultiServing(b)) return false;
-    return true;
+    return withinEnergy(b, p.kcal);
   });
   const within = pool
     .filter((b) => b.food.price <= p.budget)

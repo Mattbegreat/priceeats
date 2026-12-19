@@ -1,26 +1,23 @@
 'use client';
 
-import { ChevronRight, Flame } from 'lucide-react';
-import { AREAS } from '@/data/areas';
-import { track } from '@/lib/analytics';
+import { Flame } from 'lucide-react';
+import type { SearchParams } from '@/types';
 
-type Props = { where: string; budget: number; source: 'home' | 'results' };
-
-export function BudgetLink({ where, budget, source }: Props) {
-  const area = AREAS.find(a => a.center === where)?.slug;
-  if (source === 'results' && !area) return null;
-  const query = new URLSearchParams({ budget: String(budget), kcal: '600' });
-  if (area) query.set('area', area);
+export function EnergyLimit({ params, onParams }: {
+  params: SearchParams;
+  onParams: (p: Partial<SearchParams>) => void;
+}) {
+  const choices = [400, 500, 600, 700, 800, 900, 1000, 1200];
+  if (params.kcal && !choices.includes(params.kcal)) choices.push(params.kcal);
   return (
-    <a href={`/budget/?${query}`} data-testid="meal-budget"
-      onClick={() => track('budget_tool_open', { source })}
-      className="mt-2 flex min-h-[46px] items-center gap-2 rounded-xl border border-[#c8e2d7] bg-[#f0f9f4] px-3 py-2 text-[#075b47] hover:bg-[#e2f3ea]">
-      <Flame size={19} aria-hidden className="shrink-0" />
-      <span className="flex flex-1 flex-wrap items-center justify-between gap-x-2">
-        <strong className="text-base">熱量預算制</strong>
-        <span className="text-sm">{source === 'home' ? '八區找餐與記錄' : '用熱量篩選・試算半飯'}</span>
-      </span>
-      <ChevronRight size={17} aria-hidden className="shrink-0" />
-    </a>
+    <label className="mr-auto inline-flex min-h-[44px] items-center gap-1 text-[15px] font-semibold text-store">
+      <Flame aria-hidden size={17} /> 熱量上限
+      <select aria-label="熱量上限" value={params.kcal ?? 0} data-testid="energy-limit"
+        className="min-h-[44px] rounded-xl border border-edge bg-white px-2 text-[16px] font-bold"
+        onChange={e => onParams({ kcal: Number(e.target.value) || undefined })}>
+        <option value={0}>不限</option>
+        {choices.sort((a,b) => a-b).map(v => <option key={v} value={v}>{v} 大卡</option>)}
+      </select>
+    </label>
   );
 }
