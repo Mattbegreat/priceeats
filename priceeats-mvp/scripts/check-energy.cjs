@@ -23,3 +23,12 @@ assert.equal(energy('','牛肉堡+可樂（中）','早餐',false,false).g,'漢�
 assert.equal(energy('摩斯漢堡 民生店','火腿歐姆蛋堡+方塊薯餅(3個)+冰紅茶(L)','早餐',false,false).mid,691);
 assert.equal(energy('','加蛋','早餐',true,false).mid,80); // 75 rounded to tens
 assert(!energy('','牛肉燴飯','飯類',false,false).rice);
+
+const nangangRail = '台鐵便當 南港站（台鐵夢工場）';
+const scallionChicken = energy(nangangRail,'蔥油鹹水雞便當','便當',false,false);
+assert.equal(scallionChicken.brand,true);
+assert.deepEqual([scallionChicken.low,scallionChicken.mid,scallionChicken.high],[1080,1080,1080]);
+assert(scallionChicken.high-Math.round(scallionChicken.ricecal/2)>800,'Must not pass the 800 kcal cutoff, even with half rice');
+assert.equal(energy(nangangRail,'雞腿便當','便當',false,false).mid,536);
+assert.equal(energy(nangangRail,'醬燒雞丁便當','便當',false,false).mid,975);
+assert.notEqual(energy('其他店','蔥油鹹水雞便當','便當',false,false).brand,true);

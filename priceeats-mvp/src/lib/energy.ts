@@ -6,7 +6,7 @@ const exact = new Map(samples.map(x=>[x.s+'|'+x.n,x]));
 export const pilot = (shop:string,name:string) => exact.get(shop+'|'+name);
 const labels: [RegExp,string,number,string,string][] = [
   [/台鐵便當.*南港/,'雞腿便當',536,'台鐵','https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/35'],
-  [/台鐵便當.*南港/,'蔥油鹹水雞便當',786,'台鐵','https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/1565'],
+  [/台鐵便當.*南港/,'蔥油鹹水雞便當',1080,'台鐵','https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/1565'],
   [/台鐵便當.*南港/,'醬燒雞丁便當',975,'台鐵','https://www.railway.gov.tw/tra-tip-web/tip/tip004/tip421/dishes/3919'],
   [/摩斯漢堡|MOS BURGER/i,'摩斯豬排堡',336,'摩斯漢堡','https://www.mos.com.tw/menu/breakfast_detail.aspx?id=M001002'],
   [/摩斯漢堡|MOS BURGER/i,'火腿歐姆蛋堡',310,'摩斯漢堡','https://www.mos.com.tw/menu/breakfast_detail.aspx?id=M000040']
