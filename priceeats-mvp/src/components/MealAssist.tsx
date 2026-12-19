@@ -37,9 +37,9 @@ export function MealAssist({name,base,link}:{name:string;base:ReturnType<typeof 
   function useDraft(){
     if(!answer)return;
     const query=new URLSearchParams(link);
-    const {low,high,n,portion,egg,original}=answer;
+    const {low,high,n,portion,egg,original,other}=answer;
     try{
-      sessionStorage.setItem('pe-assist',JSON.stringify({k:query.get('dish'),time:Date.now(),n,low,high,portion,egg,original}));
+      sessionStorage.setItem('pe-assist',JSON.stringify({k:query.get('dish'),time:Date.now(),n,low,high,portion,egg,original,other}));
       query.set('draft','1');
       window.location.assign('/budget/?'+query);
     }catch{setError('這個瀏覽器無法暫存試算，請改用下方的記餐入口。')}

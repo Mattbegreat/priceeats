@@ -77,5 +77,5 @@ export function estimateDescription(text:string,portion:number,baseName:string,b
   if(high<=0||high>30000||hi>30000)throw Error('請重新確認餐名和數量。');
   const name=isChange?dish+(halfRice?'・飯減半':''):baseName;
   const reasons=[e.brand?'以品牌標示為基準':e.hint,cut?'每份飯減半約減 '+cut+' 大卡':'',extra?'另加一顆蛋，約 75 大卡':''].filter(Boolean);
-  return {n:name,portion:qty,low,high,lo,hi,egg:!!extra,original:original&&!cut,why:reasons.join('。'),rough:e.rough};
+  return {n:name,portion:qty,low,high,lo,hi,egg:!!extra,other:!original,original:original&&!cut,why:reasons.join('。'),rough:e.rough};
 }

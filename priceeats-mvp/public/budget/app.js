@@ -275,7 +275,7 @@ function pendingEstimate(k){
     if(v?.k!==k||!Number.isFinite(v.time)||Math.abs(Date.now()-v.time)>600000)return null;
     if(typeof v.n!=='string'||!v.n.trim()||v.n.length>100||![0.25,0.5,0.75,1,1.5,2].includes(v.portion))return null;
     if(![v.low,v.high].every(Number.isSafeInteger)||v.low<0||v.high<v.low||v.high>30000)return null;
-    return {adjusted:v.original===true?null:{n:v.n,low:v.low,high:v.high},portion:v.portion,egg:v.egg===true};
+    return {adjusted:v.original===true?null:{n:v.n,low:v.low,high:v.high,other:v.other===true},portion:v.portion,egg:v.egg===true};
   }catch{return null}
 }
 function meal(k,edit,copy,original=null){
@@ -287,11 +287,11 @@ let body=custom?'':`<p class="gray meal-store">${esc(x.s)}</p>
 <div class="box"><span class="muted">${x.brand?'品牌標示・每份':x.multi?'粗估・可能多人份，請確認食用比例':x.rough?'粗估・份量或內容待確認':x.parts?'單品加總・已含飲料':'依菜名估算・每份'}</span><strong class="summary">${range(x.low,x.high)} 大卡</strong>
 ${x.brand?'<a href="'+esc(x.url)+'" rel="noopener noreferrer" target="_blank">'+esc(x.src)+'</a> · 2026/12/19 查核':`<details><summary>份量與估算依據</summary><p>${esc(x.hint)}。${unit.length?`主食 ${unit[0]} 份、豆魚蛋肉 ${unit[1]} 份、油脂 ${unit[2]} 份、蔬菜 ${unit[3]} 份。</p><p>蛋白質食物每份按 ${x.coef} 大卡，另計炸衣或醬汁 ${x.extra} 大卡。`:''}${x.parts?x.parts.map(part=>'<a target="_blank" rel="noreferrer" href="'+esc(part.url)+'">'+esc(part.name)+' '+part.kcal+' 大卡</a>').join(' ＋ '):'中心值約 '+x.mid+' 大卡，按 ±'+x.d+'% 向外取整。份量未秤重。'}</p>${x.ref?'<p>另有<a href="'+esc(x.url)+'" rel="noreferrer" target="_blank">'+esc(x.src)+'</a> '+Math.round(x.ref)+' 大卡，因版本或通路不同未直接套用。</p>':''}</details>`}</div></details>`;
 if(adjusted){
-  body='<p class="gray">'+esc(x.s)+' · 菜單品項 '+esc(x.n)+'</p><p class="box">依確認的內容估算，每份 '+range(adjusted.low,adjusted.high)+' 大卡。加購另計。</p>';
+  body=adjusted.other?'<p class="gray">已更換餐點，請填實付金額。</p>':'<p class="gray">'+esc(x.s)+' · 菜單品項 '+esc(x.n)+'</p><p class="box">依確認的內容估算，每份 '+range(adjusted.low,adjusted.high)+' 大卡。加購另計。</p>';
 }
 modal(adjusted?adjusted.n:x?x.n:edit?'編輯紀錄':'自訂一餐',body+`<form id="entry">
 ${custom?'<label for="title">餐點名稱</label><input id="title" required maxlength="60" value="'+esc(pre.n)+'" placeholder="例如：早上的豆漿">':''}
-<div class="fields main-fields">${custom?`<div><label for="actual">自填整餐大卡</label><input type="number" min="1" max="30000" id="actual" inputmode="numeric" placeholder="${custom?'可以留空':'取代試算'}" value="${pre.actual||''}"></div>`:`<div><label for="portion">吃了多少</label><select id="portion"><option value="1">整份</option><option value=".75">四分之三</option><option value=".5">半份</option><option value=".25">四分之一</option><option value="1.5">一份半</option><option value="2">兩份</option></select></div>`}<div><label for="cost">實付金額（元）</label><input id="cost" type="number" required min="0" max="100000" inputmode="numeric" value="${pre.p??x?.p??''}"></div>
+<div class="fields main-fields">${custom?`<div><label for="actual">自填整餐大卡</label><input type="number" min="1" max="30000" id="actual" inputmode="numeric" placeholder="${custom?'可以留空':'取代試算'}" value="${pre.actual||''}"></div>`:`<div><label for="portion">吃了多少</label><select id="portion"><option value="1">整份</option><option value=".75">四分之三</option><option value=".5">半份</option><option value=".25">四分之一</option><option value="1.5">一份半</option><option value="2">兩份</option></select></div>`}<div><label for="cost">實付金額（元）</label><input id="cost" type="number" required min="0" max="100000" inputmode="numeric" value="${pre.p??(adjusted?.other?'':x?.p)??''}"></div>
 </div>
 ${custom?'':`<details class="entry-more" id="extras" ${pre.rice||pre.egg||pre.drink||pre.actual?'open':''}><summary>${x.rice&&!adjusted?'飯量、':''}加購與自填熱量</summary>
 <div class="modes">${x.rice&&!adjusted?'<label><input type="checkbox" id="rice" '+(pre.rice?'checked':'')+'>飯減半</label>':''}<label><input type="checkbox" id="egg" ${pre.egg?'checked':''}>多一顆蛋</label></div>
@@ -319,7 +319,7 @@ const draft={k:k||'',adjusted:adjusted||null,n:x?estimateRow.n:$('title').value.
 if(actual&&!custom)notes.push('自填熱量已包含整餐與加項');
 const guide=$('guide');
 guide.innerHTML='';
-if(isNew && x && draft.day===today() && $('cost').value!=='' && $('entry').checkValidity()){
+if(isNew && x && !adjusted?.other && draft.day===today() && $('cost').value!=='' && $('entry').checkValidity()){
   const c=criteria();
   c.area=x.area;
   if(page!=='find'){
@@ -374,14 +374,14 @@ $('diary').innerHTML=`<div class="line wrapline"><h1>用餐紀錄</h1><input ari
 ${v.unknown?'<p class="muted">'+v.unknown+' 筆未計入熱量。</p>':''}
 ${canSearch?'<p class="muted">找餐依剩餘預算下限篩選。</p>':''}
 <div class="line"><h2>${day===today()?'今天':day} · ${r.length} 筆</h2><button data-custom class="primary">${icon('plus')}自訂一餐</button></div>
-<div class="records">${r.map(x=>`<article><small>${esc(x.slot)} · ${esc(x.mode)}</small><h3>${esc(x.n)}</h3><p class="gray">${esc(lookup[x.k]?.s||'自訂餐點')} ${x.k?'・'+x.portion+' 份':''}${x.rice?'・半飯':''}${x.egg?'・加蛋':''}${x.drink?'・含飲料':''}</p><div class="line wrapline"><strong>${price(x.p)}${x.unknown?'':' · '+range(x.lo,x.hi)+' 大卡'}</strong><div class="row"><button data-again="${x.id}">再記</button><button data-edit="${x.id}">編輯</button><button data-del="${x.id}" class="danger">移除</button></div></div></article>`).join('')||'<div class="empty">這天還沒有紀錄。<button class="add" data-tab="find">到附近找餐</button></div>'}</div>
+<div class="records">${r.map(x=>`<article><small>${esc(x.slot)} · ${esc(x.mode)}</small><h3>${esc(x.n)}</h3><p class="gray">${esc(x.adjusted?.other?'自訂餐點':lookup[x.k]?.s||'自訂餐點')} ${x.k?'・'+x.portion+' 份':''}${x.rice?'・半飯':''}${x.egg?'・加蛋':''}${x.drink?'・含飲料':''}</p><div class="line wrapline"><strong>${price(x.p)}${x.unknown?'':' · '+range(x.lo,x.hi)+' 大卡'}</strong><div class="row"><button data-again="${x.id}">再記</button><button data-edit="${x.id}">編輯</button><button data-del="${x.id}" class="danger">移除</button></div></div></article>`).join('')||'<div class="empty">這天還沒有紀錄。<button class="add" data-tab="find">到附近找餐</button></div>'}</div>
 <details class="entry-more"><summary>歷史紀錄與匯出</summary><div class="line wrapline"><h2>最近有紀錄的日期</h2><button class="add" id="export" ${db.logs.length?'':'disabled'}>匯出全部紀錄</button></div>
 ${[...new Set(db.logs.map(x=>x.day))].sort().reverse().slice(0,7).map(d=>{let a=totals(d);return '<button class="line wrapline" style="width:100%" data-day="'+d+'"><span>'+d+'</span><span>'+price(a.p)+' · '+(a.hi?range(a.lo,a.hi)+' 大卡':'')+(a.unknown?' 待補 '+a.unknown+' 筆':'')+'</span></button>'}).join('')}
 <p class="tinted gray">紀錄與收藏只存在這個瀏覽器。換裝置不會同步，清除網站資料前請先匯出。</p></details>`;
 $('browseDay').onchange=e=>{if(e.target.value&&e.target.value<=today()){day=e.target.value;diary()}};
 $('goals').onclick=()=>{modal('每日預算設定',`<form id="budgetForm"><p>自訂每天的預算。留空即可取消該項上限。</p><label for="maxCash">金額（元）</label><input id="maxCash" type="number" min="1" max="100000" value="${goal.cash||''}"><label for="maxHeat">熱量（大卡）</label><input id="maxHeat" type="number" min="1" max="30000" value="${goal.heat||''}"><div class="actions"><button class="primary">儲存設定</button></div></form>`);$('budgetForm').onsubmit=e=>{e.preventDefault();db.goal={cash:+$('maxCash').value,heat:+$('maxHeat').value};save();sheet.close();diary()}};
 if(canSearch)$('fromGoal').onclick=()=>{reset();setCash(goal.cash?goal.cash-v.p:0);limit=goal.heat?Math.min(1600,Math.floor((goal.heat-v.hi)/50)*50):0;tab('find');msg('已套用剩餘預算')};
-$('export').onclick=()=>{const lines=[['日期','餐別','店名','品項','實付金額','大卡下限','大卡上限','依據','食用份數','半飯','加蛋','飲料大卡'],...db.logs.map(x=>[x.day,x.slot,lookup[x.k]?.s||'',x.n,x.p,x.unknown?'':x.lo,x.unknown?'':x.hi,x.mode,x.k?x.portion:'',x.rice?'是':'否',x.egg?'是':'否',x.drink])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/^([\s]*[+@=\-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='食價登錄-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('export').onclick=()=>{const lines=[['日期','餐別','店名','品項','實付金額','大卡下限','大卡上限','依據','食用份數','半飯','加蛋','飲料大卡'],...db.logs.map(x=>[x.day,x.slot,x.adjusted?.other?'':lookup[x.k]?.s||'',x.n,x.p,x.unknown?'':x.lo,x.unknown?'':x.hi,x.mode,x.k?x.portion:'',x.rice?'是':'否',x.egg?'是':'否',x.drink])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/^([\s]*[+@=\-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='食價登錄-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 }
 function reset(){$('includeExtra').checked=false;setCash(0);half=false;kind='全部';$('q').value='';limit=0;$('maybe').checked=$('official').checked=false;$('order').value='walk'}
 function expandCap(which){
@@ -425,7 +425,7 @@ else return;
 render()
 });
 $('about').onclick=()=>modal('資料與估算方式',`<p>${esc($('coverage').textContent)}</p><p>每次正式部署重新彙整供應中的公開餐點。按最近區域中心歸類，步行時間以該中心起算。售價及供應以現場為準。</p>
-<p>品牌標示採核對過的標準單品。其他餐點依名稱、大小、顆數及烹調方式試算，參考<a href="https://www.cmuh.cmu.edu.tw/HealthEdus/Detail?no=4799" target="_blank" rel="noreferrer">食物代換表</a>。部分餐點按常見單份概估。估算上下限為份量情境，非實測或保證。粗估品項的不確定性較大，請優先使用餐盒標示修正。</p><p>稽查員會先試算減飯，再找同區可替換的餐點，優先考慮同店及類似品項。已設定每日預算時，記餐建議也會參考當日剩餘額度。替代選項仍須自行核對食材、價格與份量。</p><p>顯示的上下限為中心值加減 20% 至 65% 的情境估算，並非實測值或保證。飯減半只列額外符合的選擇，價格不變，調整後一律屬估算。炒飯、拌飯不套用。修改飯量時只扣推估米飯，食用比例則套用至整份主餐。自填熱量會覆蓋所有加項。</p><p>預設只列標示或估算上限符合的餐點。開啟「含可能超出」會加列橫跨門檻者。</p><p><a href="validation.html">查看初期 15 道對照</a></p>`);
+<p>品牌標示採核對過的標準單品。其他餐點依名稱、大小、顆數及烹調方式試算，參考<a href="https://www.cmuh.cmu.edu.tw/HealthEdus/Detail?no=4799" target="_blank" rel="noreferrer">食物代換表</a>。部分餐點按常見單份概估。估算上下限為份量情境，非實測或保證。粗估品項的不確定性較大，請優先使用餐盒標示修正。</p><p>稽查員會先試算減飯，再找同區可替換的餐點，優先考慮同店及類似品項。已設定每日預算時，記餐建議也會參考當日剩餘額度。替代選項仍須自行核對食材、價格與份量。</p><p>顯示的上下限為中心值加減 20% 至 65% 的情境估算，並非實測值或保證。飯減半只列額外符合的選擇，價格不變，調整後一律屬估算。炒飯、拌飯不套用。修改飯量時只扣推估米飯，食用比例則套用至整份主餐。自填熱量會覆蓋所有加項。</p><p>預設只列標示或估算上限符合的餐點。開啟「含可能超出」會加列橫跨門檻者。</p><p><a href="validation.html">查看估算誤差</a></p>`);
 const cache=new Map();
 const slugFor=area=>Object.keys(places).find(k=>places[k][0]===area);
 let coverage, revision=0, loading=false;
