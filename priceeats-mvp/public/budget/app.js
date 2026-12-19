@@ -22,6 +22,8 @@ try {
 const cash=Number(query.get('budget')), heat=Number(query.get('kcal'));
 if(query.get('area')==='neihu') db.area='內湖';
 if(query.get('area')==='nangang') db.area='南港';
+// Explicit amounts include the top of the range. Only the 'unlimited' button clears it.
+let noCashCap=false;
 if(Number.isInteger(cash)&&cash>=25)$('cash').value=Math.min(200,Math.floor(cash/5)*5);
 if(query.get('kcal')==='0'||(heat>=300&&heat<=1600&&heat%50===0))limit=heat;
 let half=query.get('rice')==='half'&&!!limit;
@@ -31,9 +33,9 @@ function msg(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(ti
 function selectBtns(q,fn){all(q).forEach(b=>{let yes=fn(b.dataset);b.classList.toggle('on',yes);b.setAttribute('aria-pressed',yes)})}
 function sliders(){
 const p=+$('cash').value;
-$('money').textContent=p===200?'全部價格':p+' 元';$('limit').textContent=limit?limit+' 大卡':'不限';
+$('money').textContent=noCashCap?'不限金額':p+' 元';$('limit').textContent=limit?limit+' 大卡':'不限';
 for(const [id,val] of [['cash',p],['heat',limit||1600]]){const e=$(id);e.value=val;e.style.setProperty('--progress',100*(val-e.min)/(e.max-e.min)+'%');e.setAttribute('aria-valuetext',id==='heat'?$('limit').textContent:$('money').textContent)}
-selectBtns('[data-p]',d=>+d.p===p);selectBtns('[data-h]',d=>+d.h===limit);selectBtns('[data-area]',d=>d.area===db.area);selectBtns('[data-kind]',d=>d.kind===kind);
+selectBtns('[data-p]',d=>+d.p===(noCashCap?0:p));selectBtns('[data-h]',d=>+d.h===limit);selectBtns('[data-area]',d=>d.area===db.area);selectBtns('[data-kind]',d=>d.kind===kind);
 $('maybe').disabled=!limit;
 if(!limit)$('maybe').checked=false;
 }
@@ -43,7 +45,7 @@ function filterDishes(){
 let q=$('q').value.toLowerCase().trim(),p=+$('cash').value,sort=$('order').value;
 let list=dishes.filter(x=>(kind==='全部'||x.kind===kind)&&(x.s+x.n+x.area+x.g).toLowerCase().replaceAll('鷄','雞').replaceAll('魯肉','滷肉').includes(q.replaceAll('鷄','雞').replaceAll('魯肉','滷肉')));
 if(page==='saved')return list.filter(x=>db.fav.includes(x.k)).sort((a,b)=>db.fav.indexOf(a.k)-db.fav.indexOf(b.k));
-list=list.filter(x=>x.area===db.area&&x.p<=p&&(!$('official').checked||x.brand));
+list=list.filter(x=>x.area===db.area&&(noCashCap||x.p<=p)&&(!$('official').checked||x.brand));
 // Keep full portions, borderline entries and newly eligible half-rice meals separate.
 if(!limit||$('official').checked)half=false;
 const full=list.filter(x=>!limit||x.high<=limit);
@@ -119,7 +121,7 @@ let val=actual?{lo:actual,hi:actual}:x?calc(x,portion,rice,egg,drink):{lo:0,hi:0
 let mode=actual?'自填':custom?'熱量待補':x.brand&&portion===1&&!rice&&!egg&&!drink?'品牌標示':'估算';
 if(x)$('adjust').textContent=(rice?'每份少約 '+Math.round(x.ricecal/2)+' 大卡，再乘食用比例。':'')+(egg?'加蛋另計 75 大卡。':'')+'飲料與加蛋各計一次，實付金額含加購。';
 const notes=[];if(actual)notes.push('已用自填熱量取代整餐與加項');
-if(isNew&&page==='find'){if(p>+$('cash').value&&+$('cash').value<200)notes.push('金額已超出這餐預算');if(limit&&val.hi>limit)notes.push(val.lo>limit?'超過這餐熱量上限':'可能超過這餐熱量上限')}
+if(isNew&&page==='find'){if(!noCashCap&&p>+$('cash').value)notes.push('金額已超出這餐預算');if(limit&&val.hi>limit)notes.push(val.lo>limit?'超過這餐熱量上限':'可能超過這餐熱量上限')}
 $('exceed').hidden=!notes.length;$('exceed').textContent=notes.join('，');
 $('amount').textContent=mode+'　'+(custom&&!actual?'':range(val.lo,val.hi)+' 大卡　')+price(p);
 return {k:k||'',n:x?x.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual}
@@ -143,12 +145,12 @@ ${[...new Set(db.logs.map(x=>x.day))].sort().reverse().slice(0,7).map(d=>{let a=
 <p class="tinted gray">紀錄與收藏只存在這個瀏覽器。換裝置不會同步，清除網站資料前請先匯出。</p>`;
 $('browseDay').onchange=e=>{if(e.target.value&&e.target.value<=today()){day=e.target.value;diary()}};
 $('goals').onclick=()=>{modal('每日預算設定',`<form id="budgetForm"><p>自訂每天的預算。留空即可取消該項上限。</p><label for="maxCash">金額（元）</label><input id="maxCash" type="number" min="1" max="100000" value="${goal.cash||''}"><label for="maxHeat">熱量（大卡）</label><input id="maxHeat" type="number" min="1" max="30000" value="${goal.heat||''}"><div class="actions"><button class="primary">儲存設定</button></div></form>`);$('budgetForm').onsubmit=e=>{e.preventDefault();db.goal={cash:+$('maxCash').value,heat:+$('maxHeat').value};save();sheet.close();diary()}};
-if(canSearch)$('fromGoal').onclick=()=>{reset();$('cash').value=goal.cash?Math.floor((goal.cash-v.p)/5)*5:200;limit=goal.heat?Math.min(1600,Math.floor((goal.heat-v.hi)/50)*50):0;tab('find');msg('已套用剩餘預算')};
+if(canSearch)$('fromGoal').onclick=()=>{reset();noCashCap=!goal.cash;$('cash').value=goal.cash?Math.floor((goal.cash-v.p)/5)*5:200;limit=goal.heat?Math.min(1600,Math.floor((goal.heat-v.hi)/50)*50):0;tab('find');msg('已套用剩餘預算')};
 $('export').onclick=()=>{const lines=[['日期','餐別','店名','品項','實付金額','大卡下限','大卡上限','依據','食用份數','半飯','加蛋','飲料大卡'],...db.logs.map(x=>[x.day,x.slot,lookup[x.k]?.s||'',x.n,x.p,x.unknown?'':x.lo,x.unknown?'':x.hi,x.mode,x.k?x.portion:'',x.rice?'是':'否',x.egg?'是':'否',x.drink])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/^([\s]*[+@=\-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='食價登錄-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 }
-function reset(){half=false;kind='全部';$('q').value='';$('cash').value=200;limit=0;$('maybe').checked=$('official').checked=false;$('order').value='walk'}
+function reset(){noCashCap=true;half=false;kind='全部';$('q').value='';$('cash').value=200;limit=0;$('maybe').checked=$('official').checked=false;$('order').value='walk'}
 $('options').onclick=()=>{let open=$('options').getAttribute('aria-expanded')==='false';$('options').setAttribute('aria-expanded',open);$('browse').classList.toggle('expanded',open);render(false)};
-$('cash').oninput=()=>render();$('heat').oninput=e=>{limit=+e.target.value;render()};
+$('cash').oninput=()=>{noCashCap=false;render()};$('heat').oninput=e=>{limit=+e.target.value;render()};
 ['q','official','maybe','order'].forEach(id=>$(id).oninput=()=>render());
 $('more').onclick=()=>{take+=12;render(false)};
 $('kinds').innerHTML=['全部','便當','飯類','麵餃','早餐輕食'].map(k=>'<button data-kind="'+k+'">'+k+'</button>').join('');
@@ -158,7 +160,7 @@ if(d.tab)return tab(d.tab);
 if(d.close!==undefined)return sheet.close();
 if(d.area){db.area=d.area;save()}
 else if(d.kind)kind=d.kind;
-else if(d.p)$('cash').value=d.p;
+else if(d.p){noCashCap=d.p==='0';$('cash').value=noCashCap?200:d.p;}
 else if(d.h)limit=+d.h;
 else if(d.reset!==undefined)reset();
 else if(d.fav){let had=db.fav.includes(d.fav);db.fav=had?db.fav.filter(k=>k!==d.fav):[d.fav,...db.fav];save();msg(had?'已移除收藏':'已加入收藏');return render(false)}
