@@ -15,13 +15,14 @@ export const CARD_DISHES = 2;
 /**
  * 一家店一張卡片：店名、步行時間、預算內最貼近預算的 2 道餐點 (左名稱右價格)、品牌綠連結。
  * 整張卡可點 (店名按鈕以 ::after 撐滿卡片；鍵盤 Tab 到店名即可)。
- * 手機：進店家頁。桌機 (selected 有值)：只更新右欄，選中時左邊線與細框用路線色。
+ * 手機點餐名進詳情，店名與查看菜單仍進店家頁。桌機 (selected 有值)：只更新右欄，選中時左邊線與細框用路線色。
  */
 export function StoreCard({
   group,
   lines,
   selected,
   onSelect,
+  onOpenFood,
 }: {
   group: StoreGroup;
   /** 搜尋中心對應的路線 (不是店家各自的站) */
@@ -29,6 +30,7 @@ export function StoreCard({
   /** 桌機清單才傳：是否為選中的店 */
   selected?: boolean;
   onSelect: (id: string) => void;
+  onOpenFood?: (id: string) => void;
 }) {
   const { restaurant, distanceM, rating } = group.head;
   const shown = group.items.slice(0, selected === undefined ? 1 : CARD_DISHES);
@@ -70,10 +72,16 @@ export function StoreCard({
         {shown.map((v, i) => (
           <li
             key={v.food.id}
-            className={`flex items-baseline justify-between gap-3 py-1.5 ${i < shown.length - 1 ? 'border-b border-leader' : ''}`}
+            className={`relative flex min-h-[44px] items-baseline justify-between gap-3 py-1.5 ${i < shown.length - 1 ? 'border-b border-leader' : ''}`}
           >
             <span className={`min-w-0 leading-snug ${inList ? 'text-[16px]' : 'text-[18px]'}`}>
-              {v.food.name}
+              {!inList && onOpenFood ? (
+                <button type="button" className="text-left font-semibold after:absolute after:inset-0 after:z-[2] after:content-['']"
+                  aria-label={`${v.food.name} ${v.food.price} 元，${energyText(v) ? energyText(v) + '，' : ''}查看詳情`}
+                  onClick={() => onOpenFood(v.food.id)}>
+                  {v.food.name}
+                </button>
+              ) : v.food.name}
               {energyText(v) && <span className="mt-0.5 block text-[15px] font-normal text-carbon">{energyText(v)}</span>}
               {isMultiServing(v) && (
                 <span className="tag ml-1.5 align-middle" data-testid="multi-tag">
@@ -89,6 +97,7 @@ export function StoreCard({
             <span className="amount focus-card-price" data-testid="card-price">
               <span>$</span>
               {v.food.price}
+              {!inList && onOpenFood && <ChevronRight className="inline align-middle" size={16} aria-hidden />}
             </span>
           </li>
         ))}

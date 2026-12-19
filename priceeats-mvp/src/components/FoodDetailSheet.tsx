@@ -42,7 +42,7 @@ function AltRows({ items, onSwitch }: { items: FoodBase[]; onSwitch: (id: string
   );
 }
 
-/** 餐點頁：一張長收據；底部固定「導航過去」＋「分享」 */
+/** 餐點頁：底部保留導航與記餐，分享移至頁首 */
 export function FoodDetailSheet({
   view,
   data,
@@ -143,6 +143,9 @@ export function FoodDetailSheet({
         <button ref={closeRef} type="button" onClick={onClose} className="tap inline-flex items-center text-[15px] font-bold">
           {backLabel}
         </button>
+        <div className="ml-auto flex items-center gap-3">
+        <ShareButton icon location="food" className="link-carbon min-w-[44px] justify-center"
+          getText={() => foodShareText(restaurant.name, food.name, food.price)} />
         <button
           type="button"
           aria-pressed={isFav}
@@ -152,6 +155,7 @@ export function FoodDetailSheet({
         >
           {isFav ? '已收藏' : '收藏'}
         </button>
+        </div>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-6 pt-2">
         <div className="receipt !p-4">
@@ -179,11 +183,9 @@ export function FoodDetailSheet({
           </div>
 
           {!restaurant.is_test_data && (
-            <a className="mt-2 flex min-h-[44px] flex-wrap items-center justify-between gap-x-2 rounded-xl bg-[#eff8f3] px-3 py-2 text-[15px] text-store"
-              href={`/budget/?${mealLink}`} data-testid="detail-energy">
-              <span>{estimate.brand ? '品牌標示' : estimate.rough ? '粗估' : '估算'} {estimate.brand ? estimate.mid : `${estimate.low}–${estimate.high}`} 大卡{isMultiServing(view) ? ' · 可能多人份' : ''}</span>
-              <strong>試算與記餐 ›</strong>
-            </a>
+            <p className="mt-3 rounded-xl bg-[#eff8f3] px-3 py-2 text-[16px] font-bold text-store" data-testid="detail-energy">
+              {estimate.brand ? '品牌標示' : estimate.rough ? '粗估' : '估算'} {estimate.brand ? estimate.mid : `${estimate.low}–${estimate.high}`} 大卡{isMultiServing(view) ? ' · 可能多人份' : ''}
+            </p>
           )}
           {!restaurant.is_test_data && <MealAssist key={food.id} name={food.name} base={estimate} link={mealLink.toString()} />}
           {(food.price > params.budget || !!(params.kcal && energyText(view) && estimate.high > params.kcal)) && (
@@ -203,6 +205,8 @@ export function FoodDetailSheet({
             </div>
           )}
 
+          <details className="mt-3 border-t border-leader">
+          <summary className="min-h-[44px] cursor-pointer py-3 text-[15px] font-semibold text-carbon">價格來源與回報</summary>
           <dl className="mt-3.5 flex flex-col gap-1.5 border-t border-leader pt-3 text-aux">
             <div className="flex items-center justify-between gap-3">
               <dt>價格更新</dt>
@@ -225,6 +229,8 @@ export function FoodDetailSheet({
           {reporting && (
             <ReportForm foodId={food.id} currentPrice={food.price} repo={repo} today={today} onReported={onReported} />
           )}
+
+          </details>
 
           {food.price <= params.budget && (alt.within.length > 0 || alt.extra.length > 0) && (
             <div className="mt-3.5 flex flex-col gap-0.5 border-t border-leader pt-3.5" data-testid="same-store">
@@ -288,22 +294,14 @@ export function FoodDetailSheet({
           </section>
         </div>
       </div>
-      <div className="grid grid-cols-[2fr_1fr] gap-3 bg-ground px-5 pb-5 pt-3.5">
-        <a
-          href={navUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="導航過去，用 Google 地圖開啟"
-          onClick={onNavigate}
-          className="btn-ink h-14 text-[18px]"
-        >
+      <div className={`grid ${restaurant.is_test_data ? 'grid-cols-1' : 'grid-cols-2'} gap-3 bg-ground px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3`}>
+        <a href={navUrl} target="_blank" rel="noopener noreferrer" aria-label="導航過去，用 Google 地圖開啟"
+          onClick={onNavigate} className="btn-line h-14 text-[17px]">
           導航過去
         </a>
-        <ShareButton
-          getText={() => foodShareText(restaurant.name, food.name, food.price)}
-          location="food"
-          className="btn-line h-14 text-[18px]"
-        />
+        {!restaurant.is_test_data && (
+          <a className="btn-ink h-14 text-[17px]" href={`/budget/?${mealLink}`} data-testid="record-meal">記一餐</a>
+        )}
       </div>
       </div>
     </div>

@@ -22,7 +22,7 @@ for(const [area,n,k] of [['南港',34,3],['內湖',37,10]]){
   const more=filterDishes();
   const pool=food.filter(x=>x.area===area&&x.p<=p);
   assert.equal(whole.length,pool.filter(x=>x.high<=cal).length);
-  assert.equal(more.length,pool.filter(x=>x.rice&&x.high>cal&&x.high-Math.round(x.ricecal/2)<=cal).length);
+  assert.equal(more.length,pool.filter(x=>x.rice&&x.high>cal&&x.high-Math.round(x.ricecal/2)+(x.brand?Math.ceil(Math.round(x.ricecal/2)*.35):0)<=cal).length);
   assert(more.every(x=>x.rice&&!/炒飯|拌飯/.test(x.n)&&!whole.includes(x)&&calc(x,1,true,false,0).hi<=cal&&x.high>cal&&x.p<=p&&x.area===area));
   if(p===100&&cal===600){assert.equal(whole.length,n);assert.equal(more.length,k);console.log(area,n,k)}
   checks++;

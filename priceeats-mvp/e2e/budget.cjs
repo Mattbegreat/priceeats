@@ -54,7 +54,7 @@ const url=process.env.BUDGET_BASE||'http://127.0.0.1:8291/budget/';
  await page.goto(url+'?area=nangang&budget=100&kcal=600&ref=internal_test&dish=N119');
  await page.click('[data-proposal=find]');
  assert.equal(await page.inputValue('#cost'),'99');
- await page.fill('#drink','100');
+ await page.click('#extras summary');await page.fill('#drink','100');
  await page.click('[data-proposal=meal]');
  assert(await page.isChecked('#rice'));
  assert.equal(await page.inputValue('#drink'),'100');
