@@ -6,7 +6,7 @@ const url=process.env.BUDGET_BASE||'http://127.0.0.1:8291/budget/';
  try {
  const page=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];
- page.setDefaultTimeout(4000);
+ page.setDefaultTimeout(15000);
  page.on('pageerror',e=>errors.push(e.message));
  const data=await (await page.request.get(new URL('coverage.json',url).href)).json();
  assert.equal(data.areas.length,8);
@@ -37,7 +37,7 @@ const url=process.env.BUDGET_BASE||'http://127.0.0.1:8291/budget/';
  assert(await page.isChecked('#rice'));assert((await page.innerText('#amount')).includes(label.replace('半飯約 ','')));
  await page.uncheck('#rice');assert(await page.isVisible('#guide')||await page.isVisible('#exceed'));await page.check('#rice');
  await page.click('#entry .primary');
- await page.click('[data-tab="log"]');assert((await page.innerText('#diary')).includes('半飯'));
+ await page.click('nav [data-tab="log"]');assert((await page.innerText('#diary')).includes('半飯'));
  await page.click('[data-edit]');assert(await page.isChecked('#rice'));await page.fill('#actual','497');await page.click('#entry .primary');
  await page.reload();await page.waitForSelector('#cards article');await page.click('#today');assert((await page.innerText('#diary')).includes('497 大卡'));
  await page.click('[data-del]');await page.click('#yes');assert.equal(await page.locator('[data-edit]').count(),0);

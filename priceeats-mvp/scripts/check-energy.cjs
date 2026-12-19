@@ -18,3 +18,8 @@ assert(energy('摩斯漢堡 信義','摩斯豬排堡','早餐',false,false).bran
 assert(!energy('其他','摩斯豬排堡','早餐',false,false).brand);
 console.log('Pilot and serving checks passed');
 module.exports=energy;
+assert.notEqual(energy('','咖哩可樂餅','小吃',true,false).g,'飲料');
+assert.equal(energy('','牛肉堡+可樂（中）','早餐',false,false).g,'漢堡');
+assert.equal(energy('摩斯漢堡 民生店','火腿歐姆蛋堡+方塊薯餅(3個)+冰紅茶(L)','早餐',false,false).mid,691);
+assert.equal(energy('','加蛋','早餐',true,false).mid,80); // 75 rounded to tens
+assert(!energy('','牛肉燴飯','飯類',false,false).rice);

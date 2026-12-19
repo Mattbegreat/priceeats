@@ -18,23 +18,32 @@ const out=resolve(process.argv[2]||'out/budget');
 const stats={date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date),areas:[],stores:0,total:0,labels:0,rough:0,pilot:0,groups:{}};
 const lists=Object.fromEntries(AREAS.map(a=>[a.slug,[]]));
 async function get(table,query){
-  let result=[],total;
-  do {
-    const target=url.replace(/\/$/,'')+'/rest/v1/'+table+'?'+query+'&order=id.asc&limit=1000&offset='+result.length;
+  async function page(offset){
+
+    const target=url.replace(/\/$/,'')+'/rest/v1/'+table+'?'+query+'&order=id.asc&limit=1000&offset='+offset;
     let rows,range;
     for(let attempt=0;attempt<3;attempt++){
       try{
-        const res=await fetch(target,{headers:{apikey:anon,Authorization:'Bearer '+anon,Prefer:'count=exact'},signal:AbortSignal.timeout(30000)});
+        const res=await fetch(target,{headers:{apikey:anon,Authorization:'Bearer '+anon,...(offset===0?{Prefer:'count=exact'}:{})},signal:AbortSignal.timeout(30000)});
         if(!res.ok)throw Error('menu '+table+' '+res.status);
         range=res.headers.get('content-range')?.split('/')[1];
         rows=await res.json();break;
       }catch(e){if(attempt===2)throw e;await new Promise(r=>setTimeout(r,750*(1+attempt)))}
     }
-    if(!Number.isSafeInteger(Number(range))||!rows.length)throw Error('Incomplete '+table);
-    total??=Number(range);
-    assert.equal(Number(range),total);
-    result.push(...rows);
-  } while(result.length<total);
+    if(!rows?.length)throw Error('Incomplete '+table);
+    return {rows,total:Number(range)};
+  }
+  const {rows,total}=await page(0);
+  if(!Number.isSafeInteger(total)||!rows.length)throw Error('Missing menu total: '+table);
+  const chunks=[rows];
+  let next=1;
+  async function worker(){
+    while(next*rows.length<total){
+      const i=next++;chunks[i]=(await page(i*rows.length)).rows;
+    }
+  }
+  await Promise.all(Array.from({length:3},worker));
+  const result=chunks.flat();
   assert.equal(result.length,total);
   assert.equal(new Set(result.map(x=>x.id)).size,total);
   return result;
@@ -86,7 +95,31 @@ async function run(){
     const payload=JSON.stringify(a);
     assert(Buffer.byteLength(payload)<24000000);
     writeFileSync(resolve(out,path),payload);
-    stats.areas.push({slug,center,total:a.length,main:main.length,labels:a.filter(x=>x.brand).length,rough:a.filter(x=>x.rough).length,under:under.length,half:half.length});
+    const scenarios={};
+    for(const [p,h] of [[80,500],[100,600],[120,600],[150,600],[200,600],[100,800]]){
+      const full=main.filter(x=>x.p<=p&&x.high<=h).length;
+      const reduced=main.filter(x=>x.p<=p&&x.rice&&x.high>h&&x.high-Math.round(x.ricecal/2)<=h).length;
+      scenarios[p+'-'+h]=[full,reduced];
+    }
+    stats.areas.push({slug,center,scenarios,total:a.length,main:main.length,labels:a.filter(x=>x.brand).length,rough:a.filter(x=>x.rough).length,under:under.length,half:half.length});
+  }
+  // A diagnostic replay on known labels, not an independent validation set.
+  const refs=new Map();
+  for(const row of Object.values(lists).flat()){
+    if(!row.brand)continue;
+    const id=row.src+'|'+row.n;
+    if(refs.has(id))continue;
+    const raw=energy('',row.n,row.kind,false,false);
+    refs.set(id,{name:row.n,src:row.src,url:row.url,label:row.mid,mid:raw.mid,lo:raw.low,hi:raw.high});
+  }
+  const checks=Array.from(refs.values());
+  const mean=fn=>Number((checks.reduce((s,x)=>s+fn(x),0)/checks.length).toFixed(1));
+  if(checks.length){
+    stats.review={n:checks.length,mae:mean(x=>Math.abs(x.mid-x.label)),mape:mean(x=>100*Math.abs(x.mid-x.label)/x.label),
+      within:checks.filter(x=>x.lo<=x.label&&x.hi>=x.label).length,
+      at600:checks.filter(x=>x.hi<=600&&x.label>600).length,
+      width:mean(x=>x.hi-x.lo)};
+    writeFileSync(resolve(out,'review.json'),JSON.stringify(checks,null,2));
   }
   writeFileSync(resolve(out,'coverage.json'),JSON.stringify(stats,null,2));
   console.log('Menu coverage',stats);

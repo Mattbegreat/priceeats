@@ -17,6 +17,19 @@ for(const x of samples.filter(x=>x.brand && /麥當勞|蛋白盒子/.test(x.s)))
 
 export function energy(shop:string,name:string,category:string,side:boolean,multi:boolean,prior?:Original){
   const n=name.normalize('NFKC').replace(/\s/g,'').replace(/麪/g,'麵').replace(/鷄/g,'雞');
+  if(/摩斯漢堡|MOS BURGER/i.test(shop)){
+    const combos=[
+      {name:'火腿歐姆蛋堡+方塊薯餅(3個)+冰紅茶(L)',parts:[['火腿歐姆蛋堡',310,'breakfast_detail.aspx?id=M000040'],['方塊薯餅',227,'Detail.aspx?id=M000095'],['冰紅茶',154,'Detail.aspx?id=M000077']]},
+      {name:'咖哩雞腿珍珠堡+冰紅茶(L)',parts:[['咖哩雞腿珍珠堡',555,'set_detail.aspx?id=M001247'],['冰紅茶',154,'Detail.aspx?id=M000077']]}
+    ];
+    const set=combos.find(x=>x.name===n);
+    if(set){
+      const mid=set.parts.reduce((sum,p)=>sum+Number(p[1]),0);
+      return {g:'漢堡套餐',kind:'早餐輕食',low:mid-150,high:mid+10,mid,brand:false,rough:false,d:0,rice:false,ricecal:0,
+        hint:'按標準單品標示加總，已含飲料。下限考慮無糖冰紅茶，實際依糖量而異',
+        parts:set.parts.map(([name,kcal,url])=>({name,kcal,url:'https://www.mos.com.tw/menu/'+url}))};
+    }
+  }
   const label=labels.find(([brand,item])=>brand.test(shop)&&name.trim()===item);
   const original=prior??pilot(shop,name);
   if(original&&!label)return {...original,rough:false};
@@ -34,7 +47,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
   const fatty=has(/肥|五花|控肉|爌肉|焢肉|滷肉|魯肉|肉燥|油雞|松阪|培根|香腸/);
   const rich=has(/奶油|起司|焗|芝士|奶酥|美乃滋|麻醬|濃湯|花生|白醬|巧克力|塔塔|沙茶/);
   const meat=has(/雞|牛|羊|豬|肉|魚|蝦|鴨|鵝|排骨|海鮮|叉燒|里肌|鮪|鮭|鯖|小卷|蛤|鰻|火腿|培根|香腸|燒臘|豆腐|豆皮|豆包|排飯|豚/)&&!has(/無肉|肉湯麵|清湯麵|雞湯麵/);
-  const combo=has(/套餐|超值餐|附飲料|附湯|附餐|附紅茶|兒童餐|超值雙主餐|\+.+(茶|飲|湯|薯|蛋|飯|麵|堡|可樂|奶|咖啡|果汁)/);
+  const combo=has(/套餐|超值餐|附飲料|附湯|附餐|附紅茶|兒童餐|超值雙主餐|\+.*(茶|飲|湯|薯|蛋|飯|麵|堡|可樂|奶|咖啡|果汁)/);
   const staple=has(/飯|餃|鍋貼|麵|米粉|粉絲|冬粉|河粉|米線|粿條|粄條|烏龍|丼|便當|弁當|餐盒|蛋餅|漢堡|三明治|吐司|定食|鍋物|拉麵|粥|主餐|堡|厚片|鬆餅|可樂餅|貝果|西多士|潛艇|土司|餅乾|燒餅/);
   const drink=!staple&&!combo&&has(/鮮奶|咖啡|拿鐵|可樂|美式咖啡|美式\(|雪碧|汽水|豆漿|米漿|可可|奶茶|紅茶|綠茶|青茶|烏龍茶|果汁|汁飲|冰沙|多多|檸檬水|柳橙汁|冬瓜茶|珍奶|氣泡水|礦泉水|啤酒|豆奶|燕麥奶|抹茶歐蕾|茶飲|茶$|茶\((冰|熱|大|中|小)\)/)&&!has(/茶葉蛋|茶泡|茶碗|茶凍|鬆餅|厚片|奶酥|蛋糕|冰淇淋|布丁/);
   const small=side||drink;
@@ -54,7 +67,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     item('加購','單點',has(/飯|麵/)?165:has(/蛋/)?75:has(/肉/)?175:95,'按單一加購品項推估，不含主餐');rough=true;
   }else if(drink){
     const ml=Number(n.match(/(\d{2,4})(?:ml|毫升|cc)/i)?.[1]||0);
-    const volume=ml||Math.round(400*size);
+    const volume=(ml>0&&ml<=3000?ml:0)||Math.round(400*size);
     const plain=has(/礦泉水|白開水|無糖|美式|黑咖啡|氣泡水|零卡/)&&!has(/奶|漿|汁|啤酒|拿鐵|可可|珍珠/);
     const per=plain?0:has(/奶|珍|可可|拿鐵|冰沙/)?65:has(/豆漿|豆奶/)?40:38;
     item('飲料','飲料甜點',volume*per/100+(has(/珍珠|波霸|椰果|珍奶/)?100:0),'按 '+volume+' ml 試算，糖量、冰量與配料可能不同');
@@ -71,7 +84,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     item('可樂餅','單點',(count||1)*195,'按 '+(count||1)+' 塊油炸可樂餅試算');rough=true;
   }else if(has(/義大利[麵面]|焗烤麵|筆管麵|燉飯|披薩|比薩|pizza/i)){
     if(has(/披薩|比薩|pizza/i)){
-      const inches=Number(n.match(/(\d+)吋/)?.[1]||8);
+      const inches=Math.min(24,Number(n.match(/(\d+)吋/)?.[1]||8));
       item('披薩','其他',has(/片/) ? 280*(count||1):Math.round(820*(inches/8)**2),'按片數或整張直徑約 '+inches+' 吋估計');rough=true;
     }else portion('義式主食',has(/飯/)?'飯類':'麵餃',5,protein,3,1,false,110);
   }else if(has(/麵|冬粉|米粉|板條|粄條|河粉|米線|粿條|烏龍(?!茶)|粉絲|寬粉|涼皮|意粉|螺螄粉/) && !has(/麵包|麵茶|麵衣|麵糊|麵筋|加麵$|麵疙瘩湯底/)){
@@ -108,7 +121,16 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     item('小點','單點',each*pcs,'以 '+pcs+' 個或份估計，實際大小依店家');rough=rough||!count;
   }else if(has(/蛋$|加蛋|茶葉蛋|滷蛋|荷包蛋/)&&!meat){
     item('蛋類','單點',(count||1)*(has(/煎|荷包|炒/)?115:75),'以一般雞蛋及烹調油估算');
-  }else if(has(/青菜|菠菜|地瓜葉|高麗菜|空心菜|花椰菜|豆芽|小白菜|時蔬|燙菜|筍絲|山蘇|大陸妹|海帶|青江菜|小黃瓜/)&&!meat){
+  }else if(!staple&&!combo&&has(/豆干|豆乾|豆腐|豆皮|素雞|油豆腐|百頁|百葉|豆包/)){
+    const pcs=count||1;
+    const piece=has(/豆干|豆乾/)?55:has(/百頁|百葉|油豆腐|豆皮|豆包/)?125:85;
+    item('豆製品','單點',pcs*piece+(fried?75:15),'以 '+pcs+' 塊或小份配滷汁試算，大小與吸油量有差異');
+    spread=45;
+  }else if(!staple&&!combo&&has(/豬耳|嘴邊肉|頭骨肉|豬肝|雞胗|雞心|大腸|粉腸|肝連|豬舌|豬頭皮|三層肉|白切肉|豬心|豬腸|鴨血|豬血|滷牛腱|牛肚|牛筋|隔間肉|豬頭肉/)){
+    portion('肉類小菜','單點',0,2.5,0.8,0,false,has(/大腸|頭皮|三層/)?100:0);spread=45;
+  }else if(!staple&&!combo&&has(/米血|豬血糕|甜不辣|黑輪|魚板|糯米腸|銀絲卷|芋頭糕|米腸/)){
+    item('澱粉小點','單點',(count||1)*(fried?220:150),'按 '+(count||1)+' 件或小份，含少量醬汁');spread=45;
+  }else if(has(/青菜|菠菜|地瓜葉|高麗菜|空心菜|花椰菜|豆芽|小白菜|時蔬|燙菜|筍絲|山蘇|大陸妹|海帶|青江菜|小黃瓜|大白菜|水蓮|綠花椰|龍鬚菜|筊白筍|茭白筍|川七|娃娃菜|韭菜花|四季豆|過貓|芥藍|高麗苗|油菜|豆苗|菜心|炒野菜|金針菇|杏鮑菇|空芯菜|黑木耳|冬瓜|茄子|花椰|菜脯|長豆|小松菜|燙時蔬|番薯葉|蘆筍/)&&!meat){
     portion('蔬菜','單點',0,0,1.5,1.5);
   }else{
     rough=true;
