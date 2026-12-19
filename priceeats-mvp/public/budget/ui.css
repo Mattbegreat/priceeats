@@ -136,3 +136,9 @@ dialog{color:inherit;border:0;border-radius:22px;max-width:min(500px,100vw);widt
  #cards .add i{display:none}
  #cards .metric>div{gap:1px 6px}
 }
+
+.brand{gap:7px;color:#073f31;font-weight:900;letter-spacing:.055em}
+.brand .agent{width:39px;height:39px}
+.brand small{display:flex;align-items:center;gap:5px;color:#08654d;font:bold 12px/1.05 Arial,sans-serif;letter-spacing:.015em;margin-top:2px}
+.brand small:after{content:'';height:3px;flex:1;margin-right:.1em;border-radius:3px;background:#e5aa22}
+@media(max-width:480px){.brand .agent{width:33px;height:33px}.brand small{font-size:10px}}

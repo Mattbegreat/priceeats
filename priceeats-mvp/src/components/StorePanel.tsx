@@ -1,5 +1,6 @@
 'use client';
 
+import { FocusWordmark } from './FocusArtwork';
 import { useState } from 'react';
 import { ChevronLeft, ChevronDown, ChevronUp, CornerUpRight } from 'lucide-react';
 import type { LineCode } from '@/data/stations';
@@ -63,7 +64,7 @@ export function StorePanel({
             <ChevronLeft aria-hidden size={26} />
             返回
           </button>
-          <span className="pointer-events-none absolute inset-x-0 text-center text-[22px] font-extrabold text-brand">PriceEats</span>
+          <span className="pointer-events-none absolute inset-x-0 text-center text-[22px] font-extrabold text-brand"><FocusWordmark /></span>
         </div>
       )}
       <div className={mobile ? '' : 'flex items-start justify-between gap-6 border-b border-edge pb-5'}>

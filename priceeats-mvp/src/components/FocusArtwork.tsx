@@ -23,11 +23,12 @@ export function FocusSkyline() {
   );
 }
 
-export function FocusWordmark() {
+/** One fixed identity. The full portrait appears once on the finder. */
+export function FocusWordmark({ hero = false }: { hero?: boolean }) {
   return (
-    <span className="focus-wordmark">
-      <svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true"><path fill="var(--focus-accent)" d="M16 1C7 1 1.6 7.5 1.6 15.3c0 6.8 6.6 13.4 12.9 17.3a3 3 0 0 0 3 0C24 28.3 30.4 22 30.4 15.3A14.1 14.1 0 0 0 16 1Z"/><path d="M8.5 15h15a7.5 7.5 0 0 1-15 0" fill="white"/><path d="M12 12c-2-2 2-2 0-4m5 4c-2-2 2-2 0-4m-4 16h6" stroke="white" strokeWidth="1.8" fill="none" strokeLinecap="round"/></svg>
-      <span>Price<b>Eats</b></span>
+    <span className={hero ? 'focus-wordmark brand-hero' : 'focus-wordmark'}>
+      <span className={hero ? 'inspector-portrait' : 'brand-lens'} aria-hidden="true" />
+      <span className="brand-type">食價登錄<small lang="en">PriceEats</small></span>
     </span>
   );
 }

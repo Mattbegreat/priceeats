@@ -22,7 +22,6 @@ function runtime(pkg,version,pick){
   execFileSync('tar',['-xzf',file],opts);
   const dist=resolve(dir,'package/dist');
   for(const f of readdirSync(dist).filter(pick))copyFileSync(resolve(dist,f),resolve(root,f));
-  writeFileSync(resolve(root,'LICENSE-'+pkg.split('/')[1]+'.txt'),readFileSync(resolve(dir,'package/LICENSE')));
 }
 let stage='model';
 try {
@@ -33,11 +32,18 @@ try {
   runtime('@tensorflow/tfjs-tflite','0.0.1-alpha.10',f=>f==='tf-tflite.min.js'||/^tflite.*\.(wasm|js)$/.test(f));
   const files=readdirSync(root);
   if(!['tf.min.js','tf-tflite.min.js'].every(f=>files.includes(f))||!files.some(f=>f.endsWith('.wasm')))throw Error('runtime files');
-  writeFileSync(resolve(root,'NOTICE.txt'),'Google AIY Vision Classifier Food V1, TensorFlow.js 4.22.0 and TFJS TFLite 0.0.1-alpha.10. Copyright Google LLC and TensorFlow Authors. Apache License 2.0. See LICENSE-tfjs.txt. https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1\nDish names only. Never infer nutrients or allergens from image predictions.');
+  writeFileSync(resolve(root,'NOTICE.txt'),'Google AIY Vision Classifier Food V1, TensorFlow.js 4.22.0 and TFJS TFLite 0.0.1-alpha.10. Copyright Google LLC and TensorFlow Authors. Apache License 2.0. See LICENSE.txt. https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1\nDish names only. Never infer nutrients or allergens from image predictions.');
   stage='ready';
 } catch(err){console.warn('Local photo support unavailable:',stage,err.message)}
 finally{rmSync(tmp,{recursive:true,force:true})}
 writeFileSync(resolve(root,'availability.json'),JSON.stringify({available:stage==='ready'}));
 if(process.env.CF_PAGES_BRANCH==='feature/meal-mark-estimate-1219'){
-  writeFileSync(resolve(root,'check.html'),'<meta charset="utf-8"><pre>'+stage+' '+JSON.stringify(readdirSync(root))+'</pre><output>loading</output><script src="local.js"></script><script>const o=document.querySelector("output");(async()=>{try{const canvas=document.createElement("canvas");canvas.width=canvas.height=224;const ctx=canvas.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,224,224);const a=await window.recognizeMeal(canvas);o.textContent=JSON.stringify(a)}catch(e){o.textContent=e.message+" "+e.stack}})()</script>');
+  writeFileSync(resolve(root,'check.html'),'<meta charset="utf-8"><pre>'+stage+' '+JSON.stringify(readdirSync(root))+'</pre><output>loading</output><script src="local.js"></script><script>const o=document.querySelector("output");(async()=>{try{const canvas=document.createElement("canvas");canvas.width=canvas.height=224;const ctx=canvas.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,224,224);const img=new Image();img.crossOrigin="anonymous";img.src="https://storage.googleapis.com/tfhub-visualizers/google/aiy/vision/classifier/food_V1/1/image_1.jpg";try{await img.decode()}catch{}const a=await window.recognizeMeal(img.naturalWidth?img:canvas);document.querySelector("pre").textContent+=img.naturalWidth;o.textContent=JSON.stringify(a)}catch(e){o.textContent=e.message+" "+e.stack}})()</script>');
+}
+// Generate both install sizes from the same scalable lens used by the header.
+const {default:sharp}=await import('sharp');
+for(const size of [192,512]){
+ const inset=Math.round(size*.14);
+ const icon=await sharp('public/icon.svg',{density:800}).resize(size-2*inset).png().toBuffer();
+ await sharp({create:{width:size,height:size,channels:3,background:'#fffcf4'}}).composite([{input:icon}]).png().toFile(resolve('out/icon-'+size+'.png'));
 }
