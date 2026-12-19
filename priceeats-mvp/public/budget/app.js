@@ -131,7 +131,7 @@ function emptyPanel(){
   const saved=page==='saved'&&!db.fav.length;
   suggestion=saved?null:clue(criteria());
   const line=saved?'點一下餐點旁的愛心，下次就能直接回來找。':
-    suggestion?'試試只改一個條件，能找到 '+suggestion.count+' 道餐點。':
+    suggestion?'改一個條件，就能找到 '+suggestion.count+' 道餐點。':
     page==='saved'?'試著清除關鍵字或類別。':'試著放寬篩選，或改用其他關鍵字。';
   const action=saved?'data-tab="find"':suggestion?'data-clue':'data-reset';
   const title=saved?'先收藏第一道餐點':page==='saved'?'收藏裡沒找到這道餐點':'這次沒找到符合的餐點';

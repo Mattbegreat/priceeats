@@ -328,3 +328,10 @@ button, select, input, textarea { font-family: inherit; }
   .inspector-title { top: 12%; }
   .focus-sky h1 { font-size: min(7vw,28px); }
 }
+/* Fade the map pin below the title so its outline never crosses the text. */
+.focus-sky svg {
+  mask-image: linear-gradient(transparent 0%, transparent 28%, black 70%);
+  -webkit-mask-image: linear-gradient(transparent 0%, transparent 28%, black 70%);
+}
+.inspector-title { top: 12%; }
+@media (max-height: 700px) { .inspector-title { top: 7%; } }
