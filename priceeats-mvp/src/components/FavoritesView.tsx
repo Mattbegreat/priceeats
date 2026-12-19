@@ -35,10 +35,13 @@ export function FavoritesView({
       />
       {items.length === 0 ? (
         <div className="receipt" data-testid="fav-empty">
-          <div className="receipt-head">
-            <span className="text-store">查無資料</span>
+          <div className="inspector-hint">
+            <span className="inspector-portrait" aria-hidden="true" />
+            <div>
+              <h2 className="text-store">還沒有收藏的餐點</h2>
+              <p className="mt-1 text-aux">在餐點頁按「收藏」，下次就能直接回來找。</p>
+            </div>
           </div>
-          <p className="mt-3 text-aux">還沒有收藏的餐點，在餐點頁按「收藏」即可加入。</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-6" data-testid="fav-list">

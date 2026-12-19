@@ -24,7 +24,12 @@ if(query.get('area')==='neihu') db.area='內湖';
 if(query.get('area')==='nangang') db.area='南港';
 // Explicit amounts include the top of the range. Only the 'unlimited' button clears it.
 let noCashCap=false;
-if(Number.isInteger(cash)&&cash>=25)$('cash').value=Math.min(200,Math.floor(cash/5)*5);
+function setCash(amount){
+  noCashCap=!amount;
+  $('cash').max=String(Math.max(300,amount));
+  $('cash').value=amount||300;
+}
+if(Number.isSafeInteger(cash)&&cash>=1&&cash<=100000)setCash(cash);
 if(query.get('kcal')==='0'||(heat>=300&&heat<=1600&&heat%50===0))limit=heat;
 let half=query.get('rice')==='half'&&!!limit;
 $('full').onclick=()=>{half=false;render()};
@@ -41,17 +46,31 @@ if(!limit)$('maybe').checked=false;
 }
 const range=(l,h)=>l===h?String(l):l+'–'+h;
 const price=x=>'$'+x.toLocaleString('zh-TW');
+// All suggestions use the same selection rules as the visible list.
+function criteria(){
+  return {area:db.area, cap:noCashCap?Infinity:+$('cash').value, heat:limit,
+    term:$('q').value.trim(), category:kind, labeled:$('official').checked,
+    includeBorder:$('maybe').checked, reducedOnly:half};
+}
+const normalize=s=>s.toLowerCase().replaceAll('鷄','雞').replaceAll('魯肉','滷肉');
+function groupsFor(c) {
+  const matching=dishes.filter(x=>(c.category==='全部'||x.kind===c.category)&&
+    normalize(x.s+x.n+x.area+x.g).includes(normalize(c.term)));
+  if(page==='saved')return {full:matching.filter(x=>db.fav.includes(x.k))
+    .sort((a,b)=>db.fav.indexOf(a.k)-db.fav.indexOf(b.k)),border:[],reduced:[]};
+  const pool=matching.filter(x=>x.area===c.area&&x.p<=c.cap&&(!c.labeled||x.brand));
+  const full=pool.filter(x=>!c.heat||x.high<=c.heat);
+  const border=c.heat?pool.filter(x=>x.low<=c.heat&&x.high>c.heat):[];
+  const reduced=c.heat&&!c.labeled?pool.filter(x=>x.rice&&x.high>c.heat&&
+    calc(x,1,true,false,0).hi<=c.heat):[];
+  return {full,border,reduced};
+}
 function filterDishes(){
-let q=$('q').value.toLowerCase().trim(),p=+$('cash').value,sort=$('order').value;
-let list=dishes.filter(x=>(kind==='全部'||x.kind===kind)&&(x.s+x.n+x.area+x.g).toLowerCase().replaceAll('鷄','雞').replaceAll('魯肉','滷肉').includes(q.replaceAll('鷄','雞').replaceAll('魯肉','滷肉')));
-if(page==='saved')return list.filter(x=>db.fav.includes(x.k)).sort((a,b)=>db.fav.indexOf(a.k)-db.fav.indexOf(b.k));
-list=list.filter(x=>x.area===db.area&&(noCashCap||x.p<=p)&&(!$('official').checked||x.brand));
-// Keep full portions, borderline entries and newly eligible half-rice meals separate.
+const sort=$('order').value;
+const {full,border,reduced}=groupsFor(criteria());
+if(page==='saved')return full;
 if(!limit||$('official').checked)half=false;
-const full=list.filter(x=>!limit||x.high<=limit);
-const border=limit?list.filter(x=>x.low<=limit&&x.high>limit):[];
-const reduced=limit&&!$('official').checked?list.filter(x=>
-  x.rice&&x.high>limit&&calc(x,1,true,false,0).hi<=limit):[];
+let list;
 $('fullCount').textContent=full.length+' 道';
 $('halfCount').textContent=reduced.length+' 道';
 $('half').disabled=!limit||$('official').checked;
@@ -78,11 +97,66 @@ return `<article><div class="line"><button class="name" data-meal="${x.k}">${esc
 ${reduce?'<p class="was">整份 '+range(x.low,x.high)+' 大卡・減飯約少 '+Math.round(x.ricecal/2)+' 大卡</p>':''}
 <div class="metric"><div><strong>${price(x.p)}</strong><p>${reduce?'半飯約 ':x.brand?'':'約 '}${range(shown.lo,shown.hi)} 大卡</p></div><button class="add" data-meal="${x.k}">${icon('plus')}記一餐</button></div></article>`
 }
+// First offer a single reversible change. Never silently loosen either budget.
+function clue(c){
+  const choices=[];
+  if(page==='find'&&c.heat&&!c.labeled){
+    choices.push(c.reducedOnly?['full',{reducedOnly:false},'看整份']:['half',{reducedOnly:true},'看飯減半']);
+  }
+  if(c.term)choices.push(['term',{term:''},'清除關鍵字']);
+  if(c.category!=='全部')choices.push(['kind',{category:'全部'},'看所有類別']);
+  if(page==='find'){
+    if(c.labeled)choices.push(['estimate',{labeled:false},'也看估算餐點']);
+    const area=c.area==='南港'?'內湖':'南港';
+    choices.push(['area',{area},'改看'+area]);
+    if(c.cap<200){
+      const alt={...c,cap:Infinity};
+      const {full,reduced,border}=groupsFor(alt);
+      const options=c.reducedOnly?reduced:c.includeBorder?full.concat(border):full;
+      const next=Math.min(...options.map(x=>x.p));
+      if(Number.isFinite(next)&&next>c.cap)choices.push(['price',{cap:next},'預算調到 '+next+' 元']);
+    }
+  }
+  for(const [key,patch,label] of choices){
+    const alt={...c,...patch};
+    const {full,border,reduced}=groupsFor(alt);
+    const count=page==='saved'?full.length:alt.reducedOnly?reduced.length:
+      full.length+(alt.includeBorder?border.length:0);
+    if(count)return {key,patch,label,count};
+  }
+  return null;
+}
+let suggestion=null;
+function emptyPanel(){
+  const saved=page==='saved'&&!db.fav.length;
+  suggestion=saved?null:clue(criteria());
+  const line=saved?'點一下餐點旁的愛心，下次就能直接回來找。':
+    suggestion?'改一個條件，就能找到 '+suggestion.count+' 道餐點。':
+    page==='saved'?'試著清除關鍵字或類別。':'試著放寬篩選，或改用其他關鍵字。';
+  const action=saved?'data-tab="find"':suggestion?'data-clue':'data-reset';
+  const title=saved?'先收藏第一道餐點':page==='saved'?'收藏裡沒找到這道餐點':'這次沒找到符合的餐點';
+  return '<div class="empty case"><img class="case-icon" src="/inspector.webp" alt="" width="76" height="69">'+
+    '<h3>'+title+'</h3><p>'+line+'</p><button class="primary" '+action+'>'+
+    (saved?'去找餐點':suggestion?esc(suggestion.label):'清除篩選')+'</button></div>';
+}
+function applyClue(){
+  if(!suggestion)return;
+  const patch=suggestion.patch;
+  if('area' in patch){db.area=patch.area;save()}
+  if('category' in patch)kind=patch.category;
+  if('term' in patch)$('q').value=patch.term;
+  if('labeled' in patch)$('official').checked=patch.labeled;
+  if('cap' in patch)setCash(patch.cap);
+  if('reducedOnly' in patch)half=patch.reducedOnly;
+  render();
+  $('cards').querySelector('.name')?.focus({preventScroll:true});
+  $('cards').scrollIntoView({block:'nearest'});
+}
 function render(reset=true){
 $('spent').textContent=price(totals(today()).p);
 if(page==='log'){diary();return}
 if(reset)take=12;sliders();$('options').textContent=$('options').getAttribute('aria-expanded')==='true'?'收起篩選':kind==='全部'?'更多篩選':kind;const list=filterDishes();
-$('cards').innerHTML=list.slice(0,take).map(dishCard).join('')||'<div class="empty">'+(page==='saved'&&!db.fav.length?'點餐點旁的愛心，把常吃的餐點存在這裡。<button class="primary" data-tab="find">去找餐點</button>':'沒有符合的餐點。試著切換整份或放寬篩選。<button class="primary" data-reset>清除篩選</button>')+'</div>';
+$('cards').innerHTML=list.slice(0,take).map(dishCard).join('')||emptyPanel();
 $('more').hidden=list.length<=take;$('more').textContent='再看 '+Math.min(12,list.length-take)+' 道';
 }
 function tab(t){
@@ -132,7 +206,7 @@ function diary(){
 const v=totals(day),r=db.logs.filter(x=>x.day===day),goal=db.goal;
 const remain=(amount)=>amount<0?'超過 '+Math.abs(amount):'剩餘 '+amount;
 const balance=()=>!goal.heat?'未設每日上限':v.unknown?'有餐點待補，暫不計餘額':v.lo>goal.heat?'超過 '+range(v.lo-goal.heat,v.hi-goal.heat)+' 大卡':v.hi>goal.heat?'可能已超過上限':'剩餘 '+range(goal.heat-v.hi,goal.heat-v.lo)+' 大卡';
-const canSearch=day===today()&&(goal.cash||goal.heat)&&(!goal.cash||goal.cash-v.p>=25)&&(!goal.heat||(!v.unknown&&goal.heat-v.hi>=300));
+const canSearch=day===today()&&(goal.cash||goal.heat)&&(!goal.cash||goal.cash-v.p>=1)&&(!goal.heat||(!v.unknown&&goal.heat-v.hi>=300));
 $('diary').innerHTML=`<div class="line wrapline"><h1>用餐紀錄</h1><input aria-label="檢視日期" type="date" id="browseDay" value="${day}" max="${today()}"></div>
 <div class="totals"><div class="panel"><div class="row">${icon('wallet')}已花費</div><strong class="summary">${price(v.p)}</strong><p class="gray">${goal.cash?remain(goal.cash-v.p)+' 元':'未設每日上限'}</p></div>
 <div class="panel"><div class="row">${icon('flame')}已知熱量</div><strong class="summary">${v.unknown&&v.unknown===r.length?'待補':range(v.lo,v.hi)+' 大卡'}</strong><p class="gray">${balance()}</p></div></div>
@@ -145,10 +219,10 @@ ${[...new Set(db.logs.map(x=>x.day))].sort().reverse().slice(0,7).map(d=>{let a=
 <p class="tinted gray">紀錄與收藏只存在這個瀏覽器。換裝置不會同步，清除網站資料前請先匯出。</p>`;
 $('browseDay').onchange=e=>{if(e.target.value&&e.target.value<=today()){day=e.target.value;diary()}};
 $('goals').onclick=()=>{modal('每日預算設定',`<form id="budgetForm"><p>自訂每天的預算。留空即可取消該項上限。</p><label for="maxCash">金額（元）</label><input id="maxCash" type="number" min="1" max="100000" value="${goal.cash||''}"><label for="maxHeat">熱量（大卡）</label><input id="maxHeat" type="number" min="1" max="30000" value="${goal.heat||''}"><div class="actions"><button class="primary">儲存設定</button></div></form>`);$('budgetForm').onsubmit=e=>{e.preventDefault();db.goal={cash:+$('maxCash').value,heat:+$('maxHeat').value};save();sheet.close();diary()}};
-if(canSearch)$('fromGoal').onclick=()=>{reset();noCashCap=!goal.cash;$('cash').value=goal.cash?Math.floor((goal.cash-v.p)/5)*5:200;limit=goal.heat?Math.min(1600,Math.floor((goal.heat-v.hi)/50)*50):0;tab('find');msg('已套用剩餘預算')};
+if(canSearch)$('fromGoal').onclick=()=>{reset();setCash(goal.cash?goal.cash-v.p:0);limit=goal.heat?Math.min(1600,Math.floor((goal.heat-v.hi)/50)*50):0;tab('find');msg('已套用剩餘預算')};
 $('export').onclick=()=>{const lines=[['日期','餐別','店名','品項','實付金額','大卡下限','大卡上限','依據','食用份數','半飯','加蛋','飲料大卡'],...db.logs.map(x=>[x.day,x.slot,lookup[x.k]?.s||'',x.n,x.p,x.unknown?'':x.lo,x.unknown?'':x.hi,x.mode,x.k?x.portion:'',x.rice?'是':'否',x.egg?'是':'否',x.drink])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/^([\s]*[+@=\-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='食價登錄-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 }
-function reset(){noCashCap=true;half=false;kind='全部';$('q').value='';$('cash').value=200;limit=0;$('maybe').checked=$('official').checked=false;$('order').value='walk'}
+function reset(){setCash(0);half=false;kind='全部';$('q').value='';limit=0;$('maybe').checked=$('official').checked=false;$('order').value='walk'}
 $('options').onclick=()=>{let open=$('options').getAttribute('aria-expanded')==='false';$('options').setAttribute('aria-expanded',open);$('browse').classList.toggle('expanded',open);render(false)};
 $('cash').oninput=()=>{noCashCap=false;render()};$('heat').oninput=e=>{limit=+e.target.value;render()};
 ['q','official','maybe','order'].forEach(id=>$(id).oninput=()=>render());
@@ -157,12 +231,13 @@ $('kinds').innerHTML=['全部','便當','飯類','麵餃','早餐輕食'].map(k=
 document.addEventListener('click',e=>{
 const btn=e.target.closest('button');if(!btn)return;const d=btn.dataset;
 if(d.tab)return tab(d.tab);
+if(d.clue!==undefined)return applyClue();
 if(d.close!==undefined)return sheet.close();
 if(d.area){db.area=d.area;save()}
 else if(d.kind)kind=d.kind;
-else if(d.p){noCashCap=d.p==='0';$('cash').value=noCashCap?200:d.p;}
+else if(d.p){setCash(+d.p);}
 else if(d.h)limit=+d.h;
-else if(d.reset!==undefined)reset();
+else if(d.reset!==undefined){if(page==='saved'){kind='全部';$('q').value=''}else reset()}
 else if(d.fav){let had=db.fav.includes(d.fav);db.fav=had?db.fav.filter(k=>k!==d.fav):[d.fav,...db.fav];save();msg(had?'已移除收藏':'已加入收藏');return render(false)}
 else if(d.meal)return meal(d.meal);
 else if(d.custom!==undefined)return meal('');
