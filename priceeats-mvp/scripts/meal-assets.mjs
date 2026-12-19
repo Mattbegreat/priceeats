@@ -1,8 +1,8 @@
 // Serve all inference resources locally. A model outage must not disable menu search.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { resolve,basename,dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 const root=resolve('out/vision');
 mkdirSync(root,{recursive:true});
@@ -21,7 +21,11 @@ function runtime(pkg,version,pick){
   const file=execFileSync('npm',['pack',pkg+'@'+version,'--silent','--ignore-scripts','--fetch-retries=1'],opts).trim();
   execFileSync('tar',['-xzf',file],opts);
   const dist=resolve(dir,'package/dist');
-  for(const f of readdirSync(dist).filter(pick))copyFileSync(resolve(dist,f),resolve(root,f));
+  for(const f of readdirSync(dist,{recursive:true}).filter(pick)){
+    mkdirSync(dirname(resolve(root,f)),{recursive:true});
+    copyFileSync(resolve(dist,f),resolve(root,f));
+    if(f.includes('/'))copyFileSync(resolve(dist,f),resolve(root,basename(f)));
+  }
 }
 let stage='model';
 try {
@@ -29,7 +33,7 @@ try {
   stage='tfjs';
   runtime('@tensorflow/tfjs','4.22.0',f=>f==='tf.min.js');
   stage='tflite';
-  runtime('@tensorflow/tfjs-tflite','0.0.1-alpha.10',f=>f==='tf-tflite.min.js'||/^tflite.*\.(wasm|js)$/.test(f));
+  runtime('@tensorflow/tfjs-tflite','0.0.1-alpha.10',f=>/\.(wasm|js)$/.test(f) && !/tf-tflite\.(node|es2017)/.test(f));
   const files=readdirSync(root);
   if(!['tf.min.js','tf-tflite.min.js'].every(f=>files.includes(f))||!files.some(f=>f.endsWith('.wasm')))throw Error('runtime files');
   writeFileSync(resolve(root,'NOTICE.txt'),'Google AIY Vision Classifier Food V1, TensorFlow.js 4.22.0 and TFJS TFLite 0.0.1-alpha.10. Copyright Google LLC and TensorFlow Authors. Apache License 2.0. See LICENSE.txt. https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1\nDish names only. Never infer nutrients or allergens from image predictions.');
@@ -38,7 +42,7 @@ try {
 finally{rmSync(tmp,{recursive:true,force:true})}
 writeFileSync(resolve(root,'availability.json'),JSON.stringify({available:stage==='ready'}));
 if(process.env.CF_PAGES_BRANCH==='feature/meal-mark-estimate-1219'){
-  writeFileSync(resolve(root,'check.html'),'<meta charset="utf-8"><pre>'+stage+' '+JSON.stringify(readdirSync(root))+'</pre><output>loading</output><script src="local.js"></script><script>const o=document.querySelector("output");(async()=>{try{const canvas=document.createElement("canvas");canvas.width=canvas.height=224;const ctx=canvas.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,224,224);const img=new Image();img.crossOrigin="anonymous";img.src="https://storage.googleapis.com/tfhub-visualizers/google/aiy/vision/classifier/food_V1/1/image_1.jpg";try{await img.decode()}catch{}const a=await window.recognizeMeal(img.naturalWidth?img:canvas);document.querySelector("pre").textContent+=img.naturalWidth;o.textContent=JSON.stringify(a)}catch(e){o.textContent=e.message+" "+e.stack}})()</script>');
+  writeFileSync(resolve(root,'check.html'),'<meta charset="utf-8"><pre>'+stage+' '+JSON.stringify(readdirSync(root).filter(n=>n.includes('wasm')||n.includes('simd')||!n.includes('.')))+'</pre><output>loading</output><script src="local.js"></script><script>const o=document.querySelector("output");(async()=>{try{const canvas=document.createElement("canvas");canvas.width=canvas.height=224;const ctx=canvas.getContext("2d");ctx.fillStyle="#ccc";ctx.fillRect(0,0,224,224);const img=new Image();img.crossOrigin="anonymous";img.src="https://storage.googleapis.com/tfhub-visualizers/google/aiy/vision/classifier/food_V1/1/image_1.jpg";try{await img.decode()}catch{}const a=await window.recognizeMeal(img.naturalWidth?img:canvas);document.querySelector("pre").textContent+=img.naturalWidth;o.textContent=JSON.stringify(a)}catch(e){o.textContent=e.message+" "+e.stack}})()</script>');
 }
 // Generate both install sizes from the same scalable lens used by the header.
 const {default:sharp}=await import('sharp');

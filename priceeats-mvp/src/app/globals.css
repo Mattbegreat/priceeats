@@ -322,3 +322,8 @@ button, select, input, textarea { font-family: inherit; }
 .focus-results-top .brand-lens { height:32px; width:32px; }
 @media (max-height:700px){ .focus-sky {height:106px} .brand-hero .inspector-portrait {max-width:114px} }
 @media (min-width:1024px) { .focus-sky {height:145px} }
+.meal-assist summary { color:#075b47; cursor:pointer; min-height:44px; line-height:44px; font-weight:700; font-size:15px; }
+.meal-assist input[type=text],.meal-assist select {min-height:44px; font-size:16px; color:#182d29; border:1px solid #c3d6ce; background:white; border-radius:10px; padding:7px 10px; font-weight:500; min-width:0;}
+.meal-assist input[type=text]{margin-top:6px;width:100%;display:block;}
+.meal-assist select{width:54%}
+.meal-assist button:disabled{opacity:.6}
