@@ -30,6 +30,10 @@ for(const [area,n,k] of [['南港',34,3],['內湖',37,10]]){
  $('official').checked=true;filterDishes();assert.equal(half,false);$('official').checked=false;
  limit=0;half=true;filterDishes();assert.equal(half,false);
 }
+$('cash').value=200;sliders();assert.equal($('money').textContent,'200 元');
+reset();sliders();assert.equal($('money').textContent,'不限金額');
+$('cash').value=150;$('cash').oninput();assert.equal($('money').textContent,'150 元');
+console.log('cash cap checks passed');
 console.log(checks,'filter combinations passed');
 `;
 eval(source+tests);
