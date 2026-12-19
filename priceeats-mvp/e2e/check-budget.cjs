@@ -33,7 +33,29 @@ for(const [area,n,k] of [['南港',34,3],['內湖',37,10]]){
 $('cash').value=200;sliders();assert.equal($('money').textContent,'200 元');
 reset();sliders();assert.equal($('money').textContent,'不限金額');
 $('cash').value=150;$('cash').oninput();assert.equal($('money').textContent,'150 元');
+for(const exact of [1,24,79,99,156,200,299,400]){
+ setCash(exact);sliders();assert.equal($('money').textContent,exact+' 元');
+ assert(filterDishes().every(x=>x.p<=exact));
+}
 console.log('cash cap checks passed');
+let suggested=0;
+for(const area of ['南港','內湖'])for(const cap of [10,50,100,150])for(const heat of [350,500,600,800])
+for(const term of ['','鐵路滷肉飯','雞胸','牛','不存在的測試品名'])for(const category of ['全部','飯類','便當'])
+for(const labeled of [true,false])for(const reducedOnly of [false,true]){
+  if(labeled&&reducedOnly)continue;
+  const c={area,cap,heat,term,category,labeled,reducedOnly,includeBorder:false};
+  let visible=q=>{const g=groupsFor(q);return q.reducedOnly?g.reduced:g.full};
+  if(visible(c).length)continue;
+  const hint=clue(c);
+  if(!hint)continue;
+  assert.equal(Object.keys(hint.patch).length,1);
+  assert.equal(visible({...c,...hint.patch}).length,hint.count);
+  assert(hint.count>0);
+  suggested++;
+}
+assert(suggested>0);
+console.log(suggested,'single-step suggestions verified');
+
 console.log(checks,'filter combinations passed');
 `;
 eval(source+tests);

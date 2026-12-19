@@ -24,6 +24,11 @@ export default function Page() {
         <p>每道餐點標示價格的更新年月，例如 2026/03。</p>
         <p>超過 18 個月的資料會標「舊資料」。</p>
       </InfoCard>
+      <InfoCard heading="熱量怎麼看">
+        <p><a className="link-carbon" href="/budget/">熱量預算制</a>先收錄南港車站與內湖科技園區各 100 道。這份清單是固定樣本，和一般搜尋的餐點總數不同。</p>
+        <p>「品牌標示」採品牌公布的標準份量。「份量估算」依菜名、份量和烹調方式推估，實際熱量可能超出範圍。減飯後一律為試算，價格仍按原價。</p>
+        <p>記餐時可以用手上的餐盒標示修正。也可以查看<a className="link-carbon" href="/budget/validation">估算誤差與資料來源</a>。</p>
+      </InfoCard>
       <InfoCard heading="距離與評價">
         <p>走路時間依直線距離估算，不是導航路線。</p>
         <p>不收錄評分，請到 Google Maps 查看評價。</p>

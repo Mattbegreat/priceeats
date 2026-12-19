@@ -41,8 +41,12 @@ export function HomeView({
       <div className="focus-brand-row lg:hidden"><FocusWordmark /></div>
       <section className="focus-surface" aria-labelledby="finder-title">
         <div className="focus-sky">
-          <h1 id="finder-title">附近吃什麼？</h1>
+          <div className="inspector-title">
+            <span>食價稽查員</span>
+            <h1 id="finder-title">附近吃什麼？</h1>
+          </div>
           <FocusSkyline />
+          <span className="inspector-portrait" aria-hidden="true" />
         </div>
         <form className="focus-finder" onSubmit={(event) => { event.preventDefault(); onSearch(); }}>
           <div className="focus-location">

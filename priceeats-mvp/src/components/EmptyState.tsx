@@ -28,8 +28,9 @@ export function EmptyState({
   const suggestions = far ? [] : relaxSuggestions(index, params);
   return (
     <div className="receipt" data-testid="empty-state">
-      <div className="receipt-head">
-        <span className="text-store">查無資料</span>
+      <div className="inspector-hint">
+        <span className="inspector-portrait" aria-hidden="true" />
+        <span className="text-store">食價稽查員的找餐建議</span>
       </div>
       {far ? (
         <div data-testid="no-coverage">
