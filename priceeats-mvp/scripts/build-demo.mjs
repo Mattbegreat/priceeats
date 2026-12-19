@@ -22,6 +22,12 @@ try {
     env: { ...process.env, BUILD_DEMO: '1', NEXT_PUBLIC_DEMO: '1', NEXT_TELEMETRY_DISABLED: '1' },
   });
   if (r.status !== 0) process.exitCode = r.status ?? 1;
+  else {
+    const energy = spawnSync(process.execPath, ['--import','tsx','scripts/build-energy.mjs','out/budget'], {
+      cwd: root, stdio: 'inherit', env: process.env,
+    });
+    if (energy.status !== 0) process.exitCode = energy.status ?? 1;
+  }
 } finally {
   if (moved) renameSync(stash, api);
 }

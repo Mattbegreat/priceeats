@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { energy, pilot } from '@/lib/energy';
+import { mealCenter } from '@/lib/energy-area';
+import { isSideDish } from '@/lib/search/side-dish';
+import { isMultiServing } from '@/lib/search/multi-serving';
 import { walkOrKm } from '@/lib/geo/walk';
 import { foodShareText } from '@/lib/share';
 import { updatedLabel } from '@/lib/pricing/freshness';
@@ -84,6 +88,9 @@ export function FoodDetailSheet({
   const menuImages = data.menuImages.filter((m) => m.restaurant_id === restaurant.id);
   const alt = useMemo(() => sameStoreAlternatives(index, view, params), [index, view, params]);
 
+  const estimate = energy(restaurant.name, food.name, view.categoryName, isSideDish(view), isMultiServing(view));
+  const slug = mealCenter({lat:restaurant.latitude,lng:restaurant.longitude}).center.slug;
+  const mealLink = new URLSearchParams({area:slug,budget:String(params.budget),dish:pilot(restaurant.name,food.name)?.k ?? food.id,open:'1'});
   const swap = useMemo(() => {
     if (view.food.price <= params.budget) return null;
     // 無肉 may describe beef broth with no meat pieces. Keep that distinct from 素食.
@@ -170,6 +177,13 @@ export function FoodDetailSheet({
             </span>
           </div>
 
+          {!restaurant.is_test_data && (
+            <a className="mt-2 flex min-h-[44px] flex-wrap items-center justify-between gap-x-2 rounded-xl bg-[#eff8f3] px-3 py-2 text-[15px] text-store"
+              href={`/budget/?${mealLink}`} data-testid="detail-energy">
+              <span>{estimate.brand ? '品牌標示' : estimate.rough ? '粗估' : '估算'} {estimate.brand ? estimate.mid : `${estimate.low}–${estimate.high}`} 大卡{isMultiServing(view) ? ' · 可能多人份' : ''}</span>
+              <strong>試算與記餐 ›</strong>
+            </a>
+          )}
           {food.price > params.budget && (
             <div className="inspector-hint mt-3 rounded-xl border border-leader p-3">
               <span className="inspector-portrait" aria-hidden="true" style={{ width: 40 }} />

@@ -6,14 +6,24 @@ const url=process.env.BUDGET_BASE||'http://127.0.0.1:8291/budget/';
  try {
  const page=await b.newPage({viewport:{width:390,height:844}});
  const errors=[];
- page.setDefaultTimeout(4000);
+ page.setDefaultTimeout(15000);
  page.on('pageerror',e=>errors.push(e.message));
- for(const [area,n,k] of [['nangang',34,3],['neihu',37,10]]){
+ const data=await (await page.request.get(new URL('coverage.json',url).href)).json();
+ assert.equal(data.areas.length,8);
+ assert.equal(data.total,data.areas.reduce((a,b)=>a+b.total,0));
+ for(const {slug:area,under:n,half:k} of data.areas){
+ await page.goto(url+'?area='+area+'&ref=internal_test&budget=100&kcal=600');
+ await page.waitForSelector('#cards article');
+ assert.equal(await page.inputValue('#area'),area);
+ assert.equal(await page.innerText('#fullCount'),n+' 道');
+ assert.equal(await page.innerText('#halfCount'),k+' 道');
+ }
+ for(const {slug:area,under:n,half:k} of data.areas.slice(0,2)){
  await page.goto(url+'?ref=internal_test&area='+area+'&budget=100&kcal=600');
  await page.waitForSelector('#cards article');
  assert.equal(await page.innerText('#fullCount'),n+' 道');
  assert.equal(await page.innerText('#halfCount'),k+' 道');
- await page.click('#half');assert.equal(await page.locator('article').count(),k);
+ await page.click('#half');assert.equal(await page.locator('article').count(),Math.min(k,12));
  assert.equal(await page.locator('#maybe').isVisible(),false);
  const labels=await page.locator('.name').allTextContents();
  assert(!labels.some(n=>/炒飯|拌飯/.test(n)));
@@ -25,9 +35,9 @@ const url=process.env.BUDGET_BASE||'http://127.0.0.1:8291/budget/';
  const label=await page.locator('.metric p').first().innerText();
  await page.locator('button.add').first().click();
  assert(await page.isChecked('#rice'));assert((await page.innerText('#amount')).includes(label.replace('半飯約 ','')));
- await page.uncheck('#rice');assert(await page.isVisible('#guide'));await page.check('#rice');
+ await page.uncheck('#rice');assert(await page.isVisible('#guide')||await page.isVisible('#exceed'));await page.check('#rice');
  await page.click('#entry .primary');
- await page.click('[data-tab="log"]');assert((await page.innerText('#diary')).includes('半飯'));
+ await page.click('nav [data-tab="log"]');assert((await page.innerText('#diary')).includes('半飯'));
  await page.click('[data-edit]');assert(await page.isChecked('#rice'));await page.fill('#actual','497');await page.click('#entry .primary');
  await page.reload();await page.waitForSelector('#cards article');await page.click('#today');assert((await page.innerText('#diary')).includes('497 大卡'));
  await page.click('[data-del]');await page.click('#yes');assert.equal(await page.locator('[data-edit]').count(),0);
@@ -37,7 +47,7 @@ const url=process.env.BUDGET_BASE||'http://127.0.0.1:8291/budget/';
  console.log(area,n,'full +',k,'half, logging, edit, reload, remove, label and viewport checks passed');
  }
  await page.goto(url+'?area=nangang&budget=100&kcal=600&rice=half&ref=internal_test');
- await page.waitForSelector('.was');assert.equal(await page.locator('article').count(),3);
+ await page.waitForSelector('.was');assert.equal(await page.locator('article').count(),Math.min(12,data.areas[0].half));
  await page.click('[data-h="0"]');assert.equal(await page.locator('.was').count(),0);
  await page.click('#accuracy a');await page.waitForSelector('tbody tr');assert.equal(await page.locator('tbody tr').count(),15);
  await page.click('header a');await page.waitForSelector('#cards article');

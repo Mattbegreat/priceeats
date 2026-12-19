@@ -11,7 +11,7 @@ const document={getElementById:id=>els[id]??={value:'',getAttribute:()=>null,set
 const window={addEventListener(){}},location={search:''},localStorage={getItem(){return null}},fetch=()=>new Promise(()=>{});
 const source=read('app.js');
 const tests=`
-dishes=food;
+loading=false;dishes=food;
 $('order').value='walk';
 let checks=0;
 for(const [area,n,k] of [['南港',34,3],['內湖',37,10]]){
