@@ -56,6 +56,42 @@ for(const labeled of [true,false])for(const reducedOnly of [false,true]){
 assert(suggested>0);
 console.log(suggested,'single-step suggestions verified');
 
+const c={area:'南港',cap:100,heat:600,term:'泡菜牛丼（中碗）',category:'全部',labeled:false,reducedOnly:false};
+const item=id=>food.find(x=>x.k===id);
+const caps=capsFor(c,today());
+const trial=emptyAlternative(c);
+assert.equal(trial.offer.item.k,'N82');
+assert.equal(trial.offer.cost,99);
+assert.equal(trial.offer.hi,520);
+assert.match(trial.reason,/19 元/);
+assert.equal(emptyAlternative({...c,term:'未知品項'}),null);
+assert.equal(emptyAlternative({...c,cap:1}),null);
+assert.equal(emptyAlternative({...c,term:'鐵路滷肉飯'}).offer.hi,550);
+const drinkSwap=alternative(item('N82'),c,caps,{drink:100,p:99});
+assert(drinkSwap.same&&drinkSwap.halfRice&&drinkSwap.hi<=600);
+assert(!alternative(item('N82'),c,caps,{actual:800})?.same);
+assert.equal(alternative(item('N119'),c,caps,{drink:3000}),null);
+assert.equal(alternative(item('N119'),c,caps,{egg:true,p:250}),null);
+db.goal={cash:200,heat:1200};
+db.logs=[{day:today(),p:120,lo:500,hi:720,unknown:false}];
+const daily=capsFor(c,today());
+assert.equal(daily.cash,80);assert.equal(daily.heat,480);
+assert(daily.dailyCash&&daily.dailyHeat);
+db.logs[0].unknown=true;assert.equal(emptyAlternative(c),null);
+db.logs=[];db.goal={cash:0,heat:0};
+let offered=0,checked=0;
+for(const x of food)for(const cash of [1,80,100,150,Infinity])for(const heat of [300,500,600,Infinity])
+for(const labeled of [true,false]){
+  if(x.p<=cash&&x.high<=heat)continue;
+  checked++;
+  const offer=alternative(x,{...c,area:x.area,labeled},{cash,heat});
+  if(!offer)continue;
+  assert(offer.cost<=cash && offer.hi<=heat && offer.item.area===x.area);
+  if(offer.same)assert(offer.halfRice&&x.rice&&offer.cost===x.p);
+  if(labeled)assert(offer.marked);
+  offered++;
+}
+assert(offered>0);console.log(checked,'over-limit cases,',offered,'offers passed');
 console.log(checks,'filter combinations passed');
 `;
 eval(source+tests);

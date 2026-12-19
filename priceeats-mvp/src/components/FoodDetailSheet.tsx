@@ -6,7 +6,7 @@ import { foodShareText } from '@/lib/share';
 import { updatedLabel } from '@/lib/pricing/freshness';
 import { REPORT_LABEL, REPORT_TYPES, validateReport } from '@/lib/pricing/report';
 import { STATUS_LABEL } from '@/lib/pricing/verification';
-import type { FoodBase } from '@/lib/search/filter';
+import { search, type FoodBase } from '@/lib/search/filter';
 import { sameStoreAlternatives } from '@/lib/search/same-store';
 import type { Repository } from '@/repositories/types';
 import type { Dataset, FoodView, PriceVerification, ReportType, SearchParams } from '@/types';
@@ -84,6 +84,18 @@ export function FoodDetailSheet({
   const menuImages = data.menuImages.filter((m) => m.restaurant_id === restaurant.id);
   const alt = useMemo(() => sameStoreAlternatives(index, view, params), [index, view, params]);
 
+  const swap = useMemo(() => {
+    if (view.food.price <= params.budget) return null;
+    const veg = /素食|蔬食|無肉|蛋素|素肉|全素/;
+    const options = search(index, params).filter(
+      (b) => !veg.test(view.food.name) || veg.test(b.food.name),
+    );
+    const same = (b: FoodBase) => b.restaurant.id === view.restaurant.id;
+    const similar = (b: FoodBase) => b.categoryName === view.categoryName;
+    return options.find((b) => same(b) && similar(b)) ?? options.find(same)
+      ?? options.find(similar) ?? options[0] ?? null;
+  }, [index, view, params]);
+
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -154,6 +166,23 @@ export function FoodDetailSheet({
             </span>
           </div>
 
+          {food.price > params.budget && (
+            <div className="inspector-hint mt-3 rounded-xl border border-leader p-3">
+              <span className="inspector-portrait" aria-hidden="true" style={{ width: 40 }} />
+              <div className="min-w-0">
+                <p className="text-aux">超出預算 {food.price - params.budget} 元</p>
+                {swap ? (
+                  <button type="button" data-testid="inspector-swap" onClick={() => onSwitch(swap.food.id)}
+                    className="min-h-[44px] text-left text-[15px] font-bold text-store">
+                    {swap.restaurant.id === restaurant.id ? '同店可換' : swap.restaurant.name + ' · '}
+                    {swap.food.name}　${swap.food.price} ›
+                    <span className="block text-small">省 {food.price - swap.food.price} 元 · {walkOrKm(swap.distanceM)}</span>
+                  </button>
+                ) : <p className="text-small">附近暫時沒有符合條件的替代餐點。</p>}
+              </div>
+            </div>
+          )}
+
           <dl className="mt-3.5 flex flex-col gap-1.5 border-t border-leader pt-3 text-aux">
             <div className="flex items-center justify-between gap-3">
               <dt>價格更新</dt>
@@ -177,7 +206,7 @@ export function FoodDetailSheet({
             <ReportForm foodId={food.id} currentPrice={food.price} repo={repo} today={today} onReported={onReported} />
           )}
 
-          {(alt.within.length > 0 || alt.extra.length > 0) && (
+          {food.price <= params.budget && (alt.within.length > 0 || alt.extra.length > 0) && (
             <div className="mt-3.5 flex flex-col gap-0.5 border-t border-leader pt-3.5" data-testid="same-store">
               {alt.within.length > 0 && (
                 <>
