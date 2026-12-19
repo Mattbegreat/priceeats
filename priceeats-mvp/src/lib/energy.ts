@@ -45,6 +45,67 @@ for(const list of [mos,breakfast]){
   }
 }
 const norm=(s:string)=>s.normalize('NFKC').replace(/\s/g,'').replace(/鷄/g,'雞');
+// Direct links, including a brand-supplied table hosted by CSU. Aliases must
+// preserve the exact portion. An add-on or a full set needs its own evidence.
+const labelKinds=new Map<string,[string,string]>();
+const halfLabels=new Map<string,number>();
+function register(shop:RegExp,names:string[],value:number,src:string,url:string,g:string,kind:string,half?:number){
+  for(const n of names){
+    labels.push([shop,n,Math.round(value),src,url]);
+    const id=src+'|'+norm(n);
+    labelKinds.set(id,[g,kind]);
+    if(half)halfLabels.set(id,half);
+  }
+}
+const missEnergy:[string,number,number,number][]=[["香滷雞腿",602,488,51],["鹽烤鯖魚",542,429,316],["泡菜豬里肌",469,355,321],["水煮嫩雞胸",546,432,154],["蒜泥豬里肌",470,357,178],["麻香口水雞",578,465,250],["清滷牛腱",527,413,262],["日式壽喜牛便當",686,572,63],["照燒雞腿排",632,518,202],["鷹嘴豆咖哩",624,510,214],["菜飯餐盒",350,237,238]];
+for(const [name,full,half,id] of missEnergy){
+  register(/能量小姐|miss\s*energy/i,[...new Set([name,name.replace(/便當$/,'')])],full,'能量小姐',
+    'https://www.missenergy.com.tw/product_d.php?id='+id+'&lang=tw&tb=2','便當','便當',half);
+}
+const salt:[string,number,number][]=[
+  ['台式香蒜嫩雞胸',488,74],['迷香梅林嫩雞腿',520,69],['起司炙燒嫩雞胸',560,73],
+  ['泰味墨香嫩雞腿',520,108],['鐵板舒肥板腱牛',627.1,151],['經典泰式打拋豬',495,149],
+  ['義式香檸台灣鯛',459,62],['法式櫻桃嫩鴨胸',635.5,130],['台式蔥香手撕雞',509,65],
+  ['韓式泡菜梅花豬',550,64],['蔥香椒鹽松阪豬',495,58]
+];
+for(const [name,kcal,id] of salt){
+  register(/少點鹽/,[name,name+'餐盒'],kcal,'少點鹽','https://www.healthittaipei.com.tw/page/product/show.aspx?lang=TW&num='+id,'便當','便當');
+}
+const duck:[string,number][]=[["法式舒肥嫩雞胸餐盒",587],["醬烤無骨嫩雞腿餐盒",730],["超頂脆皮櫻桃鴨胸餐盒",601],["炙燒鮭魚菲力餐盒",555],["玉露清蒸鱸魚餐盒",480],["鴨男秘製紅燒牛腩餐盒",625],["鮮味鹽烤魷魚餐盒",473],["鴨男元氣紅燒嫩雞腿餐盒",730],["菇菇蔬食餐盒",315],["纖食能量餐盒",315]];
+for(const [name,kcal] of duck)register(/鴨男|duckman/i,[name],kcal,'鴨男','https://www.duckman.com.tw/menu','便當','便當');
+const subs:[string,number][]=[["嫩切雞肉",300],["照燒雞肉",362],["鮮嫩雞柳",324],["香烤雞肉",331],["火腿",317],["義大利牛肉丸",383],["燒烤牛肉",346],["墨西哥辣牛",320],["義大利經典",409],["百味俱樂部",325],["哈燒起司總匯",321],["鮪魚",507],["蛋沙拉",421],["素食蔬菜",250],["厚切嫩牛",366],["鷹嘴豆泥餅",425],["辣豆瓣嫩牛",460],["雙重起司厚牛",347],["墨西哥手撕豬",321]];
+for(const [name,kcal] of subs)register(/\bsubway\b/i,[name+'(6吋)'],kcal,'SUBWAY 台灣','https://subway.com.tw/GoWeb2/include/meals-nutrition.html','潛艇堡','早餐輕食');
+for(const [brand,n,kcal,src,url] of [...labels]){
+  if(/麥當勞|摩斯漢堡/.test(brand.source))labels.push([brand,n+'(單點)',kcal,src,url]);
+  if(/蛋白盒子/.test(brand.source)&&n.endsWith('餐盒')){
+    register(brand,[n.slice(0,-2)],kcal,src,url,'便當','便當');
+  }
+}
+const eight:[string,number][]=[["燙青菜",111.6],["黃金豆腐",101.6],["滷蛋",68],["涼拌豆腐(蠔油)",118.7],["涼拌豆腐(麻醬)",251],["古早味乾麵",353.6],["招牌乾麵",461],["麻醬乾麵",523.1],["紹辣乾麵",389.5],["古早味湯麵",273.6],["酸辣湯麵",447.4],["紅燒牛肉麵",512.8],["清燉牛肉麵",401.3],["麻辣牛肉湯麵",436.3],["旗魚花枝丸湯",92.7],["珍珠餛飩湯",157.5],["菜肉大餛飩湯",268.3],["酸辣湯",142.4],["玉米濃湯",181.5]];
+const eightUrl='https://osa.csu.edu.tw/var/file/69/1069/img/110/561214703.pdf';
+function eightLabels(names:string[],kcal:number){
+  const main=/麵|餃|牛湯/.test(names[0]);
+  register(/八方雲集/,names,kcal,'八方雲集（正修科大刊載）',eightUrl,main?'麵餃':'單點',main?'麵餃':'單點');
+}
+for(const [name,kcal] of eight)eightLabels(name==='招牌乾麵'?[name,name+'(微辣)']:[name],kcal);
+for(const [prefix,small,big,dumpling] of [['紅燒',247.8,326.8,519.6],['麻辣',240.5,319.5,512.3]] as const){
+  for(const [suffix,kcal,counts] of [
+    ['珍珠餛飩',small,['小顆10顆','10顆','珍珠10顆']],
+    ['菜肉大餛飩',big,['大顆6顆','6顆']],
+    ['餃',dumpling,['8顆招牌','8顆招']]
+  ] as const){
+    const title='牛湯'+suffix;
+    eightLabels(counts.flatMap(c=>[prefix+title+'('+c+')',title+'('+c+')('+prefix+')',title+'('+c+'/'+prefix+')']),kcal);
+  }
+}
+eightLabels(['酸辣湯餃(8顆招牌)','酸辣湯餃(8顆招)'],596.2);
+eightLabels(['玉米湯餃(8顆招牌)','玉米湯餃(8顆招)'],635.3);
+// A different university's table only lists single pieces. Keep these estimates
+// separate from directly published per-dish values.
+const perPiece:Record<string,number>={'招牌鍋貼':63.5,'韭菜鍋貼':59.5,'韓式辣味鍋貼':68.6,'咖哩鍋貼':67.2,'玉米鍋貼':58.8,
+  '招牌水餃':56.5,'韭菜水餃':52.4,'韓式辣味水餃':60.5,'咖哩水餃':60.2,'鮮蝦水餃':60.5,'玉米水餃':49.7};
+const pieceUrl='https://cmuhc.cmu.edu.tw/sites/cmuhc.cmu.edu.tw/files/imce/u184/%E4%B8%AD%E5%9C%8B%E9%86%AB%E8%97%A5%E5%A4%A7%E5%AD%B8%E5%93%A1%E7%94%9F%E9%A4%90%E5%BB%B3%E7%87%9F%E9%A4%8A%E6%A8%99%E7%A4%BA20240528.pdf#page=2';
+
 const byItem=new Map<string,typeof labels>();
 for(const row of labels){
   const key=norm(row[1]);
@@ -71,9 +132,18 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
   if(original&&!label)return {...original,rough:false};
   if(label){
     const [, ,kcal,src,url]=label;
-    const rice=/便當|餐盒/.test(name);
-    return {g:rice?'便當':name.includes('三明治')?'三明治':'漢堡',kind:rice?'便當':'早餐輕食',low:kcal,high:kcal,mid:kcal,
-      brand:true,src,url,rice,ricecal:rice?(original?.ricecal||280):0,rough:false,hint:'標準份量'};
+    const publishedHalf=halfLabels.get(src+'|'+norm(name));
+    const [g,kind]=labelKinds.get(src+'|'+norm(name))??[/便當|餐盒/.test(name)?'便當':name.includes('三明治')?'三明治':'漢堡',/便當|餐盒/.test(name)?'便當':'早餐輕食'];
+    const rice=kind==='便當'&&!(src==='鴨男'&&kcal<=315);
+    return {g,kind,low:kcal,high:kcal,mid:kcal,
+      brand:true,src,url,rice,publishedHalf,ricecal:publishedHalf?2*(kcal-publishedHalf):rice?(original?.ricecal||280):0,rough:false,hint:'標準份量'};
+  }
+  const byPiece=/八方雲集/.test(shop)&&!multi&&/^(.+?(?:鍋貼|水餃))\((\d{1,2})顆(?:,每顆\d+元)?\)$/.exec(n);
+  if(byPiece&&perPiece[byPiece[1]]&&Number(byPiece[2])>0){
+    const pcs=Number(byPiece[2]),each=perPiece[byPiece[1]],mid=Math.round(each*pcs);
+    return {g:'餃類',kind:'麵餃',low:Math.floor(mid*.8),high:Math.ceil(mid*1.2),mid,
+      brand:false,rough:false,rice:false,ricecal:0,d:20,src:'中國醫藥大學員生餐廳',url:pieceUrl,perPiece:true,
+      hint:'校園單顆參考值 '+each+' 大卡 × '+pcs+' 顆，不含沾醬。分店大小與用油可能不同'};
   }
   const has=(re:RegExp)=>re.test(n);
   // Recognize common Chinese counters without reading a restaurant name as a quantity.
@@ -89,27 +159,52 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
   const fatty=has(/(?<!舒)肥|五花|控肉|爌肉|焢肉|滷肉|魯肉|肉燥|油雞|松阪|培根|香腸/);
   const rich=has(/奶油|起司|焗|芝士|奶酥|美乃滋|麻醬|濃湯|花生|白醬|巧克力|塔塔|沙茶/);
   const meat=has(/雞|牛|羊|豬|肉|魚|蝦|鴨|鵝|排骨|海鮮|叉燒|里肌|鮪|鮭|鯖|小卷|蛤|鰻|火腿|培根|香腸|燒臘|豆腐|豆皮|豆包|排飯|豚/)&&!has(/無肉|肉湯麵|清湯麵|雞湯麵/);
-  const combo=has(/套餐|超值餐|附飲料|附湯|附餐|附紅茶|兒童餐|超值雙主餐|\+.*(茶|飲|湯|薯|蛋|飯|麵|堡|可樂|奶|咖啡|果汁)/);
+  const combo=/(?:套餐|超值餐|附飲料|附湯|附餐|附紅茶|兒童餐|超值雙主餐|\+.*(茶|飲|湯|薯|蛋|飯|麵|堡|可樂|奶|咖啡|果汁))/.test(n.replace(/\+白飯\d+(?:克|公克|g)/ig,''));
   const staple=has(/飯|餃|鍋貼|麵|米粉|粉絲|冬粉|河粉|米線|粿條|粄條|烏龍(?!茶)|丼|便當|弁當|餐盒|蛋餅|漢堡|三明治|吐司|定食|鍋物|拉麵|粥|主餐|堡|厚片|鬆餅|可樂餅|貝果|西多士|潛艇|土司|餅乾|燒餅/);
   const drink=!staple&&!combo&&has(/鮮奶|咖啡|拿鐵|可樂|美式咖啡|美式\(|雪碧|汽水|豆漿|米漿|可可|奶茶|紅茶|綠茶|青茶|烏龍茶|果汁|汁飲|冰沙|多多|檸檬水|柳橙汁|冬瓜茶|珍奶|氣泡水|礦泉水|啤酒|豆奶|燕麥奶|抹茶歐蕾|茶飲|茶$|茶\((冰|熱|大|中|小)\)/)&&!has(/茶葉蛋|茶泡|茶碗|茶凍|鬆餅|厚片|奶酥|蛋糕|冰淇淋|布丁/);
   const small=side||drink;
   const coef=fatty?120:has(/雞胸|魚片|蝦仁|白肉|鮪魚/)?55:75;
   const protein=meat?2.5:has(/蛋|豆|素|菇|蔬/)?1.5:0.7;
   let group='其他',kind='其他',base=0,ricecal=0,rough=multi||combo,spread=35,note='';
+  // Cooked plain rice in exchange portions. Only read weights attached to rice.
+  // https://www.cmuh.org.tw/HealthEdus/Detail?no=4799
+  const explicit=/(?:白飯|米飯|飯量|飯重|白米飯|配飯|附飯|飯[:約為(]|(?:便當|餐盒|[,、])飯|^飯)(?:約|為|重|:|\()?(\d{1,3})(?:公克|克|g)(?![a-z])/i.exec(n)
+    ??/(\d{1,3})(?:公克|克|g)(?:白飯|米飯|白米飯)/i.exec(n);
+  const grams=Number(explicit?.[1]);
+  const noRice=has(/無飯|不含飯|去飯|不附飯|不要飯|無米飯|無澱粉|菜代飯|飯換菜|不加飯|無白飯|不含白飯|飯換生菜|花椰菜米|去白飯|不要白飯/);
+  function riceUnits(grain:number){
+    if(noRice)return 0;
+    if(grams>=10&&grams<=800)return grams/50;
+    if(has(/半碗(?:白|米)?飯|飯半碗|飯量半碗|0\.5碗飯|1\/2碗飯/))return 2;
+    if(has(/四分之一碗飯|1\/4碗飯/))return 1;
+    if(has(/四分之三碗飯|3\/4碗飯/))return 3;
+    if(has(/一碗半飯|1\.5碗飯|飯一碗半/))return 6;
+    if(has(/半飯|飯半份|飯減半|飯量減半|飯少一半/))return grain/2;
+    if(has(/少飯|飯少|減飯|少一點飯/))return grain*.75;
+    if(has(/飯加量|飯加大|大飯|加飯|多飯|飯多/))return grain+1;
+    return grain;
+  }
+  const sizeRice=has(/飯加大|大碗白飯|小碗白飯/);
+  const soup=has(/玉米濃?湯|奶油濃湯/)?180:has(/酸辣湯|酸辣.*湯餃/)?140:
+    has(/豚骨|濃厚|叻沙|牛奶鍋|白湯|椰奶/)?190:has(/牛肉?湯|牛湯餃|紅燒|麻辣/)?100:
+    has(/清湯|清燉|蔬菜湯|昆布|清雞湯/)?40:80;
+  const broth=has(/不喝湯|沒喝湯|去湯|湯分開不喝/)?0:has(/湯喝一半|半份湯|半湯|喝半碗湯/)?soup/2:soup;
+  const brothNote='，湯底另估 '+broth+' 大卡';
   function portion(type:string,family:string,grain:number,pro:number,oil:number,veg:number,canReduce=false,sauce=0){
     group=type;kind=family;
+    let riceNote='';
     if(family==='便當'||(family==='飯類'&&canReduce)){
-      if(has(/無飯|不含飯|去飯|不附飯|不要飯|無米飯|無澱粉|菜代飯|飯換菜|不加飯|無白飯|不含白飯/)){
-        grain=0;canReduce=false;rough=true;
-      }else if(has(/半飯|飯半份|飯減半|飯量減半|半碗飯/)){
-        grain/=2;canReduce=false;
-      }
+      const units=riceUnits(grain);
+      if(noRice||units!==grain||grams>0||has(/半碗|半飯|減半|少飯|飯少/))canReduce=false;
+      grain=units;
+      if(noRice)rough=true;
+      else riceNote='飯量按熟飯約 '+Math.round(grain*50)+' 克。';
     }
     const fat=oil+(fried?1:0)+(rich?1:0);
     const extra=sauce+(fried?45:0);
     base=grain*70+pro*coef+fat*45+veg*25+extra;
     ricecal=canReduce?grain*70:0;
-    note=(grain===0&&family==='便當'?'未計白飯，替換配菜份量待確認。':'')+'主食 '+grain+' 份、豆魚蛋肉 '+pro+' 份、油脂 '+fat+' 份、蔬菜 '+veg+' 份'+(extra?'，醬汁或炸衣另估 '+extra+' 大卡':'');
+    note=riceNote+(grain===0&&noRice?'未計白飯，替換配菜份量待確認。':'')+'主食 '+grain+' 份、豆魚蛋肉 '+pro+' 份、油脂 '+fat+' 份、蔬菜 '+veg+' 份'+(extra?'，醬汁或炸衣另估 '+extra+' 大卡':'');
   }
   function item(type:string,family:string,kcal:number,why:string){group=type;kind=family;base=kcal;note=why}
   if(has(/^(加購|加點|加價|升級|加料|加一份|加大份量|單加|加肉|加菜|加蛋|加麵|加飯)/)&&!has(/套餐|組合/)){
@@ -125,7 +220,13 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     item('甜點','飲料甜點',has(/冰棒|布丁|愛玉/)?145:320,'一般單份甜品，糖量、餡料與配料未明');rough=true;
   }else if(has(/水餃|鍋貼|煎餃|蒸餃|湯餃|小籠包|小籠湯包|湯包/)&&!has(/麵|飯|冬粉/)){
     const pieces=count||(has(/每顆|單顆|一顆|每粒|一粒/)?1:side?3:8);
-    item('餃類','麵餃',(has(/鍋貼|煎餃/)?66:55)*pieces+(has(/湯餃/)?80:0),'假設 '+pieces+' 顆，依餡料及煎油浮動，不含沾醬');rough=rough||!count;
+    const inSoup=has(/湯餃|水餃湯/);
+    const filling=n.replace(/玉米濃?湯/,'');
+    const each=has(/鍋貼|煎餃/)?66:!inSoup?55:/韭菜/.test(filling)?58:/玉米|咖哩/.test(filling)?47:/鮮蝦/.test(filling)?52:55;
+    item('餃類','麵餃',each*pieces+(inSoup?broth:0),'按 '+pieces+' 顆、每顆約 '+each+' 大卡'+(inSoup?brothNote:'')+'，不含沾醬');
+    rough=rough||!count;
+  }else if(has(/湯底|鍋底/)&&!has(/套餐|附飯|附麵|附肉|含肉|火鍋料|麵|餃|飯|冬粉|米粉/)){
+    item('湯底','單點',broth,'按一人份湯汁估算，不含另點的肉菜與主食');rough=true;
   }else if(has(/壽司|軍艦|握鮨|散壽司|手卷|握壽司|花壽司|握り|海苔卷/)){
     const pcs=count||(has(/手卷/)?1:has(/盛合|拼盤|組合/)?8:2);
     item('壽司','飯類',pcs*(has(/手卷/)?165:fried||rich?95:66),'按 '+pcs+' 件估，醋飯、醬料和配料浮動');rough=rough||!count;
@@ -138,7 +239,13 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     }else portion('義式主食',has(/飯/)?'飯類':'麵餃',5,protein,3,1,false,110);
   }else if(has(/麵|冬粉|米粉|板條|粄條|河粉|米線|粿條|烏龍(?!茶)|粉絲|寬粉|涼皮|意粉|螺螄粉/) && !has(/麵包|麵茶|麵衣|麵糊|麵筋|加麵$|麵疙瘩湯底/)){
     const dry=has(/炒|拌|乾|涼|麻醬|炸醬/);
-    portion(dry?'乾拌或炒麵':'湯麵','麵餃',4.5,protein,dry?2.5:1,0.5,false,has(/豚骨|拉麵|麻辣|濃厚|叻沙/)?140:35);
+    if(dry)portion('乾拌或炒麵','麵餃',4.5,protein,2.5,0.5,false,has(/豚骨|拉麵|麻辣|濃厚|叻沙/)?140:35);
+    else{
+      const plain=has(/牛肉?湯麵|清湯麵|雞湯麵|陽春麵|酸辣湯麵|古早味湯麵/);
+      const add=has(/拉麵/)&&soup===80?broth*2:broth;
+      portion('湯麵','麵餃',plain?4:4.5,plain?0.5:protein,.5,.5);
+      base+=add;note+='，湯底另估 '+add+' 大卡';
+    }
   }else if(has(/珍珠堡/)){
     portion('米漢堡','早餐輕食',2.5,1.6,1.7,0.25,false,25);
   }else if(has(/蛋餅|蔥抓餅|蔥油餅|抓餅|捲餅/)){
@@ -154,17 +261,30 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     portion('粥品','飯類',2.7,protein,1,0.5);
   }else if(has(/炒飯|拌飯|燴飯|焗飯|蛋包飯|炊飯|煲仔飯/)){
     portion('炒拌飯類','飯類',5,protein,has(/炒飯/)?3:2,0.8,false,has(/蛋包|咖哩/)?100:20);
+  }else if(has(/^(?:(?:半|一|小|大|1|1\.5|0\.5|1\/4|1\/2|3\/4)碗|\d{1,3}(?:克|公克|g))?(?:白飯|米飯|白米飯|(?<=碗)飯|^飯(?=\d))(?:$|\(|\d|半碗|一碗|加大)/i)){
+    const units=riceUnits(has(/小碗/)?3:has(/大碗/)?6:4);
+    item('單份主食','單點',units*70,'白飯約 '+Math.round(units*50)+' 克，每 50 克約 70 大卡，含水量會影響熱量');
+    spread=grams>0?25:35;
   }else if(has(/^(白飯|白米飯|糙米飯|紫米飯|加飯|加麵|白米|白粥|王子麵|米飯)(\(|$)/)){
     portion('單份主食','單點',3,0,0,0);
   }else if(has(/便當|弁當|餐盒|定食|飯盒|飯包|盒餐|健康餐|自助餐|特餐/) || (!side&&category==='便當'&&!has(/單點|單品|湯$|加購/))){
     // Keep traditional/fried lunches separate from ordinary individual meal boxes.
     const box=has(/餐盒|健康餐|低脂餐|輕食餐/)&&!has(/特大|加大|雙主|雙拼|雙享|排骨|油炸|炸雞|雞排|控肉|焢肉|酥炸|三寶/);
-    portion('便當','便當',box?4:4.5,meat?3:2,box?1.5:2.5,1.5,!has(/無飯|不含飯|去飯|無米|低碳|減醣|沙拉|無澱粉|不要飯|菜代飯/),has(/雙拼|雙主|雙享/)?180:box?20:40);
+    const vegBox=has(/蔬食|素食|全素|蛋奶素|奶蛋素|純素|蔬菜|時蔬|鮮蔬|菜菜|菇菇|綜合菇|野菇|田園|菜飯餐盒|無肉|纖食/)
+      &&!has(/雞|鴨|鵝|牛|豬|羊|魚|蝦|海鮮|排骨|肉排|素肉|素排|素肚|植物肉|叉燒|火腿|香腸|控肉|炸|酥|油豆腐|百頁|百葉|天婦羅|雙拼|雙主|咖哩|焗烤/)&&!n.replace(/無肉/g,'').includes('肉');
+    if(vegBox){
+      const tofu=has(/豆腐|豆包|豆皮|豆干|豆乾|毛豆|豆類|豆排|杏鮑菇排/);
+      const light=has(/餐盒|健康餐|輕食|纖食|低脂|低醣|減醣|低碳/);
+      const eggs=has(/水煮蛋|煎蛋|炒蛋|滷蛋|溏心蛋/);
+      portion('蔬食餐盒','便當',light?3:4,(tofu?2:.5)+(eggs?1:0),light?1.5:2.5,2,!has(/低碳|減醣|低醣|沙拉/),15);
+    }else portion('便當','便當',box?4:4.5,meat?3:2,box?1.5:2.5,1.5,!has(/無飯|不含飯|去飯|無米|低碳|減醣|沙拉|無澱粉|不要飯|菜代飯/),has(/雙拼|雙主|雙享/)?180:box?20:40);
   }else if(has(/飯|丼|咖哩|蓋澆|鰻重|滷肉飯/)&&!has(/飯後|飯店|加飯/)){
     const braised=has(/滷肉飯|魯肉飯|肉燥飯|雞肉飯|火雞飯|瓜仔肉飯/);
     portion(has(/丼/)?'丼飯':'飯類','飯類',braised?3.5:4.5,braised?1.3:protein,1.5,braised?0.3:1,!has(/燴|拌|炒飯|壽司|捲|咖哩醬/),has(/咖哩|雙拼/)?140:40);
   }else if(has(/火鍋|小鍋|鍋物|涮涮|石頭鍋|壽喜燒|鍋$|麻辣燙|鍋\(/)){
     portion('鍋物','其他',3.5,4,3,2,false,140);rough=true;
+  }else if(has(/^(?:玉米濃湯|酸辣湯|清湯|昆布湯|蔬菜湯|豚骨湯|玉米湯|奶油濃湯)(?:$|\(|不喝湯|湯喝一半)/)){
+    item('湯品','單點',broth,'按一碗湯估算，濃稠度與實際喝湯量會影響熱量');
   }else if(has(/湯|羹|清燉|餛飩|抄手|雲吞/)&&!has(/湯匙/)){
     portion('湯羹與餛飩','單點',has(/餛飩|抄手|雲吞/)?2:has(/羹|濃湯/)?1:0,meat?1.8:1,1,0.5);rough=rough||!meat;
   }else if(has(/沙拉|沙律|生菜碗/)){
@@ -197,7 +317,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     else portion('同類粗估','其他',3,2,2,1);
     note='僅按菜單分類「'+category+'」與單點或主餐推算。'+note;
   }
-  const scale=drink||count?1:size;
+  const scale=drink||count||sizeRice||grams>0||group==='單份主食'&&has(/白飯|米飯/)?1:size;
   base*=scale;
   if(scale!==1)note+='，份量乘 '+scale;
   if(combo){base+=180;note+='，套餐另預留約 180 大卡，配餐內容待確認'}
