@@ -20,7 +20,8 @@ import { BottomNav, TopBar } from './BottomNav';
 import { FavoritesView } from './FavoritesView';
 import { FoodDetailSheet } from './FoodDetailSheet';
 import { DiaryView } from './DiaryView';
-import { TripView } from './TripView';
+import { WeeklyGuide } from './WeeklyGuide';
+import { currentPlan,endOf } from '@/lib/search/weekly';
 import { HomeView } from './HomeView';
 import type { LocSource } from './LocationPanel';
 import { ResultsView } from './ResultsView';
@@ -40,6 +41,8 @@ export function App() {
   const [comparing,setComparing] = useState(false);
   const activeSearch = useRef(false);
   const [today] = useState(() => new Date());
+  const [intro,showIntro]=useState(false);
+  const [recent,setRecent]=useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<ViewKey>('home');
   const [params, setParams] = useState<SearchParams>(DEFAULT_PARAMS);
@@ -65,6 +68,7 @@ export function App() {
   /** 更新狀態並同步到網址 (push 會多一筆歷史、replace 不會) */
 
   const commit = useCallback((next: Partial<UrlState>, mode: 'push' | 'replace' = 'replace') => {
+    if(next.view)showIntro(false);
     const merged: UrlState = { ...cur.current, ...next };
     const previousFood=cur.current.food;
     setComparing(!!merged.food && !!previousFood);
@@ -98,6 +102,8 @@ export function App() {
 
   useEffect(() => {
     const s = parseQuery(window.location.search);
+    const entry=new URLSearchParams(window.location.search);
+    showIntro(Array.from(entry.keys()).every(k=>k==='ref'));
     cur.current = s;
     setView(s.view);
     setParams(s.params);
@@ -109,6 +115,7 @@ export function App() {
       const p = parseQuery(window.location.search);
       setComparing(!!window.history.state?.peCompare);
       openedByPush.current = !!window.history.state?.peDetail;
+      showIntro(false);
       cur.current = p;
       setView(p.view);
       setParams(p.params);
@@ -306,6 +313,9 @@ export function App() {
     return base ? toView(base, params) : null;
   }, [foodId, index, params]);
 
+  useEffect(()=>{
+    if(detail)setRecent(old=>old[0]===detail.food.id?old:[detail.food.id,...old.filter(x=>x!==detail.food.id)].slice(0,8));
+  },[detail]);
   const loc = { source: locSource, note: locNote, locating, onUseGps: useGps, onPickPreset: pickPreset };
   const resultKey = buildQuery({ view: 'results', params, food: null });
   const shownCount = revealed.query === resultKey ? revealed.count : 3;
@@ -320,7 +330,9 @@ export function App() {
     setRevealed({ query: '', count: 3 });
     commit({view:'results', params:next, food:null, store:null},'push');
   };
-  const focusFlow = view === 'home' || view === 'results' || (desktop && view === 'store');
+  const firstQuiz=intro&&view==='home'&&!currentPlan(meals.book.plan,meals.day)&&(meals.book.quizUntil??'')<meals.day;
+  const reading=firstQuiz||view==='trip';
+  const focusFlow = reading || view === 'home' || view === 'results' || (desktop && view === 'store');
 
   let body: React.ReactNode;
   if (!ready)
@@ -331,6 +343,13 @@ export function App() {
         <AreaDirectory />
       </>
     );
+  else if (reading)
+    body = <WeeklyGuide meals={meals} params={params} repo={repo} onDiary={()=>go('diary')} onFind={findMeal}
+      onPlan={()=>{if(view!=='trip')commit({view:'trip',food:null,store:null})}}
+      onHome={()=>{
+        if(!currentPlan(meals.book.plan,meals.day))meals.save(b=>{b.quizUntil=endOf(meals.day)});
+        go('home');
+      }} />;
   else if (view === 'home')
     // 首頁不等資料：先選出發點和預算，結果在下一步再載入畫面
     body = (
@@ -353,12 +372,10 @@ export function App() {
       </>
     );
   else if (view === 'diary')
-    body = <DiaryView meals={meals} params={params} onFind={findMeal} />;
+    body = <DiaryView recent={recent} favs={favs} repo={repo} meals={meals} params={params} onFind={findMeal} />;
   else if (loadError)
     body = <StateMessage kind="error" text={`資料載入失敗：${loadError}`} actionLabel="重試" onAction={() => fetchData()} />;
   else if (!data || !index) body = <StateMessage kind="loading" text="載入餐點資料中…" />;
-  else if (view === 'trip')
-    body = <TripView meals={meals} index={index} onDiary={()=>go('diary')} onFind={findMeal} />;
   else if (view === 'results')
     body = (
       <ResultsView meals={meals} pool={pool} seed={seed+resultKey}
@@ -433,7 +450,7 @@ export function App() {
 
   return (
     <div className={`min-h-screen ${desktop ? 'pb-6' : 'pb-24'}${focusFlow ? ' focus-flow' : ''}`} data-focus-line={focusFlow ? linesAt(params)[0] ?? 'default' : undefined}>
-      {desktop && <TopBar view={view} onGo={go} favCount={favs.length} />}
+      {desktop && <TopBar view={reading?'trip':view} onGo={go} favCount={favs.length} />}
       {refreshing && data && !loadError && (
         <div role="status" className="bg-white px-5 py-1 text-center text-small font-bold">
           更新附近餐點中…
@@ -465,7 +482,7 @@ export function App() {
           }}
         />
       )}
-      {!desktop && view !== 'store' && <BottomNav view={view} onGo={go} favCount={favs.length} />}
+      {!desktop && view !== 'store' && <BottomNav view={reading?'trip':view} onGo={go} favCount={favs.length} />}
     </div>
   );
 }

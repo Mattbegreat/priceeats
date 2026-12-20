@@ -1,11 +1,15 @@
 'use client';
 
-import {useState} from 'react';
-import {ChevronLeft,ChevronRight,Plus} from 'lucide-react';
+import {useState,useEffect} from 'react';
+import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {offsetDay} from '@/lib/search/meal-picks';
 import {amount,undo,type Log} from '@/lib/storage/meal-book';
 import {daily,hasEnergy,manualEntry,periods} from '@/lib/storage/meal-day';
 import type {SearchParams} from '@/types';
+import {DiaryMenu,Origin,type DiaryContext} from './DiaryMenu';
+import {ShareJournal} from './ShareJournal';
+import {mealCenter} from '@/lib/energy-area';
+import {findArea} from '@/data/areas';
 import type {Meals} from './MealFlow';
 
 const range=(lo:number,hi:number)=> (lo===hi?lo:lo+'–'+hi)+' 大卡';
@@ -19,14 +23,14 @@ function EntryForm({meals,day,editor,close}:{meals:Meals;day:string;editor:Edito
   return <form className="journal-form" onSubmit={e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget);
-    const n=String(data.get('name')).trim();
+    const n=x?.k?x.n:String(data.get('name')).trim();
     if(!n){setInvalid(true);return}
     const id=x?.id??crypto.randomUUID();
     const values={n,slot:String(data.get('slot')),p:amount(String(data.get('paid'))),actual:Number(data.get('actual'))};
     if(meals.save(b=>manualEntry(b,day,id,values,!!x)))close();
   }}>
     <label>餐別<select name="slot" defaultValue={editor.slot}>{periods.map(t=><option key={t}>{t}</option>)}</select></label>
-    <label>餐點名稱<input required maxLength={120} name="name" readOnly={!!x?.k} defaultValue={x?.n} placeholder="例如，鮪魚蛋餅"/></label>
+    {!x?.k&&<label>餐點名稱<input required maxLength={120} name="name" readOnly={!!x?.k} defaultValue={x?.n} placeholder="例如，鮪魚蛋餅"/></label>}
     {invalid&&<p role="alert">請填餐點名稱</p>}
     <div className="journal-cols">
       <label>實付金額（元）<input inputMode="numeric" name="paid" pattern="[0-9]{1,5}|100000" defaultValue={x?.p??''} placeholder="可留空"/></label>
@@ -43,14 +47,30 @@ function EntryForm({meals,day,editor,close}:{meals:Meals;day:string;editor:Edito
   </form>
 }
 
-export function DiaryView({meals,params,onFind}:{meals:Meals;params:SearchParams;onFind:(p:SearchParams)=>void}){
+export function DiaryView({meals,params,onFind,repo,favs,recent}:DiaryContext&{meals:Meals;onFind:(p:SearchParams)=>void}){
   const {day:today,book,error}=meals;
+  const [picker,pick]=useState(false);
+  const [sharing,share]=useState(false);
   const [selected,setDay]=useState('');
   const day=selected||today;
   const [editor,edit]=useState<Editor|null>(null);
   const [goals,configure]=useState(false);
   const {cash,heat}=book.goal;
   const {logs,spent,unpaid,lo,hi,unknown,left,energy,caps}=daily(book,day);
+  useEffect(()=>{window.scrollTo(0,0)},[picker,editor,sharing]);
+  if(sharing)return <ShareJournal meals={meals} end={day} close={()=>share(false)}/>;
+  if(picker)return <DiaryMenu meals={meals} day={day} repo={repo} recent={recent} favs={favs} params={params}
+    close={()=>pick(false)} manual={slot=>{pick(false);edit({slot})}}/>;
+  if(editor){
+    const x=editor.entry;
+    const area=findArea(x?.area||book.menuArea?.[x?.k||'']||'')?.slug??mealCenter(params).center.slug;
+    return <section className="journal">
+      <div className="journal-row"><h1>{x?'這一餐':'自己記一餐'}</h1><small>{day}</small></div>
+      {x&&(x.k||x.shop)&&<Origin x={x} repo={repo} area={area}/>}
+      <EntryForm meals={meals} editor={editor} day={day} close={()=>edit(null)}/>
+      {error&&<p role="alert">未儲存，請確認瀏覽器允許本機儲存。</p>}
+    </section>
+  }
   const choose=(date:string)=>{
     if(date&&date<=today&&date>='1900-01-01'){setDay(date===today?'':date);edit(null)}
   };
@@ -89,20 +109,22 @@ export function DiaryView({meals,params,onFind}:{meals:Meals;params:SearchParams
       })}>用剩餘預算找餐 · {caps.budget??params.budget} 元{caps.kcal?' / '+caps.kcal+' 大卡':''}內</button>:
       !!(cash||heat)&&<small>{(cash&&unpaid)||(heat&&unknown)?'補齊缺少的資料後，就能用餘額找下一餐。':'餘額低於搜尋下限，暫不套用。'}</small>)}
     </div>
+    <button className="main-action" onClick={()=>pick(true)}>記一餐</button>
+    {!logs.length&&<div className="empty-day"><p>{day===today?'今天':'這天'}還沒記餐</p><small>從菜單選一道，就能帶入店名、價格和已知熱量。</small></div>}
     {periods.map(t=>{
       const rows=logs.filter(x=>periods.includes(x.slot)?x.slot===t:t==='點心');
+      if(!rows.length)return null;
       return <section key={t} className="journal-period">
-        <div className="journal-row"><h2>{t}</h2>
-          <button aria-label={'記錄'+t} onClick={()=>edit({slot:t})}><Plus size={17}/> 記一餐</button></div>
-        {!rows.length&&editor?.slot!==t&&<small>尚未記錄</small>}
+        <h2>{t}</h2>
         {rows.map(x=><button key={x.id} className="journal-entry" onClick={()=>edit({slot:t,entry:x})}>
-          <span>{x.n}<small>{x.shop&&x.shop+' · '}{hasEnergy(x)?(x.mode||'')+' '+range(x.lo,x.hi):'熱量待補'}</small></span>
-          <b>{x.p==null?'金額待補':x.p+' 元'}</b><ChevronRight size={16}/>
+          <span>{x.n}<small>{x.shop}</small><small>{hasEnergy(x)?(x.mode||'')+' '+range(x.lo,x.hi):'熱量待補'}</small></span>
+          <b>{x.p==null?'金額待補':x.p+' 元'}</b>
         </button>)}
-        {editor?.slot===t&&<EntryForm key={editor.entry?.id??'new'} meals={meals} editor={editor} day={day} close={()=>edit(null)}/>}
       </section>
     })}
-    <footer><small>共 {logs.length} 筆，僅保存在這個瀏覽器。點餐點可修改或刪除。</small>
+    <footer>
+      {book.logs.some(x=>x.day<=day&&x.day>=offsetDay(day,-6))&&<button className="source-link" onClick={()=>share(true)}>做一張我的美食週記</button>}
+      <small>紀錄只存於這個瀏覽器。{logs.length?'點餐點可查看來源與修改。':''}</small>
       <a href="/budget/?tab=log">完整紀錄與匯出 ›</a></footer>
   </section>
 }

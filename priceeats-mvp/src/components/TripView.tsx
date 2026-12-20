@@ -2,7 +2,7 @@
 
 import {useMemo,useState} from 'react';
 import Image from 'next/image';
-import {RefreshCw,NotebookPen} from 'lucide-react';
+import {RefreshCw} from 'lucide-react';
 import {walkMinutes} from '@/lib/geo/walk';
 import {dayTrips,tripParams} from '@/lib/search/day-trip';
 import {schedule,checked,offsetDay} from '@/lib/search/meal-picks';
@@ -24,7 +24,7 @@ function Stop({v,slot,meals,onDiary,day}:{v:FoodView;slot:'lunch'|'dinner';day:s
       {noon?'如果同桌有人想加點，先問這個價錢包含哪些配菜，再決定要不要多叫一份來分。':'如果要趕車，先問候位和出餐要多久。從座位回到月台，還得留一段時間走路、找車次和進站。'}</p>
     <small>從南港車站估步行 {walkMinutes(v.distanceM)} 分 · <a href={schedule(r)?.url} target="_blank" rel="noreferrer">核對{noon?'午餐':'晚餐'}時段 ↗</a><br/>{source(v)}</small>
     {day===meals.day&&(logging?<QuickLog meals={meals} v={v} slot={slot} onCancel={()=>log(false)} onDiary={onDiary}/>:
-      <button type="button" className="trip-log" onClick={()=>log(true)}><NotebookPen size={16}/> 吃過了，記{noon?'午餐':'晚餐'}</button>)}
+      <button type="button" className="trip-log" onClick={()=>log(true)}>吃過了，記{noon?'午餐':'晚餐'}</button>)}
   </>
 }
 export function TripView({meals,index,onDiary,onFind}:Actions&{index:FoodBase[];onFind:(p:SearchParams)=>void}){

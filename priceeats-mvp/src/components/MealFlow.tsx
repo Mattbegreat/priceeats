@@ -130,37 +130,53 @@ export function MealPicks({pool,meals,params,onParams,onOpen,seed,accent,count}:
   </section>
 }
 
-export function QuickLog({v,meals,slot,onCancel,onDiary}:{onDiary:()=>void;v:FoodView;meals:Meals;slot:Slot;onCancel:()=>void}){
+const mealSlots={breakfast:'早餐',lunch:'午餐',dinner:'晚餐',snack:'點心'};
+export type LogSlot=keyof typeof mealSlots;
+export function QuickLog({v,meals,slot,onCancel,onDiary,day=meals.day,cancelLabel='返回'}:{
+  onDiary:()=>void;v:FoodView;meals:Meals;slot:LogSlot;onCancel:()=>void;day?:string;cancelLabel?:string
+}){
   const [portion,setPortion]=useState('整份');
-  const [paid,setPaid]=useState('');
+  const [period,setPeriod]=useState(slot);
+  const [paid,setPaid]=useState(pendingReason(v.restaurant.name,v.food.name)?'':String(v.food.price));
   const [id,setId]=useState('');
   const [invalid,setInvalid]=useState(false);
   const [undone,setUndone]=useState(false);
   const saved=meals.book.logs.find(x=>x.id===id);
-  return <div className="pe-flow pe-log" role="region" aria-label="記一餐">
-    <div className="pe-line"><h2>{v.food.name}</h2><button onClick={onCancel}>回餐點</button></div>
-    <p>{shopTitle(v.restaurant.name)} · 今天{slots[slot].slice(0,2)}</p>
-    {saved?<div role="status" className="pe-line"><strong>已記錄 · {saved.p===null?'實付未填':saved.p+' 元'}</strong>
-      <button onClick={()=>{if(meals.save(b=>undo(b,id))){setId('');setUndone(true)}}}>撤銷本次</button></div>:
-    <form onSubmit={e=>{
+  const price=Number(paid);
+  const kcal=portion==='整份'?energyText(v):'';
+  return <section className="quick-meal" aria-label="確認記餐">
+    <small>{day===meals.day?'今天':day}　{mealSlots[period]}</small>
+    <h2>{v.food.name}</h2>
+    <p>{shopTitle(v.restaurant.name)}</p>
+    {saved?<div className="quick-done">
+      <p role="status">已記到{saved.slot} · {saved.p===null?'實付未填':saved.p+' 元'}</p>
+      <button className="main-action" onClick={onDiary}>查看食物日誌</button>
+      <button onClick={()=>{if(meals.save(b=>undo(b,id))){setId('');setUndone(true)}}}>撤銷本次</button>
+    </div>:<form onSubmit={e=>{
       e.preventDefault();
       try{amount(paid)}catch{setInvalid(true);return}
+      if(day>dailySeed())return;
       const uuid=crypto.randomUUID();
-      if(meals.save(b=>record(b,v,dailySeed(),slot,portion,paid,uuid))){setId(uuid);track('meal_logged')}
+      if(meals.save(b=>record(b,v,day,period,portion,paid,uuid))){setId(uuid);track('meal_logged')}
     }}>
+      <div className="quick-facts">
+        <p>{portion}</p><p>{kcal?(mealEnergy(v).brand?'品牌標示 ':'')+kcal:'熱量待補'}</p>
+      </div>
       {undone&&<p role="status">已撤銷本次紀錄</p>}
-      <label>份量<select value={portion} onChange={e=>setPortion(e.target.value)}>
-        {['整份','有減飯或份量不同','不記份量'].map(n=><option key={n}>{n}</option>)}
-      </select></label>
-      <p>{portion==='整份'&&energyText(v)?source(v):'這份餐點不計熱量'}</p>
-      <label>實付金額（元）<input autoFocus inputMode="numeric" value={paid} placeholder="可留空，表示未填" onChange={e=>{setPaid(e.target.value);setInvalid(false)}}/></label>
+      <button type="submit" className="main-action">{invalid?'請修正實付金額':!paid.trim()?'先記下，不填金額':price===v.food.price&&!pendingReason(v.restaurant.name,v.food.name)?'按菜單價 '+price+' 元記錄':'按實付 '+paid+' 元記錄'}</button>
+      <details>
+        <summary>修改金額、份量或餐別</summary>
+        <label>實付金額（元）<input inputMode="numeric" value={paid} placeholder="可留空" onChange={e=>{setPaid(e.target.value);setInvalid(false)}}/></label>
+        <label>份量<select value={portion} onChange={e=>setPortion(e.target.value)}>
+          {['整份','有減飯或份量不同','不記份量'].map(n=><option key={n}>{n}</option>)}
+        </select></label>
+        <label>餐別<select value={period} onChange={e=>setPeriod(e.target.value as LogSlot)}>
+          {Object.entries(mealSlots).map(([k,t])=><option key={k} value={k}>{t}</option>)}
+        </select></label>
+      </details>
       {invalid&&<p role="alert">請填 0 到 100,000 的整數，或留空</p>}
-      <button type="button" onClick={()=>{setPaid(String(v.food.price));setInvalid(false)}}>同菜單價 · {v.food.price} 元</button>
-      <button type="submit" className="btn-ink w-full">儲存這一餐</button>
     </form>}
-    {saved&&<button onClick={onDiary}>查看食物日誌 ›</button>}
     {meals.error&&<p role="alert">{warning}</p>}
-    <Balance meals={meals}/>
-    <p>只存在這個瀏覽器。無痕視窗關閉後可能清除。</p>
-  </div>
+    <button onClick={onCancel}>{cancelLabel}</button>
+  </section>
 }

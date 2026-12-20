@@ -140,7 +140,7 @@ export function FoodDetailSheet({ meals,pool,
         <button ref={closeRef} type="button" onClick={onClose} className="tap inline-flex items-center text-[15px] font-bold">
           {backLabel}
         </button>
-        <div className="ml-auto flex items-center gap-3">
+        <div hidden={logging}><div className="ml-auto flex items-center gap-5">
         <ShareButton icon location="food" className="link-carbon min-w-[44px] justify-center"
           getText={() => foodShareText(restaurant.name, food.name, food.price)} />
         <button
@@ -152,10 +152,10 @@ export function FoodDetailSheet({ meals,pool,
         >
           {isFav ? '已收藏' : '收藏'}
         </button>
-        </div>
+        </div></div>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-6 pt-2">
-        {logging&&<QuickLog onDiary={onDiary} key={food.id} meals={meals} v={view} slot={params.slot??'lunch'} onCancel={()=>setLogging(false)}/>}
+        {logging&&<QuickLog onDiary={onDiary} key={food.id} meals={meals} v={view} slot={params.slot??'lunch'} cancelLabel="回餐點" onCancel={()=>setLogging(false)}/>}
         <div hidden={logging} className="receipt !p-4">
           <div className="flex flex-col gap-1 break-words border-b border-leader pb-3.5">
             <h2 className="text-[20px] font-bold">{shopTitle(restaurant.name)}</h2>
@@ -180,25 +180,11 @@ export function FoodDetailSheet({ meals,pool,
             </span>
           </div>
 
-          {!restaurant.is_test_data&&<>
-            <p className="mt-2 text-small">{mealStatus(view,meals.day,params.slot??'lunch')} · 菜單 {verification&&freshness?updatedLabel(verification.verified_at,freshness):'待查'}
-              {h&&<a className="ml-2 underline" href={h.url} rel="noreferrer" target="_blank">餐期來源 ↗ {checked}</a>}</p>
-            {!energyText(view)&&<p className="text-small">熱量待查{pending?' · '+pending:''}</p>}
-            <details key={'compare'+food.id} className="pe-flow pe-compare">
-              <summary>不加預算，換一道</summary>
-              {choices.length===0&&<p>沒有符合相同條件且餐期已核對的替代餐點。</p>}
-              {choices.map(b=><button key={b.food.id} className="pe-line" onClick={()=>onSwitch(b.food.id)}>
-                <span>{b.food.name}<small>{storeKey(b.restaurant)===storeKey(restaurant)?'同店':shopTitle(b.restaurant.name)+' · '+walkOrKm(b.distanceM)}</small></span>
-                <span>${b.food.price}<small>{energyText(b)||'熱量待查'}</small></span>
-              </button>)}
-            </details>
-          </>}
           {!restaurant.is_test_data && !!energyText(view) && (
             <p className="mt-3 rounded-xl bg-[#eff8f3] px-3 py-2 text-[16px] font-bold text-store" data-testid="detail-energy">
               {estimate.brand ? '品牌標示' : estimate.rough ? '粗估' : '估算'} {estimate.brand ? estimate.mid : `${estimate.low}–${estimate.high}`} 大卡{isMultiServing(view) ? ' · 可能多人份' : ''}
             </p>
           )}
-          {!restaurant.is_test_data && !!energyText(view) && <MealAssist key={food.id} name={food.name} base={estimate} link={mealLink.toString()} />}
           {(food.price > params.budget || !!(params.kcal && energyText(view) && estimate.high > params.kcal)) && (
             <div className="inspector-hint mt-3 rounded-xl border border-leader p-3">
               <span className="inspector-portrait" aria-hidden="true" style={{ width: 40 }} />
@@ -216,6 +202,24 @@ export function FoodDetailSheet({ meals,pool,
             </div>
           )}
 
+          {!restaurant.is_test_data&&<>
+            <p className="mt-2 text-small">{mealStatus(view,meals.day,params.slot??'lunch')} · 菜單 {verification&&freshness?updatedLabel(verification.verified_at,freshness):'待查'}
+              {h&&<a className="ml-2 underline" href={h.url} rel="noreferrer" target="_blank">餐期來源 ↗ {checked}</a>}</p>
+            {!energyText(view)&&<p className="text-small">熱量待查{pending?' · '+pending:''}</p>}
+          </>}
+          <details key={'tools'+food.id} className="meal-tools">
+            <summary>換餐、試算與菜單來源</summary>
+          {!restaurant.is_test_data&&<>
+            <details key={'compare'+food.id} className="pe-flow pe-compare">
+              <summary>不加預算，換一道</summary>
+              {choices.length===0&&<p>沒有符合相同條件且餐期已核對的替代餐點。</p>}
+              {choices.map(b=><button key={b.food.id} className="pe-line" onClick={()=>onSwitch(b.food.id)}>
+                <span>{b.food.name}<small>{storeKey(b.restaurant)===storeKey(restaurant)?'同店':shopTitle(b.restaurant.name)+' · '+walkOrKm(b.distanceM)}</small></span>
+                <span>${b.food.price}<small>{energyText(b)||'熱量待查'}</small></span>
+              </button>)}
+            </details>
+          </>}
+          {!restaurant.is_test_data && !!energyText(view) && <MealAssist key={food.id} name={food.name} base={estimate} link={mealLink.toString()} />}
           <details key={food.id} className="mt-3 border-t border-leader">
           <summary className="min-h-[44px] cursor-pointer py-3 text-[15px] font-semibold text-carbon">菜單照片、價格來源與回報</summary>
           <dl className="mt-3.5 flex flex-col gap-1.5 border-t border-leader pt-3 text-aux">
@@ -303,6 +307,7 @@ export function FoodDetailSheet({ meals,pool,
               <div className="pe-flow"><SkipShop v={view} meals={meals}/>{meals.error&&<p role="alert">無法存取本機紀錄，未儲存變更。</p>}</div>
             </div>
           )}
+          </details>
         </div>
 
       </div>

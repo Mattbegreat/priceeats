@@ -31,9 +31,9 @@ export function BottomNav({ view, onGo, favCount }: Props) {
                 onClick={() => {
                   if (!active) onGo(target);
                 }}
-                className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[13px] font-semibold ${active ? 'text-brand' : 'text-carbon'}`}
+                className={`flex h-16 w-full flex-col items-center justify-center gap-1.5 text-[13px] font-semibold ${active ? 'text-brand' : 'text-carbon'}`}
               >
-                <Icon aria-hidden size={26} strokeWidth={active ? 2.4 : 1.8} />
+                <Icon aria-hidden size={21} strokeWidth={active ? 2.4 : 1.8} />
                 {label}
                 {target === 'favorites' && favCount > 0 && <span className="sr-only">，{favCount} 道</span>}
               </button>

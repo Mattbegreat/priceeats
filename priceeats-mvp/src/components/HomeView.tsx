@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { NotebookPen, BookOpen, Check, ChevronDown, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronDown, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { centerLabel, VISIBLE_PRESETS } from '@/data/centers';
 import { linesAt } from '@/lib/geo/station';
 import { withinWords } from '@/lib/geo/format';
@@ -91,8 +91,8 @@ export function HomeView({
           )}
           <p className="focus-helper">搜尋範圍：{withinWords(params.dist)}{params.cat !== '不限' && ` · ${params.cat}`}</p>
           <div className="journal-links">
-            <button type="button" onClick={()=>onRead('diary')}><NotebookPen size={18}/>食物日誌</button>
-            <button type="button" onClick={()=>onRead('trip')}><BookOpen size={18}/>一日旅行誌</button>
+            <button type="button" onClick={()=>onRead('diary')}>食物日誌</button>
+            <button type="button" onClick={()=>onRead('trip')}>一週旅行誌</button>
           </div>
         </form>
       </section>

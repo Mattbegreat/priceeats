@@ -168,3 +168,58 @@ describe('食物日誌與一日旅行誌',()=>{
     expect(dayTrips(rows,day,235,500,{[storeKey(a.restaurant)]:{name:'a',until:'2026-12-21'}})).toEqual([]);
   });
 });
+
+import {currentPlan,menuSuggestions,planWeek,weeklyPools,resolveWeek,sourceDish,type Answers} from '@/lib/search/weekly';
+import {asText,cardContent,shareable} from '@/lib/storage/journal-card';
+describe('每週測驗、菜單與我的週記',()=>{
+  const a:Answers={start:day,taste:'mix',budget:700,area:'nangang',dist:500};
+  const rows=[dish(0,'牛丼',89),dish(1,'豆皮烏龍麵',90),dish(2,'雞肉飯',130),dish(3,'蝦仁炒飯',150),dish(4,'烤肉飯',105),dish(9,'便宜炒飯',20)];
+  it('只排已核對的門市，預留餐費，假日不排，七天後重新測驗',()=>{
+    const pools=weeklyPools(rows,a,{});
+    const plan=planWeek(pools,a);
+    const week=resolveWeek(pools,plan);
+    expect(week).toHaveLength(7);
+    expect(plan.picks).toHaveLength(6);
+    expect(week.find(x=>x.day==='2026-12-25')?.v).toBeUndefined();
+    expect(week.every(x=>!x.v||x.v.food.name!=='便宜炒飯')).toBe(true);
+    expect(week.reduce((sum,x)=>sum+(x.v?.food.price??0),0)).toBeLessThanOrEqual(a.budget);
+    expect(currentPlan(plan,'2026-12-26')).toBe(true);
+    expect(currentPlan(plan,'2026-12-27')).toBe(false);
+    expect(planWeek(pools,a)).toEqual(plan);
+    expect(planWeek(pools,{...a,budget:89}).picks).toHaveLength(1);
+  });
+  it('不會跨區或越過口味、熱量和略過條件，重新載入不偷換餐點',()=>{
+    const noodle={...a,taste:'noodle' as const};
+    const pools=weeklyPools(rows,noodle,{});
+    const plan=planWeek(pools,noodle);
+    expect(plan.picks.length).toBeGreaterThan(0);
+    expect(plan.picks.every(x=>x.id===rows[1].food.id)).toBe(true);
+    for(const change of [{area:'neihu'},{kcal:1}]){
+      expect(planWeek(weeklyPools(rows,{...noodle,...change},{}),noodle).picks).toHaveLength(0);
+    }
+    const blocked=weeklyPools(rows,a,{[storeKey(rows[1].restaurant)]:{name:'x',until:'2026-12-28'}});
+    expect(resolveWeek(blocked,plan).every(x=>!x.v)).toBe(true);
+  });
+  it('可由舊帳本對回餐點，優先顯示本週、剛看過、吃過、收藏；不猜同名來源',()=>{
+    const b=emptyBook();
+    record(b,rows[0],day,'snack','整份','89','z');
+    expect(b.logs[0]).toMatchObject({foodId:rows[0].food.id,slot:'點心',area:'nangang',menuPrice:89});
+    const old={...b.logs[0],foodId:undefined,k:'pilot-id'};
+    expect(sourceDish(old,rows)).toBe(rows[0]);
+    expect(sourceDish(old,[...rows,rows[0]])).toBeUndefined();
+    const list=menuSuggestions(rows,'',[old],[rows[2].food.id],[rows[1].food.id],rows[3].food.id);
+    expect(list.slice(0,4).map(x=>x.label)).toEqual(['今日安排','剛看過','吃過','收藏']);
+    expect(menuSuggestions(rows,'すき家 牛丼',[],[],[])).toHaveLength(1);
+  });
+  it('分享只帶已選餐名、順序和心得，預設不含店址、金額、熱量或私人鏈結',()=>{
+    const b=emptyBook();
+    record(b,rows[0],day,'lunch','整份','89','a');
+    record(b,rows[1],day,'dinner','整份','90','b');
+    record(b,rows[4],offsetDay(day,-7),'lunch','整份','105','c');
+    const logs=shareable(b.logs,day);
+    const card=cardContent(logs,['b','c','a'],'慢慢吃',false);
+    expect(asText(card)).toBe('我的美食週記\n慢慢吃\n1. 豆皮烏龍麵\n2. 牛丼\n食價登錄 PriceEats');
+    expect(asText(cardContent(logs,['a'],'',true))).toContain('すき家');
+    expect(cardContent(logs,[],'',true).items).toEqual([]);
+  });
+});
