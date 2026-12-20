@@ -4,7 +4,7 @@
 
 ## 已核對與待核對
 
-[門市清單](meal-hours.tsv) 由 12/12 的 area-stats.json 八區公開範例取各區不同店點 ID。545 筆中 5 筆核過一般餐期、540 筆待查。這份範例沒有涵蓋即時資料庫全部門市。名單外一律不自動推薦。沒有即時庫存、例外營業保證、評分或評論數。
+[門市清單](meal-hours.tsv) 由 12/12 的 area-stats.json 八區公開範例取各區不同店點 ID。545 筆中 8 筆核過一般餐期、537 筆待查。這份範例沒有涵蓋即時資料庫全部門市。名單外一律不自動推薦。沒有即時庫存、例外營業保證、評分或評論數。
 
 | 門市 | 採用資料 |
 | --- | --- |
@@ -13,6 +13,9 @@
 | 点爭鮮南港 | [商場 A 棟 1F 電話](https://www.citylink.tw/?p=4949) 對 [品牌門市](https://www.sushiexpress.com.tw/location) 02-2785-2885，11:00 起，保守採至 21:00。排除 B 棟同名資料 |
 | 泰美利 | [店家提供時段](https://friendlystore.taipei/store/tw/pg1/4/company/8297) 11:30–20:30 |
 | 天天烤肉飯南港 | [官網](https://tian-tian-bento.com/) 週一至五 09:00–13:30、16:00–19:30，六 10:00–13:00，日及國定假日休息 |
+| 丸亀製麵松山 | [來源](https://www.citylink.tw/songshan/?p=8452) 每日共同區間 11:00–21:30 |
+| SUKIYA 忠孝復興 | [來源](https://www.sukiya-jp.com.tw/shoplist/index.html) 每日共同點餐區間 09:00–21:30 |
+| 雞湯大叔內湖 | [來源](https://www.opentable.com.tw/restaurant/profile/181631) 門市訂位頁每日 11:30–00:00 |
 
 ### 南港 B2
 
@@ -61,5 +64,18 @@
 - 問喜好、七天午餐總額、商圈。從台灣今天開始七天，依原始距離和已設的熱量上限篩選。只選已核對午餐的門市，含略過、指定主食與假日規則。優先保留後面幾天的餐費，再選不同餐點與店家。排不滿的原因直接說明。商圈沒有已核對午餐時段時，保留一般菜單與明確切換南港選項。測驗總額不改原有週一至週日帳本的目標。
 - 同一份本機帳本保存本期條件與菜單 ID，標價變動或資料失效時重新檢查，避免錯配。使用者確認後才會寫入食物日誌，預設按鈕明示按菜單價記錄。份量、實付與餐別可修改，空白金額與零元分開處理。原餐點可由日誌點開，舊資料僅做唯一匹配。
 - 日誌先查菜單，顯示最多三筆，包含今日安排、本次瀏覽、歷史與收藏。可搜尋店名和菜名，手動輸入留作備援。最近瀏覽僅在本頁記憶體。分開顯示菜單搜尋和自動推薦，搜尋不代表核實營業。
-- 個人美食週記從已記錄餐點選最多七筆，依勾選次序排版，心得可選填。分享圖片使用裝置端繪製的 1080 × 1350 PNG，預設不顯示店名，不自動填入日期、地址、熱量、金額或私人網址。系統分享由使用者觸發，另可下載圖片或複製貼文，沒有新增後端或分析事件。
+- 個人美食週記從已記錄餐點選最多七筆，依勾選次序排版，心得可選填。分享圖片使用裝置端繪製的 1080 × 1350 PNG，預設不顯示店名，不自動填入日期、地址、熱量、金額或私人網址。系統分享由使用者觸發，另可下載圖片或複製貼文。分享、下載與複製分別統計。
 - 互動參考 [Xbox 選單焦點順序](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/112)、[MyFitnessPal 最近與常用](https://support.myfitnesspal.com/hc/en-us/articles/360032622071-How-the-Recent-and-Frequent-lists-work) 與 [GOV.UK 分步問答](https://design-system.service.gov.uk/patterns/question-pages/)。
+
+## 三階段上線與回顧
+
+1. 先用 30 天驗證使用習慣，新增付費預算 0 元。飯麵偏好、價錢、距離、收藏與最近六天至今天的餐點都在瀏覽器處理。只讓模型寫開場，餐廳、步行時間、標價與熱量由資料和程式提供。清單及日誌可以獨立使用。
+2. 正式站近七個完整日活躍使用者達 1,000，檢查尖峰、實際生成成功率、額度與回訪。先評估同類文章共用、縮短輸出與離峰處理。月費 NT$1,200 是討論上限，未核可前維持免費版。
+3. 達 10,000 人時評估單篇成本、每次記餐成本、合作及付費意願。不自動啟用廣告、訂閱或提高 API 配額。
+
+### Cloudflare Pages
+
+- 正式專案 priceeats 的 Production 環境確認為 Workers Free，將 Workers AI 綁定為 AI，將專用空白 D1 資料庫綁定為 GUIDE_QUOTA，重新部署。保留既有建置設定。缺少任一綁定或預覽網域時使用本機文章。關閉時解除 AI 綁定並重新部署。
+- GET /api/weekly-guide 只回報 local 或 hybrid，表示綁定狀態，不代表推論成功。第一次成功需在全新瀏覽器以 ref=internal_test 完成測驗，確認 AI 導讀和重新整理後同一段文章。只有該 API 經過 Functions。
+- Workers AI 使用 @cf/google/gemma-4-26b-a4b-it，輸入限七個預設主食分類，最多 512 個輸出 token。D1 交易先占額度，UTC 每日最多 100 次，含失敗請求。裝置隨機代碼七天換一次，清資料或換裝置會視為新使用者。失敗、逾時、超額、文案不符規則時保留本機文章。額度是本站上限，帳戶其他應用可能先耗盡免費額度。
+- 以 GA4 正式站主機名篩選。以不重複使用者估算 guide_quiz_done / guide_quiz_view、guide_meal_logged / guide_saved、journal_share / meal_logged。分享是系統分享完成，不保證已發文。journal_download 與 journal_copy 另列。記餐事件不扣撤銷。guide_return_w2 只記首次存檔後第 7 至 13 天的首次回訪，對照已觀察滿 14 天的 guide_first，未做同群組對齊時只列人數。guide_empty、guide_local、guide_ai_ready、guide_ai_limit、guide_ai_fallback 用於觀察缺資料與導讀狀態。正式用量以 Cloudflare 控制台為準。

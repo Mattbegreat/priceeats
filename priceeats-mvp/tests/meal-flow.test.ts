@@ -174,6 +174,14 @@ import {asText,cardContent,shareable} from '@/lib/storage/journal-card';
 describe('每週測驗、菜單與我的週記',()=>{
   const a:Answers={start:day,taste:'mix',budget:700,area:'nangang',dist:500};
   const rows=[dish(0,'牛丼',89),dish(1,'豆皮烏龍麵',90),dish(2,'雞肉飯',130),dish(3,'蝦仁炒飯',150),dish(4,'烤肉飯',105),dish(9,'便宜炒飯',20)];
+  it('同額候選避開最近記過的同一道，保留每日預算和收藏偏好',()=>{
+    const x=dish(0,'雞肉飯'),y=dish(1,'蛋炒飯');
+    const pools=[{day,rows:[x,y]}];
+    const first=planWeek(pools,a).picks[0].id;
+    const log={day,n:'',id:'1',p:100,foodId:first,slot:'午餐'};
+    expect(planWeek(pools,a,[log],[first]).picks[0].id).not.toBe(first);
+    expect(planWeek(pools,{...a,budget:90},[],[first]).picks).toHaveLength(0);
+  });
   it('只排已核對的門市，預留餐費，假日不排，七天後重新測驗',()=>{
     const pools=weeklyPools(rows,a,{});
     const plan=planWeek(pools,a);

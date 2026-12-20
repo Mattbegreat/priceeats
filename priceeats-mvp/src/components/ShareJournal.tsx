@@ -1,6 +1,7 @@
 'use client';
 
 import {useRef,useState,useMemo,useEffect} from 'react';
+import {track} from '@/lib/analytics';
 import type {Meals} from './MealFlow';
 import {asText,cardContent,drawCard,shareable} from '@/lib/storage/journal-card';
 
@@ -33,13 +34,14 @@ export function ShareJournal({meals,end,start,close}:{meals:Meals;end:string;sta
     const a=document.createElement('a');
     a.href=url;a.download=image.name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
+    track('journal_download');
     tell('已請瀏覽器下載圖片，可自行貼到社群。');
   }
   async function send(){
     if(!image)return;
     try{
       if(navigator.share&&navigator.canShare?.({files:[image]})){
-        await navigator.share({files:[image]});
+        await navigator.share({files:[image]});track('journal_share');
       }else download();
     }catch(e){
       if((e as Error).name!=='AbortError')tell('此瀏覽器無法分享圖片，請改用下載。');
@@ -67,7 +69,7 @@ export function ShareJournal({meals,end,start,close}:{meals:Meals;end:string;sta
       <button disabled={!image} className="main-action" onClick={send}>分享週記圖片</button>
       <div className="journal-row"><button onClick={download} disabled={!image}>下載 PNG</button>
         <button onClick={async()=>{
-          try{await navigator.clipboard.writeText(text);tell('已複製週記文字')}catch{copy(true)}
+          try{await navigator.clipboard.writeText(text);track('journal_copy');tell('已複製週記文字')}catch{copy(true)}
         }}>複製貼文文字</button></div>
       {fallback&&<textarea aria-label="貼文文字" readOnly value={text} onFocus={e=>e.target.select()}/>}
       <small role="status">{status}</small></>:<p>請先選一道吃過的餐點。</p>}

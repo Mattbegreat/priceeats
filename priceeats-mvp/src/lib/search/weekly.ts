@@ -6,7 +6,7 @@ import {eligible,offsetDay,storeKey,type Skips} from './meal-picks';
 import type {Log} from '../storage/meal-book';
 
 export const tastes={mix:'飯麵都好',rice:'想吃飯',noodle:'想吃麵'};
-export type Answers={start:string;area:string;taste:keyof typeof tastes;budget:number;dist:number;kcal?:number};
+export type Answers={edition?:string;start:string;area:string;taste:keyof typeof tastes;budget:number;dist:number;kcal?:number};
 export type Plan=Answers & {picks:{day:string;id:string}[]};
 export const endOf=(start:string)=>offsetDay(start,6);
 export function currentPlan(p:Plan|undefined,day:string):p is Plan{
@@ -33,7 +33,9 @@ export function weeklyPools(index:FoodBase[],a:Answers,skips:Skips){
   });
 }
 type Pools=ReturnType<typeof weeklyPools>;
-export function planWeek(pools:Pools,a:Answers):Plan{
+export function planWeek(pools:Pools,a:Answers,logs:Log[]=[],favs:string[]=[]):Plan{
+  const recent=new Set(logs.filter(x=>x.day>=offsetDay(a.start,-6)&&x.day<=a.start).map(x=>x.foodId??x.k));
+  const liked=new Set(favs);
   const picks:Plan['picks']=[];
   const used=new Set<string>(), shops=new Map<string,number>();
   let prev='',last='',left=a.budget;
@@ -50,7 +52,8 @@ export function planWeek(pools:Pools,a:Answers):Plan{
       const shop=storeKey(v.restaurant);
       return Number(used.has(v.food.name))*1000+Number(shop===prev)*200+(shops.get(shop)??0)*25+
         Number(flavor(v.food.name)===last)*14+Math.abs(left/count-v.food.price)*0.05+
-        hash32(day+v.food.id)%11;
+        Number(recent.has(v.food.id))*18-Number(liked.has(v.food.id))*6+
+        hash32((a.edition??'')+day+v.food.id)%11;
     };
     const v=rows.filter(x=>x.food.price<=min+spare).sort((x,y)=>score(x)-score(y))[0];
     if(!v)continue;

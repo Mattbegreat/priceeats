@@ -21,6 +21,9 @@ export const hours: Record<string,Schedule> = {
  '0d63bb16-b3cd-491c-befc-0390deb5db5e':{name:'点爭鮮 CITYLINK南港店',url:'https://www.sushiexpress.com.tw/location',regular:[[660,1260]]},
  'c9333d2d-ab76-4f0c-9541-a6e420c434a8':{name:'泰美利',url:'https://friendlystore.taipei/store/tw/pg1/4/company/8297',regular:[[690,1230]]},
  'd5ced8ef-8543-47e4-8293-0f0e3c2072e0':{name:'天天烤肉飯（南港店）',url:'https://tian-tian-bento.com/',regular:[[540,810],[960,1170]],sat:[[600,780]],sun:[]},
+ '120b6ae3-6f9a-47e7-8fd8-950607365021':{name:'丸亀製麵 Citylink松山店 烏龍麵餐廳',url:'https://www.citylink.tw/songshan/?p=8452',regular:[[660,1290]]},
+ 'e182d032-e508-4366-bb31-9d1fda6b3272':{name:'すき家 SUKIYA 忠孝復興店',url:'https://www.sukiya-jp.com.tw/shoplist/index.html',regular:[[540,1290]]},
+ '9cbf0451-19db-4bf4-8a77-7b19544cb02c':{name:'雞湯大叔 內湖店',url:'https://www.opentable.com.tw/restaurant/profile/181631',regular:[[690,1440]]},
 };
 export function offsetDay(day:string,n:number){
   const dt=new Date(day+'T00:00:00Z');

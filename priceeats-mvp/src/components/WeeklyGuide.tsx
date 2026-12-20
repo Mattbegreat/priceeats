@@ -2,6 +2,10 @@
 
 import {useEffect,useMemo,useState} from 'react';
 import Image from 'next/image';
+import {track} from '@/lib/analytics';
+import {trackPlan} from '@/lib/weekly-metrics';
+import {topic} from '@/lib/guide-copy';
+import {introduction} from '@/lib/weekly-writer';
 import type {FoodView,SearchParams} from '@/types';
 import type {Repository} from '@/repositories';
 import {findArea} from '@/data/areas';
@@ -18,7 +22,8 @@ import {AreaSelect,useMenu} from './LocalMenu';
 import {mapUrl,menuUrl} from './DiaryMenu';
 import {FocusSkyline,FocusWordmark} from './FocusArtwork';
 
-type Props={repo:Repository;meals:Meals;params:SearchParams;onDiary:()=>void;onHome:()=>void;
+const coverage=['nangang','songshan','zhongxiao','neihu'];
+type Props={favs:string[];repo:Repository;meals:Meals;params:SearchParams;onDiary:()=>void;onHome:()=>void;
   onFind:(p:SearchParams)=>void;onPlan:()=>void};
 const short=(day:string)=>day.slice(5).replace('-','/')+' 週'+'日一二三四五六'[new Date(day+'T00:00Z').getUTCDay()];
 function Outing({repo,meals,onDiary,onFind,back}:Props&{back:()=>void}){
@@ -28,6 +33,7 @@ function Outing({repo,meals,onDiary,onFind,back}:Props&{back:()=>void}){
 }
 
 function Quiz({initial,onDone,onHome,back,outing}:{initial:Answers;onDone:(a:Answers)=>void;onHome:()=>void;back?:()=>void;outing:()=>void}){
+  useEffect(()=>{track('guide_quiz_view')},[]);
   const [step,jump]=useState(0);
   const [a,answer]=useState(initial);
   const [budget,price]=useState(String(initial.budget));
@@ -51,10 +57,11 @@ function Quiz({initial,onDone,onHome,back,outing}:{initial:Answers;onDone:(a:Ans
       </form>:<>
         <h1>這週在哪裡吃？</h1>
         <AreaSelect value={a.area} onChange={area=>answer({...a,area})}/>
+        {coverage.includes(a.area)&&a.area!=='nangang'&&<small>目前只核對了一家門市，這週可能會回到同一家店。</small>}
         <p>{tastes[a.taste]} · 七餐共 {a.budget} 元內 · {a.dist} 公尺內{a.kcal?' · 每餐 '+a.kcal+' 大卡內':''}</p>
-        {a.area!=='nangang'&&<small>這一區的午餐時段尚未核對，先提供一般菜單。可選南港車站體驗完整安排。</small>}
-        <button className="main-action" onClick={()=>onDone(a)}>{a.area==='nangang'?'生成我的一週旅行誌':'檢查這一區的午餐'}</button>
-        {a.area!=='nangang'&&<button onClick={()=>onDone({...a,area:'nangang'})}>改用南港車站生成</button>}
+        {!coverage.includes(a.area)&&<small>這一區的午餐時段尚未核對，先提供一般菜單。可選南港車站體驗完整安排。</small>}
+        <button className="main-action" onClick={()=>onDone(a)}>{coverage.includes(a.area)?'生成我的一週旅行誌':'檢查這一區的午餐'}</button>
+        {!coverage.includes(a.area)&&<button onClick={()=>onDone({...a,area:'nangang'})}>改用南港車站生成</button>}
       </>}
     </div>
     {step>0?<button onClick={()=>jump(step-1)}>上一題</button>:back?<button onClick={back}>保留原本的旅行誌</button>:<button onClick={outing}>讀南港一日散步篇</button>}
@@ -111,8 +118,16 @@ function Issue({props,answers,saved,redo,outing,share}:{
   const {meals,repo,onDiary,onFind}=props;
   const {index,waiting}=useMenu(repo,answers.area,answers.dist);
   const pools=useMemo(()=>weeklyPools(index??[],answers,meals.book.skips??{}),[index,answers,meals.book.skips]);
-  const week=useMemo(()=>saved??planWeek(pools,answers),[saved,pools,answers]);
+  const week=useMemo(()=>saved??planWeek(pools,answers,meals.book.logs,props.favs),[saved,pools,answers,meals.book.logs,props.favs]);
   const days=resolveWeek(pools,week);
+  const types=days.flatMap(x=>x.v?[topic(x.v.food.name)]:[]).join('|');
+  const [lead,setLead]=useState<{types:string;copy:string}>();
+  useEffect(()=>{
+    if(!saved||!types||types.split('|').length!==saved.picks.length)return;
+    let active=true;
+    void introduction(types.split('|')).then(copy=>{if(active&&copy)setLead({types,copy})});
+    return ()=>{active=false};
+  },[types,saved]);
   const count=days.filter(x=>x.v).length;
   const total=days.reduce((n,x)=>n+(x.v?.food.price??0),0);
   const planned=days.filter(x=>x.v&&meals.book.logs.some(l=>l.day===x.day&&sameMeal(l,x.v!))).length;
@@ -121,16 +136,17 @@ function Issue({props,answers,saved,redo,outing,share}:{
   const title=findArea(week.area)!.name;
   const [attempted,attempt]=useState(false);
   useEffect(()=>{
-    if(!index||!count||saved||attempted)return;
+    if(!index||saved||attempted)return;
+    if(!count){track('guide_empty');attempt(true);return}
     attempt(true);
-    if(meals.save(b=>{b.plan=week;delete b.quizUntil}))props.onPlan();
+    if(meals.save(b=>{b.plan=week;delete b.quizUntil})){trackPlan(week.start);props.onPlan()}
   },[index,count,week,saved,attempted,meals,props]);
   if(waiting)return waiting;
   return <article className="journal trip issue">
     <div className="journal-row"><strong className="trip-kicker">一週美食旅行誌</strong><button onClick={redo}>重做測驗</button></div>
     <small>{short(week.start)} — {short(last)}　·　{tastes[week.taste]}</small>
     {!count?<><h1>{title}的午餐<br/>還沒排進這一週</h1>
-      <p>{answers.area!=='nangang'?'這一區還沒有核對過午餐時段的門市。':'目前沒有符合預算、喜好和已核對時段的餐點。'}</p>
+      <p>{!coverage.includes(answers.area)?'這一區還沒有核對過午餐時段的門市。':'目前沒有符合預算、喜好和已核對時段的餐點。'}</p>
       <button className="main-action" onClick={()=>onFind({...lunchParams(week),budget:Math.max(1,Math.floor(week.budget/7))})}>查附近的一般菜單</button>
     </>:<>
       <h1>{title}的午休，<br/>{week.taste==='rice'?'沿著飯香散步':week.taste==='noodle'?'從一碗麵出發':'每天換個方向走'}</h1>
@@ -144,7 +160,7 @@ function Issue({props,answers,saved,redo,outing,share}:{
         <Image src="/nangang-station.jpg" alt="南港車站地下二樓大廳" width={867} height={650} unoptimized priority/>
         <figcaption>南港車站 B2　<a href="https://commons.wikimedia.org/wiki/File:Nangang_Station_Basement_View_202001.jpg">Wpcpey</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 縮放</figcaption>
       </figure>}
-      <p>拿一張白紙，把{title}畫在中央。從今天起，每吃完一餐，就把沿途最有印象的東西畫在旁邊。也許是一塊招牌、一段有樹蔭的路，或是一個終於記住的出口。等七天過去，這張紙就成了只有你讀得懂的午休地圖。</p>
+      {lead?.types===types?<p>{lead.copy} <small>AI 導讀</small></p>:<p>拿一張白紙，把{title}畫在中央。從今天起，每吃完一餐，就把沿途最有印象的東西畫在旁邊。也許是一塊招牌、一段有樹蔭的路，或是一個終於記住的出口。等七天過去，這張紙就成了只有你讀得懂的午休地圖。</p>}
       {week.area==='nangang'&&<p>在南港，第一個路標可以是車站大廳。把指向月台的箭頭留給趕車的人，今天跟著要去吃飯的方向走。遇到商場裡的店，先找棟別再找樓層，同一個站名底下，還有好幾條不同的路。</p>}
       {days.map(({day,v},i)=>v?<Passage key={day+v.food.id} day={day} v={v} i={i} previous={days[i-1]?.v} plan={week} meals={meals} onDiary={onDiary}/>:null)}
       {count<7&&<p>{days.filter(x=>!x.v).map(x=>short(x.day)).join('、')}先留給你自由安排。這幾天沒有同時符合條件又核對過時段的餐點。</p>}
@@ -168,7 +184,7 @@ export function WeeklyGuide(props:Props){
   if(mode==='share')return <ShareJournal meals={meals} start={initial.start} end={meals.day} close={()=>show('read')}/>;
   if(mode==='quiz'||(!saved&&!draft))return <Quiz initial={initial} onHome={props.onHome}
     back={saved?()=>{setDraft(undefined);show('read')}:undefined} outing={()=>show('day')}
-    onDone={a=>{setDraft({...a,start:meals.day});show('read')}}/>;
+    onDone={a=>{track('guide_quiz_done');setDraft({...a,start:meals.day,edition:Math.random().toString(36).slice(2)});show('read')}}/>;
   return <Issue props={{...props,onPlan:()=>{setDraft(undefined);props.onPlan()}}} answers={initial} saved={draft?undefined:saved}
     redo={()=>show('quiz')} outing={()=>show('day')} share={()=>show('share')}/>;
 }

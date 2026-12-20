@@ -20,6 +20,7 @@ import { BottomNav, TopBar } from './BottomNav';
 import { FavoritesView } from './FavoritesView';
 import { FoodDetailSheet } from './FoodDetailSheet';
 import { DiaryView } from './DiaryView';
+import {trackWeeklyReturn} from '@/lib/weekly-metrics';
 import { WeeklyGuide } from './WeeklyGuide';
 import { currentPlan,endOf } from '@/lib/search/weekly';
 import { HomeView } from './HomeView';
@@ -136,6 +137,7 @@ export function App() {
   const index = useMemo(() => (data ? buildIndex(data, today) : null), [data, today]);
   /** 同分店家每日輪替，跨日及回到前景時更新。 */
   const seed = meals.day;
+  useEffect(()=>{trackWeeklyReturn(seed)},[seed]);
   const skips = meals.book.skips;
   const results = useMemo(() => (index ? search(index, params, seed).filter(v=>
     matchesMood(v,params.mood) && (skips?.[storeKey(v.restaurant)]?.until??'') <= seed) : []), [index, params, seed, skips]);
@@ -344,7 +346,7 @@ export function App() {
       </>
     );
   else if (reading)
-    body = <WeeklyGuide meals={meals} params={params} repo={repo} onDiary={()=>go('diary')} onFind={findMeal}
+    body = <WeeklyGuide favs={favs} meals={meals} params={params} repo={repo} onDiary={()=>go('diary')} onFind={findMeal}
       onPlan={()=>{if(view!=='trip')commit({view:'trip',food:null,store:null})}}
       onHome={()=>{
         if(!currentPlan(meals.book.plan,meals.day))meals.save(b=>{b.quizUntil=endOf(meals.day)});

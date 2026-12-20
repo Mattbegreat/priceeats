@@ -157,7 +157,8 @@ export function QuickLog({v,meals,slot,onCancel,onDiary,day=meals.day,cancelLabe
       try{amount(paid)}catch{setInvalid(true);return}
       if(day>dailySeed())return;
       const uuid=crypto.randomUUID();
-      if(meals.save(b=>record(b,v,day,period,portion,paid,uuid))){setId(uuid);track('meal_logged')}
+      if(meals.save(b=>record(b,v,day,period,portion,paid,uuid))){setId(uuid);track('meal_logged');
+        if(meals.book.plan?.picks?.some(x=>x.day===day&&x.id===v.food.id))track('guide_meal_logged')}
     }}>
       <div className="quick-facts">
         <p>{portion}</p><p>{kcal?(mealEnergy(v).brand?'品牌標示 ':'')+kcal:'熱量待補'}</p>
