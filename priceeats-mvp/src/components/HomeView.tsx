@@ -23,11 +23,12 @@ export interface LocProps {
 }
 
 export function HomeView({
-  params, onParams, onSearch, isMock, loc, storeCount,
+  params, onParams, onSearch, onRead, isMock, loc, storeCount,
 }: {
   params: SearchParams;
   onParams: (p: Partial<SearchParams>) => void;
   onSearch: () => void;
+  onRead: (v:'diary'|'trip') => void;
   isMock: boolean;
   storeCount: number | null;
   loc: LocProps;
@@ -88,9 +89,10 @@ export function HomeView({
               <a className="focus-quiet" data-testid="meal-budget" href={`/budget/?${meal}`}>依餐名找餐、試算半飯 ›</a>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-1">
           <p className="focus-helper">搜尋範圍：{withinWords(params.dist)}{params.cat !== '不限' && ` · ${params.cat}`}</p>
-          <a className="focus-quiet !text-sm" href={`/budget/?${meal}&tab=log`}>用餐紀錄 ›</a>
+          <div className="journal-links">
+            <button type="button" onClick={()=>onRead('diary')}>食物日誌</button>
+            <button type="button" onClick={()=>onRead('trip')}>一週旅行誌</button>
           </div>
         </form>
       </section>

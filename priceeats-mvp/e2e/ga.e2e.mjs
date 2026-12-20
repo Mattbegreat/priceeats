@@ -164,7 +164,7 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     await context.close();
   });
 
-  it('舊版分享網址含 area 與 ref：直接開結果，且各送一次 page_view 與 search', async () => {
+  it('舊版分享網址含 area 與 ref：直接開結果只送 page_view，不算主動搜尋', async () => {
     const { context, page, cap } = await openReal('?view=results&area=nangang&budget=100&ref=share', { viewport: { width: 390, height: 844 } });
     await page.getByTestId('focus-results').waitFor();
     assert.equal(await page.getByTestId('center-text').innerText(), '南港車站附近');
@@ -172,7 +172,7 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     assert.equal(await page.getByTestId('store-card').count(), 3);
     await settle(page);
     assert.deepEqual(named(cap, 'page_view').map((e) => e.params.page_path), ['/?view=results']);
-    assert.deepEqual(named(cap, 'search').map((e) => [e.params.ref, e.params.area]), [['share', '南港車站']]);
+    assert.equal(named(cap, 'search').length, 0);
     assert.equal(named(cap, 'found_meal').length, 0);
     await context.close();
   });
@@ -207,13 +207,13 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     await page.getByTestId('drawer-apply').click();
     await settle(page);
     const s = named(cap, 'search');
-    assert.deepEqual(s.map((e) => [e.params.ref, e.params.budget, e.params.dist]), [['none', 80, 500], ['none', 80, 1000]]);
+    assert.deepEqual(s.map((e) => [e.params.ref, e.params.budget, e.params.dist]), [['none', 80, 1000]]);
     await context.close();
 
     const far = await openReal('?view=results&lat=25.0143&lng=121.4627');
     await far.page.getByTestId('result-summary').waitFor();
     await settle(far.page);
-    assert.equal(named(far.cap, 'search')[0].params.area, 'other');
+    assert.equal(named(far.cap, 'search').length, 0);
     await far.context.close();
   });
 

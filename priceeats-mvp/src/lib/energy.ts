@@ -91,7 +91,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
   const meat=has(/雞|牛|羊|豬|肉|魚|蝦|鴨|鵝|排骨|海鮮|叉燒|里肌|鮪|鮭|鯖|小卷|蛤|鰻|火腿|培根|香腸|燒臘|豆腐|豆皮|豆包|排飯|豚/)&&!has(/無肉|肉湯麵|清湯麵|雞湯麵/);
   const combo=has(/套餐|超值餐|附飲料|附湯|附餐|附紅茶|兒童餐|超值雙主餐|\+.*(茶|飲|湯|薯|蛋|飯|麵|堡|可樂|奶|咖啡|果汁)/);
   const staple=has(/飯|餃|鍋貼|麵|米粉|粉絲|冬粉|河粉|米線|粿條|粄條|烏龍(?!茶)|丼|便當|弁當|餐盒|蛋餅|漢堡|三明治|吐司|定食|鍋物|拉麵|粥|主餐|堡|厚片|鬆餅|可樂餅|貝果|西多士|潛艇|土司|餅乾|燒餅/);
-  const drink=!staple&&!combo&&has(/鮮奶|咖啡|拿鐵|可樂|美式咖啡|美式\(|雪碧|汽水|豆漿|米漿|可可|奶茶|紅茶|綠茶|青茶|烏龍茶|果汁|汁飲|冰沙|多多|檸檬水|柳橙汁|冬瓜茶|珍奶|氣泡水|礦泉水|啤酒|豆奶|燕麥奶|抹茶歐蕾|茶飲|茶$|茶\((冰|熱|大|中|小)\)/)&&!has(/茶葉蛋|茶泡|茶碗|茶凍|鬆餅|厚片|奶酥|蛋糕|冰淇淋|布丁/);
+  const drink=!/啤酒花魷魚|單片|披薩|茄串/.test(n)&&!staple&&!combo&&has(/鮮奶|咖啡|拿鐵|可樂|美式咖啡|美式\(|雪碧|汽水|豆漿|米漿|可可|奶茶|紅茶|綠茶|青茶|烏龍茶|果汁|汁飲|冰沙|多多|檸檬水|柳橙汁|冬瓜茶|珍奶|氣泡水|礦泉水|啤酒|豆奶|燕麥奶|抹茶歐蕾|茶飲|茶$|茶\((冰|熱|大|中|小)\)/)&&!has(/茶葉蛋|茶泡|茶碗|茶凍|鬆餅|厚片|奶酥|蛋糕|冰淇淋|布丁/);
   const small=side||drink;
   const coef=fatty?120:has(/雞胸|魚片|蝦仁|白肉|鮪魚/)?55:75;
   const protein=meat?2.5:has(/蛋|豆|素|菇|蔬/)?1.5:0.7;
@@ -112,7 +112,9 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     note=(grain===0&&family==='便當'?'未計白飯，替換配菜份量待確認。':'')+'主食 '+grain+' 份、豆魚蛋肉 '+pro+' 份、油脂 '+fat+' 份、蔬菜 '+veg+' 份'+(extra?'，醬汁或炸衣另估 '+extra+' 大卡':'');
   }
   function item(type:string,family:string,kcal:number,why:string){group=type;kind=family;base=kcal;note=why}
-  if(has(/^(加購|加點|加價|升級|加料|加一份|加大份量|單加|加肉|加菜|加蛋|加麵|加飯)/)&&!has(/套餐|組合/)){
+  if((/pizza|披薩/i.test(shop)&&has(/單片/))||has(/茄串|魷魚圈/)&&!staple){
+    item('單點','單點',200,'份量待查');rough=true;
+  }else if(has(/^(加購|加點|加價|升級|加料|加一份|加大份量|單加|加肉|加菜|加蛋|加麵|加飯)/)&&!has(/套餐|組合/)){
     item('加購','單點',has(/飯|麵/)?165:has(/蛋/)?75:has(/肉/)?175:95,'按單一加購品項推估，不含主餐');rough=true;
   }else if(drink){
     const ml=Number(n.match(/(\d{2,4})(?:ml|毫升|cc)/i)?.[1]||0);
@@ -121,7 +123,7 @@ export function energy(shop:string,name:string,category:string,side:boolean,mult
     const per=plain?0:has(/奶|珍|可可|拿鐵|冰沙/)?65:has(/豆漿|豆奶/)?40:38;
     item('飲料','飲料甜點',volume*per/100+(has(/珍珠|波霸|椰果|珍奶/)?100:0),'按 '+volume+' ml 試算，糖量、冰量與配料可能不同');
     spread=55;rough=true;
-  }else if(!staple&&has(/冰淇淋|霜淇淋|甜甜圈|布丁|蛋糕|豆花|仙草|愛玉|剉冰|雪花冰|甜湯|紅豆湯|綠豆湯|湯圓|西米露|奶酪|可麗露|派$|麻糬|冰棒/)){
+  }else if(!staple&&!has(/茄串|魷魚圈/)&&has(/冰淇淋|霜淇淋|甜甜圈|布丁|蛋糕|豆花|仙草|愛玉|剉冰|雪花冰|甜湯|紅豆湯|綠豆湯|湯圓|西米露|奶酪|可麗露|派$|麻糬|冰棒/)){
     item('甜點','飲料甜點',has(/冰棒|布丁|愛玉/)?145:320,'一般單份甜品，糖量、餡料與配料未明');rough=true;
   }else if(has(/水餃|鍋貼|煎餃|蒸餃|湯餃|小籠包|小籠湯包|湯包/)&&!has(/麵|飯|冬粉/)){
     const pieces=count||(has(/每顆|單顆|一顆|每粒|一粒/)?1:side?3:8);

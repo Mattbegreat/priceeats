@@ -127,7 +127,7 @@ describe('M4-6 加到主畫面 (manifest)', () => {
   const m = JSON.parse(read('public/manifest.webmanifest'));
   it('名稱、standalone、主題色、start_url', () => {
     expect(m.name).toContain('PriceEats');
-    expect(m.short_name).toBe('PriceEats');
+    expect(m.short_name).toBe('食價登錄');
     expect(m.display).toBe('standalone');
     expect(m.theme_color).toBe('#FFFFFF');
     expect(m.background_color).toBe('#FFFFFF');

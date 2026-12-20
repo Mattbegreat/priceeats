@@ -53,7 +53,7 @@ $('maybe').disabled=!limit;
 if(!limit)$('maybe').checked=false;
 }
 const range=(l,h)=>l===h?String(l):l+'–'+h;
-const price=x=>'$'+x.toLocaleString('zh-TW');
+const price=x=>x==null?'實付未填':'$'+x.toLocaleString('zh-TW');
 // All suggestions use the same selection rules as the visible list.
 function criteria(){
   return {area:db.area, cap:noCashCap?Infinity:+$('cash').value, heat:limit,
@@ -67,7 +67,7 @@ function groupsFor(c) {
     (!term||normalize(x.s+x.n+x.area+x.g).includes(term)));
   if(page==='saved')return {full:matching.filter(x=>db.fav.includes(x.k))
     .sort((a,b)=>db.fav.indexOf(a.k)-db.fav.indexOf(b.k)),border:[],reduced:[]};
-  const pool=matching.filter(x=>x.area===c.area&&(!x.extraItem||c.includeExtra||c.term||x.kind===c.category)&&x.p<=c.cap&&(!c.labeled||x.brand));
+  const pool=matching.filter(x=>(!x.hiddenEnergy||!c.heat)&&x.area===c.area&&(!x.extraItem||c.includeExtra||c.term||x.kind===c.category)&&x.p<=c.cap&&(!c.labeled||x.brand));
   const full=pool.filter(x=>!c.heat||x.high<=c.heat);
   const border=c.heat?pool.filter(x=>x.low<=c.heat&&x.high>c.heat):[];
   const reduced=c.heat&&!c.labeled?pool.filter(x=>x.rice&&x.high>c.heat&&
@@ -102,14 +102,14 @@ const reduce=page==='find'&&half, shown=calc(x,1,reduce,false,0);
 let fav=db.fav.includes(x.k),cross=page==='find'&&!reduce&&limit&&x.high>limit;
 return `<article><div class="line"><button class="name" data-meal="${x.k}">${esc(x.n)}</button><button class="favorite" data-fav="${x.k}" aria-pressed="${fav}" aria-label="${fav?'取消收藏':'收藏'}${esc(x.n)}">${icon('heart')}</button></div>
 <div class="line"><span class="store">${esc(x.s)}</span><span class="walk">${icon('walk')}${walkText(x)}</span></div>
-<div class="badges">${x.brand&&!reduce?'<span class="pill checked">品牌標示</span>':''}${cross?'<span class="pill caution">可能超出</span>':''}${x.multi?'<span class="pill">可能多人份</span>':''}</div>
+<div class="badges">${x.hiddenEnergy?'<span class="pill">品項或熱量待核對</span>':''}${x.brand&&!reduce?'<span class="pill checked">品牌標示</span>':''}${cross?'<span class="pill caution">可能超出</span>':''}${x.multi?'<span class="pill">可能多人份</span>':''}</div>
 ${reduce?'<p class="was">整份 '+range(x.low,x.high)+' 大卡・減飯約少 '+Math.round(x.ricecal/2)+' 大卡</p>':''}
 <div class="metric"><div><strong>${price(x.p)}</strong>${x.rough&&!reduce&&(!limit||page==='saved')?'':`<p>${reduce?'半飯約 ':x.brand?'':x.rough?'粗估 ':'約 '}${range(shown.lo,shown.hi)} 大卡</p>`}</div><button class="add" data-meal="${x.k}">${icon('plus')}記一餐</button></div></article>`
 }
 // Compare the upper end of each estimate. A missing cap is Infinity, never zero.
 function capsFor(c, dayKey) {
   const goal=db.goal, used=totals(dayKey);
-  const dayCash=goal.cash ? goal.cash-used.p : Infinity;
+  const dayCash=goal.cash&&!used.unpaid ? goal.cash-used.p : Infinity;
   const dayHeat=goal.heat && !used.unknown ? goal.heat-used.hi : Infinity;
   return {cash:Math.min(c.cap,dayCash), heat:Math.min(c.heat||Infinity,dayHeat),
     dailyCash:dayCash<c.cap, dailyHeat:dayHeat<(c.heat||Infinity),
@@ -186,7 +186,7 @@ function emptyAlternative(c){
     Number(normalize(a.n)===normalize(c.term))||Number(b.p<=caps.cash)-Number(a.p<=caps.cash)||
     a.p-b.p||a.high-b.high)[0];
   const notes=overBudget(source.p,source.low,source.high,caps);
-  if(!notes.length)return null;
+  if(!notes.length||source.hiddenEnergy)return null;
   if(source.multi||source.extraItem)return null;
   const offer=alternative(source,c,caps);
   if(!offer)return null;
@@ -246,7 +246,7 @@ function applyClue(){
 }
 function render(reset=true){
 if(loading&&page!=='log'){sliders();return}
-$('spent').textContent=price(totals(today()).p);
+const summary=totals(today());$('spent').textContent=price(summary.p)+(summary.unpaid?' · '+summary.unpaid+' 筆未填':'');
 if(page==='log'){diary();return}
 if(reset)take=3;sliders();$('options').textContent=$('options').getAttribute('aria-expanded')==='true'?'收起篩選':kind==='全部'?'更多篩選':kind;const list=filterDishes();
 $('cards').innerHTML=list.slice(0,take).map(dishCard).join('')||emptyPanel();
@@ -259,7 +259,7 @@ if(t==='log')day=today();selectBtns('nav button',d=>d.tab===page);render();windo
 function modal(title,html){
 sheet.innerHTML='<div class="modal"><div class="line"><h2>'+esc(title)+'</h2><button class="close" data-close aria-label="關閉">'+icon('close')+'</button></div>'+html+'</div>';sheet.setAttribute('aria-label',title);if(!sheet.open)sheet.showModal();sheet.scrollTop=0
 }
-function totals(date){return db.logs.filter(x=>x.day===date).reduce((a,x)=>({lo:a.lo+x.lo,hi:a.hi+x.hi,p:a.p+x.p,unknown:a.unknown+Number(x.unknown)}),{lo:0,hi:0,p:0,unknown:0})}
+function totals(date){return db.logs.filter(x=>x.day===date).reduce((a,x)=>({lo:a.lo+x.lo,hi:a.hi+x.hi,p:a.p+(x.p??0),unpaid:a.unpaid+Number(x.p==null),unknown:a.unknown+Number(x.unknown)}),{lo:0,hi:0,p:0,unpaid:0,unknown:0})}
 function calc(x,portion,rice,egg,drink){
 const cut=rice&&x.rice?Math.round(x.ricecal/2):0,margin=x.brand?Math.ceil(cut*.35):0;
 const step=(n,addon)=>Math.max(0,Math.round((n-cut)*portion))+(egg?addon:0)+drink;
@@ -279,7 +279,8 @@ function pendingEstimate(k){
   }catch{return null}
 }
 function meal(k,edit,copy,original=null){
-const x=lookup[k],pre=edit||copy||{rice:page==='find'&&half&&!!x?.rice},isNew=!edit,unit=x?.units||[],custom=!x;
+const row=lookup[k];
+const x=row?.hiddenEnergy||(edit||copy)?.portion===null||(edit||copy)?.unknown?undefined:row,pre=edit||copy||(row?.hiddenEnergy?{n:row.n,shop:row.s}:null)||{rice:page==='find'&&half&&!!x?.rice},isNew=!edit,unit=x?.units||[],custom=!x;
 const adjusted=x&&pre.adjusted, estimateRow=adjusted?{...x,...adjusted,rice:false,ricecal:0,brand:false}:x;
 let body=custom?'':`<p class="gray meal-store">${esc(x.s)}</p>
 <details class="evidence"><summary>菜單與熱量依據</summary>
@@ -291,7 +292,7 @@ if(adjusted){
 }
 modal(adjusted?adjusted.n:x?x.n:edit?'編輯紀錄':'自訂一餐',body+`<form id="entry">
 ${custom?'<label for="title">餐點名稱</label><input id="title" required maxlength="60" value="'+esc(pre.n)+'" placeholder="例如：早上的豆漿">':''}
-<div class="fields main-fields">${custom?`<div><label for="actual">自填整餐大卡</label><input type="number" min="1" max="30000" id="actual" inputmode="numeric" placeholder="${custom?'可以留空':'取代試算'}" value="${pre.actual||''}"></div>`:`<div><label for="portion">吃了多少</label><select id="portion"><option value="1">整份</option><option value=".75">四分之三</option><option value=".5">半份</option><option value=".25">四分之一</option><option value="1.5">一份半</option><option value="2">兩份</option></select></div>`}<div><label for="cost">實付金額（元）</label><input id="cost" type="number" required min="0" max="100000" inputmode="numeric" value="${pre.p??(adjusted?.other?'':x?.p)??''}"></div>
+<div class="fields main-fields">${custom?`<div><label for="actual">自填整餐大卡</label><input type="number" min="1" max="30000" id="actual" inputmode="numeric" placeholder="${custom?'可以留空':'取代試算'}" value="${pre.actual||''}"></div>`:`<div><label for="portion">吃了多少</label><select id="portion"><option value="1">整份</option><option value=".75">四分之三</option><option value=".5">半份</option><option value=".25">四分之一</option><option value="1.5">一份半</option><option value="2">兩份</option></select></div>`}<div><label for="cost">實付金額（元）</label><input id="cost" type="number" required min="0" max="100000" inputmode="numeric" value="${'p' in pre?(pre.p??''):(adjusted?.other?'':x?.p)??''}"></div>
 </div>
 ${custom?'':`<details class="entry-more" id="extras" ${pre.rice||pre.egg||pre.drink||pre.actual?'open':''}><summary>${x.rice&&!adjusted?'飯量、':''}加購與自填熱量</summary>
 <div class="modes">${x.rice&&!adjusted?'<label><input type="checkbox" id="rice" '+(pre.rice?'checked':'')+'>飯減半</label>':''}<label><input type="checkbox" id="egg" ${pre.egg?'checked':''}>多一顆蛋</label></div>
@@ -309,13 +310,13 @@ if(x)$('portion').value=String(pre.portion||1).replace(/^0\./,'.');
 const hr=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:'Asia/Taipei'}).format(new Date()));
 $('slot').value=pre.slot||(hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'點心');
 function read(){
-let portion=+($('portion')?.value||1),rice=!!$('rice')?.checked,egg=!!$('egg')?.checked,drink=+($('drink')?.value||0),actual=+$('actual').value,p=+$('cost').value;
+let portion=+($('portion')?.value||1),rice=!!$('rice')?.checked,egg=!!$('egg')?.checked,drink=+($('drink')?.value||0),actual=+$('actual').value,p=$('cost').value===''?null:+$('cost').value;
 let val=actual?{lo:actual,hi:actual}:x?calc(estimateRow,portion,rice,egg,drink):{lo:0,hi:0};
 let mode=actual?'自填':custom?'熱量待補':adjusted?'份量估算':x.brand&&portion===1&&!rice&&!egg&&!drink?'品牌標示':x.rough?'粗估':'估算';
 if(x)$('adjust').textContent=(rice?'每份少約 '+Math.round(x.ricecal/2)+' 大卡，再乘食用比例。':'')+(egg?'加蛋另估約 75 大卡。':'')+'飲料與加蛋各計一次，實付金額含加購。';
 $('when').textContent=($('date').value===today()?'今天':$('date').value||'請選日期')+' · '+$('slot').value+'　更改';
 const notes=[];
-const draft={k:k||'',adjusted:adjusted||null,n:x?estimateRow.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual};
+const draft={portionNote:custom?pre.portionNote||'':undefined,shop:pre.shop||row?.s||'',k:k||'',adjusted:adjusted||null,n:x?estimateRow.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion:custom&&k?null:portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual};
 if(actual&&!custom)notes.push('自填熱量已包含整餐與加項');
 const guide=$('guide');
 guide.innerHTML='';
@@ -367,22 +368,22 @@ function diary(){
 const v=totals(day),r=db.logs.filter(x=>x.day===day),goal=db.goal;
 const remain=(amount)=>amount<0?'超過 '+Math.abs(amount):'剩餘 '+amount;
 const balance=()=>!goal.heat?'未設每日上限':v.unknown?'有餐點待補，暫不計餘額':v.lo>goal.heat?'超過 '+range(v.lo-goal.heat,v.hi-goal.heat)+' 大卡':v.hi>goal.heat?'可能已超過上限':'剩餘 '+range(goal.heat-v.hi,goal.heat-v.lo)+' 大卡';
-const canSearch=day===today()&&(goal.cash||goal.heat)&&(!goal.cash||goal.cash-v.p>=1)&&(!goal.heat||(!v.unknown&&goal.heat-v.hi>=300));
+const canSearch=!(goal.cash&&v.unpaid)&&day===today()&&(goal.cash||goal.heat)&&(!goal.cash||goal.cash-v.p>=1)&&(!goal.heat||(!v.unknown&&goal.heat-v.hi>=300));
 $('diary').innerHTML=`<div class="line wrapline"><h1>用餐紀錄</h1><input aria-label="檢視日期" type="date" id="browseDay" value="${day}" max="${today()}"></div>
-<div class="totals"><div class="panel"><div class="row">${icon('wallet')}已花費</div><strong class="summary">${price(v.p)}</strong><p class="gray">${goal.cash?remain(goal.cash-v.p)+' 元':'未設每日上限'}</p></div>
+<div class="totals"><div class="panel"><div class="row">${icon('wallet')}已花費</div><strong class="summary">${price(v.p)}</strong><p class="gray">${v.unpaid?'已知花費 · '+v.unpaid+' 筆未填':goal.cash?remain(goal.cash-v.p)+' 元':'未設每日上限'}</p></div>
 <div class="panel"><div class="row">${icon('flame')}已知熱量</div><strong class="summary">${v.unknown&&v.unknown===r.length?'待補':range(v.lo,v.hi)+' 大卡'}</strong><p class="gray">${balance()}</p></div></div>
 <div class="line wrapline"><button class="add" id="goals">每日預算設定</button>${canSearch?'<button id="fromGoal" class="primary">用剩餘預算找餐</button>':''}</div>
 ${v.unknown?'<p class="muted">'+v.unknown+' 筆未計入熱量。</p>':''}
 ${canSearch?'<p class="muted">找餐依剩餘預算下限篩選。</p>':''}
 <div class="line"><h2>${day===today()?'今天':day} · ${r.length} 筆</h2><button data-custom class="primary">${icon('plus')}自訂一餐</button></div>
-<div class="records">${r.map(x=>`<article><small>${esc(x.slot)} · ${esc(x.mode)}</small><h3>${esc(x.n)}</h3><p class="gray">${esc(x.adjusted?.other?'自訂餐點':lookup[x.k]?.s||'自訂餐點')} ${x.k?'・'+x.portion+' 份':''}${x.rice?'・半飯':''}${x.egg?'・加蛋':''}${x.drink?'・含飲料':''}</p><div class="line wrapline"><strong>${price(x.p)}${x.unknown?'':' · '+range(x.lo,x.hi)+' 大卡'}</strong><div class="row"><button data-again="${x.id}">再記</button><button data-edit="${x.id}">編輯</button><button data-del="${x.id}" class="danger">移除</button></div></div></article>`).join('')||'<div class="empty">這天還沒有紀錄。<button class="add" data-tab="find">到附近找餐</button></div>'}</div>
+<div class="records">${r.map(x=>`<article><small>${esc(x.slot)} · ${esc(x.mode)}</small><h3>${esc(x.n)}</h3><p class="gray">${esc(x.adjusted?.other?'自訂餐點':x.shop||lookup[x.k]?.s||'自訂餐點')} ${x.portionNote?'・'+esc(x.portionNote):x.k&&x.portion?'・'+x.portion+' 份':''}${x.rice?'・半飯':''}${x.egg?'・加蛋':''}${x.drink?'・含飲料':''}</p><div class="line wrapline"><strong>${price(x.p)}${x.unknown?'':' · '+range(x.lo,x.hi)+' 大卡'}</strong><div class="row"><button data-again="${x.id}">再記</button><button data-edit="${x.id}">編輯</button><button data-del="${x.id}" class="danger">移除</button></div></div></article>`).join('')||'<div class="empty">這天還沒有紀錄。<button class="add" data-tab="find">到附近找餐</button></div>'}</div>
 <details class="entry-more"><summary>歷史紀錄與匯出</summary><div class="line wrapline"><h2>最近有紀錄的日期</h2><button class="add" id="export" ${db.logs.length?'':'disabled'}>匯出全部紀錄</button></div>
-${[...new Set(db.logs.map(x=>x.day))].sort().reverse().slice(0,7).map(d=>{let a=totals(d);return '<button class="line wrapline" style="width:100%" data-day="'+d+'"><span>'+d+'</span><span>'+price(a.p)+' · '+(a.hi?range(a.lo,a.hi)+' 大卡':'')+(a.unknown?' 待補 '+a.unknown+' 筆':'')+'</span></button>'}).join('')}
+${[...new Set(db.logs.map(x=>x.day))].sort().reverse().slice(0,7).map(d=>{let a=totals(d);return '<button class="line wrapline" style="width:100%" data-day="'+d+'"><span>'+d+'</span><span>'+price(a.p)+(a.unpaid?' · '+a.unpaid+' 筆未填':'')+' · '+(a.hi?range(a.lo,a.hi)+' 大卡':'')+(a.unknown?' 待補 '+a.unknown+' 筆':'')+'</span></button>'}).join('')}
 <p class="tinted gray">紀錄與收藏只存在這個瀏覽器。換裝置不會同步，清除網站資料前請先匯出。</p></details>`;
 $('browseDay').onchange=e=>{if(e.target.value&&e.target.value<=today()){day=e.target.value;diary()}};
 $('goals').onclick=()=>{modal('每日預算設定',`<form id="budgetForm"><p>自訂每天的預算。留空即可取消該項上限。</p><label for="maxCash">金額（元）</label><input id="maxCash" type="number" min="1" max="100000" value="${goal.cash||''}"><label for="maxHeat">熱量（大卡）</label><input id="maxHeat" type="number" min="1" max="30000" value="${goal.heat||''}"><div class="actions"><button class="primary">儲存設定</button></div></form>`);$('budgetForm').onsubmit=e=>{e.preventDefault();db.goal={cash:+$('maxCash').value,heat:+$('maxHeat').value};save();sheet.close();diary()}};
 if(canSearch)$('fromGoal').onclick=()=>{reset();setCash(goal.cash?goal.cash-v.p:0);limit=goal.heat?Math.min(1600,Math.floor((goal.heat-v.hi)/50)*50):0;tab('find');msg('已套用剩餘預算')};
-$('export').onclick=()=>{const lines=[['日期','餐別','店名','品項','實付金額','大卡下限','大卡上限','依據','食用份數','半飯','加蛋','飲料大卡'],...db.logs.map(x=>[x.day,x.slot,x.adjusted?.other?'':lookup[x.k]?.s||'',x.n,x.p,x.unknown?'':x.lo,x.unknown?'':x.hi,x.mode,x.k?x.portion:'',x.rice?'是':'否',x.egg?'是':'否',x.drink])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/^([\s]*[+@=\-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='食價登錄-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('export').onclick=()=>{const lines=[['日期','餐別','店名','品項','實付金額','大卡下限','大卡上限','依據','食用份數','半飯','加蛋','飲料大卡'],...db.logs.map(x=>[x.day,x.slot,x.adjusted?.other?'':x.shop||lookup[x.k]?.s||'',x.n,x.p??'',x.unknown?'':x.lo,x.unknown?'':x.hi,x.mode,x.portionNote||(x.k?x.portion??'':''),x.rice?'是':'否',x.egg?'是':'否',x.drink])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/^([\s]*[+@=\-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='食價登錄-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 }
 function reset(){$('includeExtra').checked=false;setCash(0);half=false;kind='全部';$('q').value='';limit=0;$('maybe').checked=$('official').checked=false;$('order').value='walk'}
 function expandCap(which){

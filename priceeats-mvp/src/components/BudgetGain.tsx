@@ -1,3 +1,4 @@
+import {pendingReason,review} from '@/lib/search/menu-review';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import snapshot from '@/data/budget-gains.json';
 import { AREA_DIST_M, type AreaInfo } from '@/data/areas';
@@ -23,7 +24,7 @@ function NewStores({ rows, area }: { rows: Gain['added']; area: AreaInfo }) {
             className="flex items-center gap-2 py-3 hover:text-brand" aria-label={s.name + '，查看 120 元內菜單'}>
             <div className="min-w-0 flex-1 break-words">
               <div className="font-bold leading-snug">{s.name}</div>
-              <div className="mt-0.5 text-aux">{s.dish}</div>
+              <div className="mt-0.5 text-aux">{pendingReason(s.name,s.dish)||review(s.name,s.dish)?.[0]?'歷史價格，品項待核對':s.dish}</div>
               <div className="mt-1 text-small text-carbon">步行約 {s.walk} 分鐘 · {s.month ? '菜單 ' + s.month : '菜單日期待確認'}</div>
             </div>
             <span className="amount whitespace-nowrap text-brand">${s.price}</span>

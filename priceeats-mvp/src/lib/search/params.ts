@@ -11,7 +11,7 @@ export const QUICK_BUDGETS = [50, 100, 150, 200] as const;
 export const SLIDER_MIN = 30;
 export const SLIDER_MAX = 500;
 export const SLIDER_STEP = 10;
-export const VIEWS: ViewKey[] = ['home', 'results', 'map', 'upload', 'favorites', 'store'];
+export const VIEWS: ViewKey[] = ['home', 'results', 'map', 'upload', 'favorites', 'store', 'diary', 'trip'];
 export const SORTS: SortKey[] = ['budget', 'price', 'distance', 'rating'];
 export const SORT_LABEL: Record<SortKey, string> = {
   budget: '最貼近預算',
@@ -62,7 +62,9 @@ const numStr = (min: number, max: number) =>
     .pipe(z.number().min(min).max(max));
 
 const querySchema = z.object({
-  view: z.enum(['home', 'results', 'map', 'upload', 'favorites', 'store']).catch('home'),
+  view: z.enum(['home', 'results', 'map', 'upload', 'favorites', 'store', 'diary', 'trip']).catch('home'),
+  slot: z.enum(['breakfast','lunch','dinner']).optional().catch(undefined),
+  mood: z.enum(['full','soup','light']).optional().catch(undefined),
   kcal: numStr(300, 1600).pipe(z.number().int().multipleOf(50)).optional().catch(undefined),
   budget: numStr(1, 2000).pipe(z.number().int()).catch(DEFAULT_PARAMS.budget),
   cat: z
@@ -96,7 +98,7 @@ export interface UrlState {
 export function parseQuery(search: string, real: boolean = IS_REAL_DATA): UrlState {
   const sp = new URLSearchParams(search);
   const raw: Record<string, string | undefined> = {};
-  for (const k of ['view', 'budget', 'kcal', 'cat', 'dist', 'sort', 'minRating', 'sides', 'multi', 'lat', 'lng', 'food', 'store', 'ref']) {
+  for (const k of ['view', 'slot', 'mood', 'budget', 'kcal', 'cat', 'dist', 'sort', 'minRating', 'sides', 'multi', 'lat', 'lng', 'food', 'store', 'ref']) {
     const v = sp.get(k);
     if (v !== null) raw[k] = v;
   }
@@ -113,6 +115,7 @@ export function parseQuery(search: string, real: boolean = IS_REAL_DATA): UrlSta
     view: q.view,
     params: {
       budget: q.budget,
+      ...(q.slot && {slot:q.slot}), ...(q.mood && {mood:q.mood}),
       ...(q.kcal ? { kcal: q.kcal } : {}),
       cat: q.cat as CategoryFilter,
       dist: q.dist,
@@ -136,6 +139,8 @@ export function buildQuery(state: UrlState): string {
   const d = DEFAULT_PARAMS;
   if (state.view !== 'home') sp.set('view', state.view);
   if (p.budget !== d.budget) sp.set('budget', String(p.budget));
+  if (p.slot) sp.set('slot',p.slot);
+  if (p.mood) sp.set('mood',p.mood);
   if (p.kcal) sp.set('kcal', String(p.kcal));
   if (p.cat !== d.cat) sp.set('cat', p.cat);
   if (p.dist !== d.dist) sp.set('dist', String(p.dist));

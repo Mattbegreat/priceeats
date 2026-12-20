@@ -4,6 +4,7 @@ import { FocusWordmark } from './FocusArtwork';
 import { useState } from 'react';
 import { ChevronLeft, ChevronDown, ChevronUp, CornerUpRight } from 'lucide-react';
 import type { LineCode } from '@/data/stations';
+import { shopTitle } from '@/lib/search/menu-review';
 import { googleMapsDirectionsUrl } from '@/lib/geo/maps-url';
 import { walkLabel } from '@/lib/geo/walk';
 import type { StoreMenu } from '@/lib/search/store-menu';
@@ -69,8 +70,8 @@ export function StorePanel({
       )}
       <div className={mobile ? '' : 'flex items-start justify-between gap-6 border-b border-edge pb-5'}>
         <div className="min-w-0">
-          <h1 className={`font-extrabold leading-tight ${mobile ? 'text-[32px]' : 'text-[40px]'}`} data-testid="store-name">
-            {restaurant.name}
+          <h1 className={`break-words font-extrabold leading-tight ${mobile ? 'text-[32px]' : 'text-[40px]'}`} data-testid="store-name">
+            {shopTitle(restaurant.name)}
           </h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px] text-carbon">
             <span>{walkLabel(distanceM)}</span>
@@ -94,10 +95,10 @@ export function StorePanel({
           </p>
         ) : (
           <div className={`flex flex-col ${mobile ? 'px-4' : ''}`} data-testid="store-within">
-            {(mobile && !expanded ? within.slice(0, 3) : within).map((v) => (
+            {(!expanded ? within.slice(0, 3) : within).map((v) => (
               <DishRow key={v.food.id} view={v} onOpen={onOpenFood} large={!mobile} />
             ))}
-            {mobile && within.length > 3 && (
+            {within.length > 3 && (
               <button type="button" className="link-brand min-h-[48px]" aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}>{expanded ? '收合' : '看更多符合的餐點'}</button>
             )}

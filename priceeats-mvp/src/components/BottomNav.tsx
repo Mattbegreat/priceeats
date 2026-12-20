@@ -1,13 +1,15 @@
 'use client';
 
-import { Bookmark, MapPin, Utensils, type LucideIcon } from 'lucide-react';
+import { BookOpen, NotebookPen, Bookmark, MapPin, Utensils, type LucideIcon } from 'lucide-react';
 import type { ViewKey } from '@/types';
 import { FocusWordmark } from './FocusArtwork';
 
-/** 三項導覽 (v3)：找餐點／地圖／收藏；選中品牌綠。「找餐點」涵蓋首頁與結果頁。傳菜單入口在店家頁與空狀態。 */
+/** 導覽：找餐點／地圖／食物日誌／旅行誌／收藏；選中品牌綠。「找餐點」涵蓋首頁與結果頁。傳菜單入口在店家頁與空狀態。 */
 const ITEMS: { testId: string; label: string; Icon: LucideIcon; target: ViewKey; match: ViewKey[] }[] = [
   { testId: 'nav-find', Icon: Utensils, label: '找餐點', target: 'results', match: ['home', 'results', 'store'] },
   { testId: 'nav-map', Icon: MapPin, label: '地圖', target: 'map', match: ['map'] },
+  { testId: 'nav-diary', Icon: NotebookPen, label: '食物日誌', target: 'diary', match: ['diary'] },
+  { testId: 'nav-trip', Icon: BookOpen, label: '旅行誌', target: 'trip', match: ['trip'] },
   { testId: 'nav-favorites', Icon: Bookmark, label: '收藏', target: 'favorites', match: ['favorites'] },
 ];
 
@@ -17,7 +19,7 @@ type Props = { view: ViewKey; onGo: (v: ViewKey) => void; favCount: number };
 export function BottomNav({ view, onGo, favCount }: Props) {
   return (
     <nav aria-label="主要導覽" className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-white pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-xl grid-cols-3">
+      <ul className="mx-auto grid max-w-xl grid-cols-5">
         {ITEMS.map(({ testId, label, Icon, target, match }) => {
           const active = match.includes(view);
           return (
@@ -29,9 +31,9 @@ export function BottomNav({ view, onGo, favCount }: Props) {
                 onClick={() => {
                   if (!active) onGo(target);
                 }}
-                className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[13px] font-semibold ${active ? 'text-brand' : 'text-carbon'}`}
+                className={`flex h-16 w-full flex-col items-center justify-center gap-1.5 text-[13px] font-semibold ${active ? 'text-brand' : 'text-carbon'}`}
               >
-                <Icon aria-hidden size={26} strokeWidth={active ? 2.4 : 1.8} />
+                <Icon aria-hidden size={21} strokeWidth={active ? 2.4 : 1.8} />
                 {label}
                 {target === 'favorites' && favCount > 0 && <span className="sr-only">，{favCount} 道</span>}
               </button>

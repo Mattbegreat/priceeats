@@ -4,6 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { AREAS } from '../src/data/areas.ts';
+import { pendingReason, unreliable } from '../src/lib/search/menu-review.ts';
 import { energy, pilot } from '../src/lib/energy.ts';
 import { mealCenter } from '../src/lib/energy-area.ts';
 import { isSideDish } from '../src/lib/search/side-dish.ts';
@@ -18,17 +19,29 @@ const out=resolve(process.argv[2]||'out/budget');
 const stats={date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date),areas:[],stores:0,total:0,labels:0,rough:0,pilot:0,groups:{}};
 const lists=Object.fromEntries(AREAS.map(a=>[a.slug,[]]));
 async function get(table,query){
+  // Each food expands to its price history. Keep the two preview builds from
+  // saturating the same source and avoid retrying a failed page in lockstep.
+  const size=table==='foods'?500:1000;
   async function page(offset){
 
-    const target=url.replace(/\/$/,'')+'/rest/v1/'+table+'?'+query+'&order=id.asc&limit=1000&offset='+offset;
+    const target=url.replace(/\/$/,'')+'/rest/v1/'+table+'?'+query+'&order=id.asc&limit='+size+'&offset='+offset;
     let rows,range;
-    for(let attempt=0;attempt<3;attempt++){
+    for(let attempt=0;attempt<4;attempt++){
       try{
         const res=await fetch(target,{headers:{apikey:anon,Authorization:'Bearer '+anon,...(offset===0?{Prefer:'count=exact'}:{})},signal:AbortSignal.timeout(30000)});
-        if(!res.ok)throw Error('menu '+table+' '+res.status);
+        if(!res.ok){
+          const error=Error('menu '+table+' '+res.status);
+          error.permanent=res.status<500&&![408,429].includes(res.status);
+          throw error;
+        }
         range=res.headers.get('content-range')?.split('/')[1];
         rows=await res.json();break;
-      }catch(e){if(attempt===2)throw e;await new Promise(r=>setTimeout(r,750*(1+attempt)))}
+      }catch(e){
+        if(attempt===3||e.permanent)throw e;
+        const delay=1500*2**attempt+Math.floor(Math.random()*750);
+        console.warn('Retry menu page',table,offset,'in',delay,'ms');
+        await new Promise(r=>setTimeout(r,delay));
+      }
     }
     if(!rows?.length)throw Error('Incomplete '+table);
     return {rows,total:Number(range)};
@@ -42,7 +55,7 @@ async function get(table,query){
       const i=next++;chunks[i]=(await page(i*rows.length)).rows;
     }
   }
-  await Promise.all(Array.from({length:3},worker));
+  await Promise.all(Array.from({length:table==='foods'?2:3},worker));
   const result=chunks.flat();
   assert.equal(result.length,total);
   assert.equal(new Set(result.map(x=>x.id)).size,total);
@@ -62,15 +75,16 @@ async function run(){
     if(!r)continue;
     allShops.add(r.id);
     const categoryName=cats.get(food.category_id)||'其他';
-    const base={food,categoryName};
+    const base={food,categoryName,restaurant:r};
     const orig=pilot(r.name,food.name);
-    const side=!orig&&isSideDish(base),multi=isMultiServing(base);
+    const side=isSideDish(base),multi=isMultiServing(base);
     const val=energy(r.name,food.name,categoryName,side,multi);
     const k=orig&&!keys.has(orig.k)?orig.k:food.id;
     const v=latestVerification(food.price_verifications||[]);
     const u=v?updatedLabel(v.verified_at,freshnessOf(v.verified_at,date,true)):'日期待查';
     const extra=side||multi||['單點','飲料甜點'].includes(val.kind);
-    const row={...val,s:r.name,n:food.name,p:food.price,u,k,area:r.center.slug,walk:walkMinutes(r.meters),extraItem:extra,multi};
+    const hidden=!!pendingReason(r.name,food.name)||unreliable(food.name,val);
+    const row={...val,...(hidden?{hiddenEnergy:true,rough:true,brand:false,rice:false}:{}),s:r.name,n:food.name,p:food.price,u,k,area:r.center.slug,walk:walkMinutes(r.meters),extraItem:extra,multi};
     assert(!keys.has(k)&&/^[a-z0-9-]+$/i.test(k));
     assert(Number.isFinite(row.p)&&Number.isFinite(row.walk)&&row.low>=0&&row.low<=row.mid&&row.mid<=row.high&&row.high>0);
     assert(!(row.rice&&/炒飯|拌飯/.test(row.n)));
@@ -88,7 +102,7 @@ async function run(){
   mkdirSync(out,{recursive:true});
   for(const {slug,center} of AREAS){
     const a=lists[slug];assert(a.length>0);
-    const main=a.filter(x=>!x.extraItem);
+    const main=a.filter(x=>!x.extraItem&&!x.hiddenEnergy);
     const under=main.filter(x=>x.p<=100&&x.high<=600);
     const halfHigh=x=>{const cut=Math.round(x.ricecal/2);return x.high-cut+(x.brand?Math.ceil(cut*.35):0)};
     const half=main.filter(x=>x.p<=100&&x.rice&&x.high>600&&halfHigh(x)<=600);

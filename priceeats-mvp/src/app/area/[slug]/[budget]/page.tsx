@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           )}
           {stat && date && (
             <p data-testid="area-stat" className="text-small text-carbon">
-              價格整理到 {date}
+              店數與道數為歷史統計，範例已排除待核項目。價格整理到 {date}
             </p>
           )}
         </div>

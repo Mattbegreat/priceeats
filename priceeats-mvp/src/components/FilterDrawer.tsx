@@ -122,7 +122,7 @@ export function FilterDrawer({
             </div>
           </section>
           <div className="flex flex-col">
-            <Check label="也顯示單點小菜、湯品" checked={params.sides} onChange={(sides) => onParams({ sides })} />
+            <Check label="含小份／單點、配菜與兒童餐" checked={params.sides} onChange={(sides) => onParams({ sides })} />
             <Check label="也顯示多人份" checked={params.multi} onChange={(multi) => onParams({ multi })} />
           </div>
           <section className={`${sec} border-b-0 border-t border-leader pb-0 pt-3.5`} aria-label="出發點">

@@ -1,3 +1,4 @@
+import { pendingReason, unreliable } from './menu-review';
 import type { FoodBase } from './filter';
 import { energy } from '../energy';
 import { isSideDish } from './side-dish';
@@ -14,9 +15,9 @@ export function mealEnergy(v: FoodBase) {
 
 // Missing and category-only estimates cannot establish a calorie match.
 function usable(v: FoodBase) {
-  if (v.restaurant.is_test_data) return;
+  if (v.restaurant.is_test_data || pendingReason(v.restaurant.name,v.food.name)) return;
   const e = mealEnergy(v);
-  if (!e.rough && e.low >= 0 && e.low <= e.mid && e.mid <= e.high && e.high > 0 && Number.isFinite(e.high)) return e;
+  if (!unreliable(v.food.name,e) && !e.rough && e.low >= 0 && e.low <= e.mid && e.mid <= e.high && e.high > 0 && Number.isFinite(e.high)) return e;
 }
 export function energyText(v: FoodBase) {
   const e = usable(v);

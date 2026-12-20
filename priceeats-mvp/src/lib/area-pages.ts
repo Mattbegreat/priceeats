@@ -1,3 +1,4 @@
+import {pendingReason,review,small,shopTitle} from './search/menu-review';
 import { AREAS, AREA_BUDGETS, AREA_DIST_M, type AreaBudget, type AreaInfo } from '@/data/areas';
 import { walkMinutes } from './geo/walk';
 import type { AreaEntry } from './area-listing';
@@ -30,7 +31,12 @@ export function searchHref(area: Pick<AreaInfo, 'lat' | 'lng' | 'slug'>, budget:
 /** 查不到就回 null (頁面不顯示數字) */
 export function lookupStat(stats: AreaStats, slug: string, budget: number): AreaEntry | null {
   const s = stats.areas[slug]?.[String(budget)];
-  return s && Number.isFinite(s.stores) && Number.isFinite(s.dishes) ? s : null;
+  if(!s || !Number.isFinite(s.stores) || !Number.isFinite(s.dishes))return null;
+  if(!s.list)return s;
+  // This is a dated aggregate, not a complete dump. Only filter examples, never invent new totals.
+  const list=s.list.map(store=>({...store,name:shopTitle(store.name),items:store.items.filter(it=>
+    !pendingReason(store.name,it.name)&&!review(store.name,it.name)?.[0]&&!small(it.name))})).filter(store=>store.items.length);
+  return {...s,list};
 }
 
 /** 2026-11-16 → 2026/11/16；格式不對回 null */
