@@ -19,17 +19,29 @@ const out=resolve(process.argv[2]||'out/budget');
 const stats={date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(date),areas:[],stores:0,total:0,labels:0,rough:0,pilot:0,groups:{}};
 const lists=Object.fromEntries(AREAS.map(a=>[a.slug,[]]));
 async function get(table,query){
+  // Each food expands to its price history. Keep the two preview builds from
+  // saturating the same source and avoid retrying a failed page in lockstep.
+  const size=table==='foods'?500:1000;
   async function page(offset){
 
-    const target=url.replace(/\/$/,'')+'/rest/v1/'+table+'?'+query+'&order=id.asc&limit=1000&offset='+offset;
+    const target=url.replace(/\/$/,'')+'/rest/v1/'+table+'?'+query+'&order=id.asc&limit='+size+'&offset='+offset;
     let rows,range;
-    for(let attempt=0;attempt<3;attempt++){
+    for(let attempt=0;attempt<4;attempt++){
       try{
         const res=await fetch(target,{headers:{apikey:anon,Authorization:'Bearer '+anon,...(offset===0?{Prefer:'count=exact'}:{})},signal:AbortSignal.timeout(30000)});
-        if(!res.ok)throw Error('menu '+table+' '+res.status);
+        if(!res.ok){
+          const error=Error('menu '+table+' '+res.status);
+          error.permanent=res.status<500&&![408,429].includes(res.status);
+          throw error;
+        }
         range=res.headers.get('content-range')?.split('/')[1];
         rows=await res.json();break;
-      }catch(e){if(attempt===2)throw e;await new Promise(r=>setTimeout(r,750*(1+attempt)))}
+      }catch(e){
+        if(attempt===3||e.permanent)throw e;
+        const delay=1500*2**attempt+Math.floor(Math.random()*750);
+        console.warn('Retry menu page',table,offset,'in',delay,'ms');
+        await new Promise(r=>setTimeout(r,delay));
+      }
     }
     if(!rows?.length)throw Error('Incomplete '+table);
     return {rows,total:Number(range)};
@@ -43,7 +55,7 @@ async function get(table,query){
       const i=next++;chunks[i]=(await page(i*rows.length)).rows;
     }
   }
-  await Promise.all(Array.from({length:3},worker));
+  await Promise.all(Array.from({length:table==='foods'?2:3},worker));
   const result=chunks.flat();
   assert.equal(result.length,total);
   assert.equal(new Set(result.map(x=>x.id)).size,total);
