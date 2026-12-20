@@ -3,7 +3,8 @@ import {track} from './analytics';
 
 const key='pe-weekly-writer-v1';
 const duration=7*86400000;
-type Entry={client:string;at:number;signature:string;copy?:string};
+type Entry={client:string;at:number;signature:string;copy?:string;retry?:boolean};
+const retryDelay=60000;
 const pending=new Map<string,Promise<string|undefined>>();
 // No permanent account identifier. Only the random weekly quota key goes to D1.
 export async function introduction(meals:string[]):Promise<string|undefined>{
@@ -12,12 +13,16 @@ export async function introduction(meals:string[]):Promise<string|undefined>{
     const signature=meals.join('|');
     const saved=JSON.parse(localStorage.getItem(key)??'null') as Entry|null;
     const at=Date.now();
-    if(saved&&at-saved.at>=0&&at-saved.at<duration){
+    const current=!!saved&&at>=saved.at&&at-saved.at<duration;
+    if(current){
       if(saved.signature!==signature)return;
-      return validCopy(saved.copy)?saved.copy:pending.get(signature);
+      if(validCopy(saved.copy))return saved.copy;
+      // An interrupted or rejected response is not a delivered article. Allow
+      // one recovery on a later visit. Both requests consume a global slot.
+      if(saved.retry||at-saved.at<retryDelay||pending.has(signature))return pending.get(signature);
     }
     const client=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
-    const entry:Entry={client,at,signature};
+    const entry:Entry={client,at,signature,retry:current};
     localStorage.setItem(key,JSON.stringify(entry));
     const work=write(entry,meals).finally(()=>pending.delete(signature));
     pending.set(signature,work);
@@ -26,7 +31,7 @@ export async function introduction(meals:string[]):Promise<string|undefined>{
 }
 async function write(entry:Entry,meals:string[]){
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),12000);
+  const timer=setTimeout(()=>controller.abort(),25000);
   try{
     const response=await fetch('/api/weekly-guide',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({client:entry.client,meals}),signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
