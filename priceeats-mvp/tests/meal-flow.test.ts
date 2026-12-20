@@ -1,0 +1,125 @@
+import {describe,it,expect} from 'vitest';
+import {buildSeed,seedToDataset} from '@/data/seed';
+import {buildIndex,search,dailySeed} from '@/lib/search/filter';
+import {b2,review,unreliable} from '@/lib/search/menu-review';
+import {energyText,withinEnergy} from '@/lib/search/meal-energy';
+import {energy} from '@/lib/energy';
+import {NANGANG_STATION} from '@/data/centers';
+import {DEFAULT_PARAMS,parseQuery,buildQuery} from '@/lib/search/params';
+import {alternatives,atSlot,covers,eligible,hours,pick,storeKey,offsetDay} from '@/lib/search/meal-picks';
+import {emptyBook,loadBook,changeBook,record,week,undo,amount} from '@/lib/storage/meal-book';
+import type {FoodView} from '@/types';
+
+const day='2026-12-20';
+const date=new Date(day+'T15:59Z');
+const p={...DEFAULT_PARAMS,...NANGANG_STATION,budget:100,sides:false,slot:'lunch' as const};
+const base=buildIndex(seedToDataset(buildSeed(),date),date)[0];
+const ids=Object.keys(hours);
+function dish(i:number,name='牛肉飯',price=100,id=ids[i]??String(i)):FoodView{
+  return {...base,categoryName:'飯類',tagNames:[],distanceM:100,
+    restaurant:{...base.restaurant,id,name:hours[id]?.name??'未核店',google_place_id:null,is_test_data:false,latitude:p.lat,longitude:p.lng},
+    food:{...base.food,id:i+'-'+name,name,restaurant_id:id,price,is_available:true}};
+}
+describe('找餐、換一批和比較',()=>{
+  it('台北跨日、一般餐期、假日、例外、宵夜及未核對',()=>{
+    expect(dailySeed(date)).toBe(day);
+    expect(dailySeed(new Date('2026-12-20T16:00Z'))).toBe('2026-12-21');
+    const h=hours[ids[4]];
+    expect(covers(h,day,'lunch')).toBe(false);
+    expect(covers(h,'2026-12-21','lunch')).toBe(true);
+    expect(covers(h,'2026-12-25','lunch')).toBe(false);
+    expect(covers({...h,closed:['2026-12-21']},'2026-12-21','lunch')).toBe(false);
+    expect(covers({...h,regular:[[1300,1400]]},'2026-12-21','lunch')).toBe(false);
+    expect(atSlot(dish(0).restaurant,day,'breakfast')).toBe(false);
+    expect(eligible([dish(9)],p,day,{})).toHaveLength(0);
+    expect(search([dish(9)],p)).toHaveLength(1);
+  });
+  it('邊界、兒童餐、單點、距離與已略過都不能放寬',()=>{
+    const ok=dish(0);
+    const list=[ok,dish(1,'炒飯',101),dish(1,'兒童午餐'),dish(1,'蒸煮麵'),dish(1,'牛丼（迷你碗）'),{...dish(1),distanceM:501}];
+    expect(eligible(list,p,day,{})).toEqual([ok]);
+    expect(eligible(list,{...p,mood:'soup'},day,{})).toEqual([]);
+    expect(eligible(list,{...p,cat:'早餐'},day,{})).toEqual([]);
+    const skip={[storeKey(ok.restaurant)]:{name:'a',until:offsetDay(day,7)}};
+    expect(eligible(list,p,'2026-12-26',skip)).toEqual([]);
+    expect(eligible(list,p,'2026-12-27',skip)).toEqual([ok]);
+    expect(eligible([dish(0,'名稱不明')],{...p,kcal:600},day,{})).toHaveLength(0);
+  });
+  it('同日排序可重現、先換店再換菜、同一地點只選一次',()=>{
+    const list=Array.from({length:6},(_,i)=>dish(i));
+    const a=pick(list,day);
+    expect(pick(list,day)).toEqual(a);
+    expect(pick(list,'next',a).every(x=>!a.includes(x))).toBe(true);
+    const alias=dish(9);
+    alias.restaurant.google_place_id=list[0].restaurant.google_place_id='same';
+    list[1].restaurant.name=list[0].restaurant.name;
+    expect(pick([list[0],alias,list[1]],day)).toHaveLength(2);
+    expect(pick([dish(0)],day)).toHaveLength(1);
+  });
+  it('最多同店兩道和他店一道，不得超過原價',()=>{
+    const original=dish(0,'炒飯',90);
+    const pool=[original,dish(0,'甲飯',91),dish(0,'乙飯',90),dish(0,'丙飯',89),dish(0,'丁飯',80),dish(1,'戊飯',80),dish(2,'己飯',80)];
+    const result=alternatives(pool,original);
+    expect(result.map(v=>v.food.name)).toEqual(['乙飯','丙飯','戊飯']);
+  });
+  it('舊網址及餐期、情境往返',()=>{
+    const s=parseQuery('?area=nangang&view=results&budget=100&ref=share',true);
+    expect(s.params.lat).toBe(p.lat);
+    const q=buildQuery({...s,params:{...s.params,slot:'dinner',mood:'light'}});
+    expect(parseQuery(q,true).params).toMatchObject({budget:100,slot:'dinner',mood:'light'});
+  });
+});
+describe('證據與分類',()=>{
+  it('同名不同分處，原始資料保留，B2 不提供標示或熱量命中',()=>{
+    for(const n of ['雞腿便當','排骨經典便當','植物肉蔬食便當（蛋素）','懷舊排骨菜飯','鮭魚便當','五行素便當（紫米飯）','控肉便當','蔥油鹹水雞便當','醬燒雞丁便當']){
+      const v=dish(9,n);v.restaurant.name=b2;
+      expect(energyText(v)).toBe('');
+      expect(withinEnergy(v,1600)).toBe(false);
+      expect(search([v],{...p,kcal:1600})).toHaveLength(0);
+    }
+    expect(energyText(dish(9,'雞腿便當'))).not.toContain('536');
+    expect(energy(b2,'蔥油鹹水雞便當','便當',false,false).mid).toBe(1080);
+  });
+  it('熱量區間異常不顯示',()=>{
+    expect(unreliable('奶油薄片',{low:200,high:710})).toBe(true);
+    expect(unreliable('散壽司丼',{low:60,high:200})).toBe(true);
+    expect(unreliable('雙主餐',{low:570,high:1710})).toBe(true);
+  });
+  it('用餐廳、單位和括號判斷',()=>{
+    for(const [shop,name] of [["JIM'S PIZZA 南港",'經典美式（單片）'],['格拉比','啤酒花魷魚圈圈'],['串居留','醬燒麻糬茄串']]){
+      expect(review(shop,name)?.[0]).toBe(true);
+      expect(energy(shop,name,'小吃',true,false).kind).toBe('單點');
+    }
+    expect(review('香港茶餐廳','金牌牛乳湯（河粉）')?.[0]).toBe(false);
+    expect(review('高麗園','平日午餐（兒童6~12歲）')?.[0]).toBe(true);
+    expect(review('港式','滑蛋豆腐湯（生麵）')?.[0]).toBe(false);
+  });
+});
+describe('沿用本機餐簿',()=>{
+  it('整數、零及未知金額分開',()=>{
+    expect(amount('')).toBeNull();expect(amount('0')).toBe(0);
+    for(const bad of ['-1','1.01','100001','1e4'])expect(()=>amount(bad)).toThrow();
+  });
+  it('既有收藏及歷史保留，立即查帳、重載、復原、台灣週一換週',()=>{
+    let json=JSON.stringify({...emptyBook(),fav:['abc'],other:42});
+    const store={getItem:()=>json,setItem:(_:string,v:string)=>{json=v}};
+    const b=changeBook(b=>record(b,dish(0),day,'lunch','整份','100','id'),store);
+    expect(week(b,day)).toMatchObject({left:500,from:'2026-12-14',end:day});
+    expect(week(loadBook(store),'2026-12-21').left).toBe(600);
+    changeBook(b=>undo(b,'id'),store);
+    expect(week(loadBook(store),day).left).toBe(600);
+    expect(loadBook(store)).toMatchObject({fav:['abc'],other:42});
+  });
+  it('不明份量不推算，未填不計零',()=>{
+    const b=emptyBook();
+    record(b,dish(0),day,'lunch','不記份量','','a');
+    record(b,dish(1),day,'dinner','有減飯或份量不同','0','b');
+    expect(b.logs[0]).toMatchObject({unknown:true,p:0,portion:null});
+    expect(week(b,day)).toMatchObject({spent:0,missing:1});
+  });
+  it('封鎖、損壞格式都不覆寫',()=>{
+    expect(()=>changeBook(()=>{}, {getItem(){throw Error()}} as unknown as Storage)).toThrow();
+    expect(()=>loadBook({getItem:()=>'{'})).toThrow();
+    expect(()=>loadBook({getItem:()=>'{}'})).toThrow();
+  });
+});

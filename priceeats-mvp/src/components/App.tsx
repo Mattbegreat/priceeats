@@ -1,5 +1,7 @@
 'use client';
 
+import { useMeals } from './MealFlow';
+import { eligible, matchesMood, storeKey } from '@/lib/search/meal-picks';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CENTER_PRESETS, DEFAULT_CENTER } from '@/data/centers';
@@ -7,7 +9,7 @@ import { analyticsOn, areaName, newScrollMilestones, scrollRatio, track, trackFo
 import { AreaDirectory } from './AreaDirectory';
 import { LOCATE_MESSAGE, locate } from '@/lib/geo/location';
 import { linesAt } from '@/lib/geo/station';
-import { buildIndex, dailySeed, search, toView, type FoodBase } from '@/lib/search/filter';
+import { buildIndex, search, toView, type FoodBase } from '@/lib/search/filter';
 import { DEFAULT_PARAMS, buildQuery, parseQuery, type UrlState } from '@/lib/search/params';
 import { storeMenu } from '@/lib/search/store-menu';
 import { KEYS, readJson, writeJson } from '@/lib/storage/safe';
@@ -32,6 +34,9 @@ const MapView = dynamic(() => import('./MapView').then((m) => m.MapView), {
 
 export function App() {
   const repo = useMemo(() => createRepository(), []);
+  const meals = useMeals();
+  const [comparing,setComparing] = useState(false);
+  const activeSearch = useRef(false);
   const [today] = useState(() => new Date());
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<ViewKey>('home');
@@ -56,8 +61,11 @@ export function App() {
   const [refreshing, setRefreshing] = useState(false);
 
   /** 更新狀態並同步到網址 (push 會多一筆歷史、replace 不會) */
+
   const commit = useCallback((next: Partial<UrlState>, mode: 'push' | 'replace' = 'replace') => {
     const merged: UrlState = { ...cur.current, ...next };
+    const previousFood=cur.current.food;
+    setComparing(!!merged.food && !!previousFood);
     cur.current = merged;
     setView(merged.view);
     setParams(merged.params);
@@ -65,7 +73,7 @@ export function App() {
     setStoreId(merged.store ?? null);
     try {
       const url = window.location.pathname + buildQuery(merged);
-      if (mode === 'push') window.history.pushState(null, '', url);
+      if (mode === 'push') window.history.pushState(merged.food?{peDetail:true,peCompare:!!next.food&&!!previousFood}:null, '', url);
       else window.history.replaceState(null, '', url);
     } catch {
       /* 網址不可寫入時仍可使用 */
@@ -97,6 +105,8 @@ export function App() {
     setReady(true);
     const onPop = () => {
       const p = parseQuery(window.location.search);
+      setComparing(!!window.history.state?.peCompare);
+      openedByPush.current = !!window.history.state?.peDetail;
       cur.current = p;
       setView(p.view);
       setParams(p.params);
@@ -115,11 +125,17 @@ export function App() {
   }, [ready, repo, params.lat, params.lng, params.dist, fetchData]);
 
   const index = useMemo(() => (data ? buildIndex(data, today) : null), [data, today]);
-  /** 同分店家每日輪替：以開頁當下的台北日期為種子，同一天順序固定 */
-  const seed = useMemo(() => dailySeed(today), [today]);
-  const results = useMemo(() => (index ? search(index, params, seed) : []), [index, params, seed]);
+  /** 同分店家每日輪替，跨日及回到前景時更新。 */
+  const seed = meals.day;
+  const skips = meals.book.skips;
+  const results = useMemo(() => (index ? search(index, params, seed).filter(v=>
+    matchesMood(v,params.mood) && (skips?.[storeKey(v.restaurant)]?.until??'') <= seed) : []), [index, params, seed, skips]);
+  const pool = useMemo(()=>eligible(results,params,seed,skips??{}),[results,params,seed,skips]);
 
-  const setSearchParams = useCallback((p: Partial<SearchParams>) => commit({ params: { ...cur.current.params, ...p } }), [commit]);
+  const setSearchParams = useCallback((p: Partial<SearchParams>) => {
+    activeSearch.current=true;
+    commit({ params: { ...cur.current.params, ...p } });
+  }, [commit]);
   const go = useCallback((v: ViewKey) => commit({ view: v, food: null, store: null }, 'push'), [commit]);
   const openFood = useCallback(
     (id: string) => {
@@ -225,10 +241,11 @@ export function App() {
       searchedKey.current = null;
       return;
     }
-    if (!analyticsOn() || !data || loadError || refreshing) return;
-    const key = [params.budget, params.kcal, params.cat, params.dist, params.lat, params.lng, params.sort, params.minRating, params.sides, params.multi].join('|');
+    if (!activeSearch.current || !analyticsOn() || !data || loadError || refreshing) return;
+    const key = [params.slot, params.mood, params.budget, params.kcal, params.cat, params.dist, params.lat, params.lng, params.sort, params.minRating, params.sides, params.multi].join('|');
     if (searchedKey.current === key) return;
     const t = setTimeout(() => {
+      activeSearch.current=false;
       searchedKey.current = key;
       trackSearch(params, results.length);
       if (results.length === 0) track('zero_results', { budget: params.budget, area: areaName(params), cat: params.cat, dist: params.dist });
@@ -292,6 +309,7 @@ export function App() {
   const shownCount = revealed.query === resultKey ? revealed.count : 3;
   const showMore = (after: number) => setRevealed({ query: resultKey, count: after + 3 });
   const startSearch = () => {
+    activeSearch.current=true;
     setRevealed({ query: '', count: 3 });
     go('results');
   };
@@ -332,7 +350,7 @@ export function App() {
   else if (!data || !index) body = <StateMessage kind="loading" text="載入餐點資料中…" />;
   else if (view === 'results')
     body = (
-      <ResultsView
+      <ResultsView meals={meals} pool={pool} seed={seed+resultKey}
         index={index}
         params={params}
         results={results}
@@ -352,7 +370,7 @@ export function App() {
     );
   else if (view === 'store')
     body = desktop ? (
-      <ResultsView
+      <ResultsView meals={meals} pool={pool} seed={seed+resultKey}
         index={index}
         params={params}
         results={results}
@@ -412,7 +430,7 @@ export function App() {
       )}
       <main className={`mx-auto w-full px-5 pb-6 pt-4 ${desktop && (view === 'results' || view === 'store') ? 'max-w-[1440px] !px-8' : 'max-w-xl'}`}>{body}</main>
       {detail && (
-        <FoodDetailSheet
+        <FoodDetailSheet meals={meals} pool={pool}
           view={detail}
           data={data as Dataset}
           index={index as FoodBase[]}
@@ -420,10 +438,10 @@ export function App() {
           today={today}
           repo={repo}
           isFav={favs.includes(detail.food.id)}
-          backLabel={view === 'results' || view === 'home' ? '回結果' : view === 'store' ? '回店家' : '返回'}
+          backLabel={comparing?'回原餐點':view === 'results' || view === 'home' ? '回結果' : view === 'store' ? '回店家' : '返回'}
           onToggleFav={() => toggleFav(detail.food.id)}
           onClose={closeFood}
-          onSwitch={(id) => commit({ food: id }, 'replace')}
+          onSwitch={openFood}
           onReported={() => {
             fetchData(true);
             trackReport(cur.current.params);

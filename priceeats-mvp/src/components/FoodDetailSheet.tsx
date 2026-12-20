@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { QuickLog,mealStatus,type Meals } from './MealFlow';
+import {alternatives,schedule,checked,storeKey} from '@/lib/search/meal-picks';
+import {pendingReason,shopTitle} from '@/lib/search/menu-review';
 import { pilot } from '@/lib/energy';
 import { MealAssist } from './MealAssist';
 import { mealCenter } from '@/lib/energy-area';
@@ -11,7 +14,7 @@ import { foodShareText } from '@/lib/share';
 import { updatedLabel } from '@/lib/pricing/freshness';
 import { REPORT_LABEL, REPORT_TYPES, validateReport } from '@/lib/pricing/report';
 import { STATUS_LABEL } from '@/lib/pricing/verification';
-import { search, type FoodBase } from '@/lib/search/filter';
+import type { FoodBase } from '@/lib/search/filter';
 import { sameStoreAlternatives } from '@/lib/search/same-store';
 import type { Repository } from '@/repositories/types';
 import type { Dataset, FoodView, PriceVerification, ReportType, SearchParams } from '@/types';
@@ -43,7 +46,7 @@ function AltRows({ items, onSwitch }: { items: FoodBase[]; onSwitch: (id: string
 }
 
 /** 餐點頁：底部保留導航與記餐，分享移至頁首 */
-export function FoodDetailSheet({
+export function FoodDetailSheet({ meals,pool,
   view,
   data,
   index,
@@ -59,6 +62,7 @@ export function FoodDetailSheet({
   onNavigate,
   onUploadMenu,
 }: {
+  meals:Meals;pool:FoodView[];
   view: FoodView;
   data: Dataset;
   index: FoodBase[];
@@ -92,24 +96,14 @@ export function FoodDetailSheet({
   const estimate = mealEnergy(view);
   const slug = mealCenter({lat:restaurant.latitude,lng:restaurant.longitude}).center.slug;
   const mealLink = new URLSearchParams({area:slug,budget:String(params.budget),kcal:String(params.kcal ?? 0),dish:pilot(restaurant.name,food.name)?.k ?? food.id,open:'1'});
-  const swap = useMemo(() => {
-    if (view.food.price <= params.budget && (!params.kcal || !energyText(view) || mealEnergy(view).high <= params.kcal)) return null;
-    // 無肉 may describe beef broth with no meat pieces. Keep that distinct from 素食.
-    const strict = /全素|純素|vegan/i;
-    const veg = /素|蔬食|植物肉/;
-    const label = strict.test(view.food.name) ? strict : veg.test(view.food.name) ? veg
-      : /無肉/.test(view.food.name) ? /素|蔬食|植物肉|無肉/ : null;
-    const options = search(index, params).filter(
-      (b) => !label || label.test(b.food.name),
-    );
-    const same = (b: FoodBase) => b.restaurant.id === view.restaurant.id;
-    const similar = (b: FoodBase) => b.categoryName === view.categoryName;
-    return options.find((b) => same(b) && similar(b)) ?? options.find(same)
-      ?? options.find(similar) ?? options[0] ?? null;
-  }, [index, view, params]);
+  const [logging,setLogging]=useState(false);
+  const choices=alternatives(pool,view);
+  const swap=choices[0];
+  const h=schedule(restaurant);
+  const pending=pendingReason(restaurant.name,food.name);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    closeRef.current?.focus({preventScroll:true});
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -125,10 +119,11 @@ export function FoodDetailSheet({
   // 換到同店另一道時捲回頂端、收起回報表單
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
+    setLogging(false);
     setReporting(false);
   }, [food.id]);
 
-  const navUrl = `https://www.google.com/maps/search/?api=1&query=${restaurant.latitude},${restaurant.longitude}`;
+  const navUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.name+' '+restaurant.address)}${restaurant.google_place_id?'&query_place_id='+encodeURIComponent(restaurant.google_place_id):''}`;
 
   return (
     <div
@@ -158,9 +153,10 @@ export function FoodDetailSheet({
         </div>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-6 pt-2">
-        <div className="receipt !p-4">
+        {logging&&<QuickLog key={food.id} meals={meals} v={view} slot={params.slot??'lunch'} onCancel={()=>setLogging(false)}/>}
+        <div hidden={logging} className="receipt !p-4">
           <div className="flex flex-col gap-1 border-b border-leader pb-3.5">
-            <h2 className="text-[20px] font-bold">{restaurant.name}</h2>
+            <h2 className="text-[20px] font-bold">{shopTitle(restaurant.name)}</h2>
             {restaurant.is_test_data && (
               <p className="flex flex-wrap items-center gap-x-2 text-small">
                 <TestDataTag />
@@ -174,7 +170,7 @@ export function FoodDetailSheet({
           <div className="mt-3.5 flex items-end justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
               <h3 className="text-[clamp(24px,8vw,30px)] font-bold leading-tight">{food.name}</h3>
-              <span className="text-small">店內價，以現場為準</span>
+              <span className="text-small">{pending?'歷史菜單價 · 櫃位待核對':'店內價，以現場為準'}</span>
               {food.description && <span className="text-small">{food.description}</span>}
             </div>
             <span className="amount shrink-0 text-[clamp(32px,10vw,40px)] leading-none" data-testid="detail-price">
@@ -182,12 +178,25 @@ export function FoodDetailSheet({
             </span>
           </div>
 
-          {!restaurant.is_test_data && (
+          {!restaurant.is_test_data&&<>
+            <p className="mt-2 text-small">{mealStatus(view,meals.day,params.slot??'lunch')} · 菜單 {verification&&freshness?updatedLabel(verification.verified_at,freshness):'待查'}
+              {h&&<a className="ml-2 underline" href={h.url} rel="noreferrer" target="_blank">餐期來源 ↗ {checked}</a>}</p>
+            {!energyText(view)&&<p className="text-small">熱量待查{pending?' · '+pending:''}</p>}
+            <details key={'compare'+food.id} className="pe-flow pe-compare">
+              <summary>不加預算，換一道</summary>
+              {choices.length===0&&<p>沒有符合相同條件且餐期已核對的替代餐點。</p>}
+              {choices.map(b=><button key={b.food.id} className="pe-line" onClick={()=>onSwitch(b.food.id)}>
+                <span>{b.food.name}<small>{storeKey(b.restaurant)===storeKey(restaurant)?'同店':shopTitle(b.restaurant.name)+' · '+walkOrKm(b.distanceM)}</small></span>
+                <span>${b.food.price}<small>{energyText(b)||'熱量待查'}</small></span>
+              </button>)}
+            </details>
+          </>}
+          {!restaurant.is_test_data && !!energyText(view) && (
             <p className="mt-3 rounded-xl bg-[#eff8f3] px-3 py-2 text-[16px] font-bold text-store" data-testid="detail-energy">
               {estimate.brand ? '品牌標示' : estimate.rough ? '粗估' : '估算'} {estimate.brand ? estimate.mid : `${estimate.low}–${estimate.high}`} 大卡{isMultiServing(view) ? ' · 可能多人份' : ''}
             </p>
           )}
-          {!restaurant.is_test_data && <MealAssist key={food.id} name={food.name} base={estimate} link={mealLink.toString()} />}
+          {!restaurant.is_test_data && !!energyText(view) && <MealAssist key={food.id} name={food.name} base={estimate} link={mealLink.toString()} />}
           {(food.price > params.budget || !!(params.kcal && energyText(view) && estimate.high > params.kcal)) && (
             <div className="inspector-hint mt-3 rounded-xl border border-leader p-3">
               <span className="inspector-portrait" aria-hidden="true" style={{ width: 40 }} />
@@ -269,7 +278,7 @@ export function FoodDetailSheet({
             </div>
           </details>
 
-          {food.price <= params.budget && (alt.within.length > 0 || alt.extra.length > 0) && (
+          {restaurant.is_test_data && food.price <= params.budget && (alt.within.length > 0 || alt.extra.length > 0) && (
             <div className="mt-3.5 flex flex-col gap-0.5 border-t border-leader pt-3.5" data-testid="same-store">
               {alt.within.length > 0 && (
                 <>
@@ -294,15 +303,15 @@ export function FoodDetailSheet({
         </div>
 
       </div>
-      <div className={`grid ${restaurant.is_test_data ? 'grid-cols-1' : 'grid-cols-2'} gap-3 bg-ground px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3`}>
+      {!logging&&<div className={`grid ${restaurant.is_test_data ? 'grid-cols-1' : 'grid-cols-2'} gap-3 bg-ground px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3`}>
         <a href={navUrl} target="_blank" rel="noopener noreferrer" aria-label="導航過去，用 Google 地圖開啟"
           onClick={onNavigate} className="btn-line h-14 text-[17px]">
           導航過去
         </a>
         {!restaurant.is_test_data && (
-          <a className="btn-ink h-14 text-[17px]" href={`/budget/?${mealLink}`} data-testid="record-meal">記一餐</a>
+          <button className="btn-ink h-14 text-[17px]" onClick={()=>{setLogging(true);scrollRef.current?.scrollTo({top:0})}} data-testid="record-meal">記一餐</button>
         )}
-      </div>
+      </div>}
       </div>
     </div>
   );

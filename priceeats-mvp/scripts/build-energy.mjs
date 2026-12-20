@@ -4,6 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { AREAS } from '../src/data/areas.ts';
+import { pendingReason, unreliable } from '../src/lib/search/menu-review.ts';
 import { energy, pilot } from '../src/lib/energy.ts';
 import { mealCenter } from '../src/lib/energy-area.ts';
 import { isSideDish } from '../src/lib/search/side-dish.ts';
@@ -62,15 +63,16 @@ async function run(){
     if(!r)continue;
     allShops.add(r.id);
     const categoryName=cats.get(food.category_id)||'其他';
-    const base={food,categoryName};
+    const base={food,categoryName,restaurant:r};
     const orig=pilot(r.name,food.name);
-    const side=!orig&&isSideDish(base),multi=isMultiServing(base);
+    const side=isSideDish(base),multi=isMultiServing(base);
     const val=energy(r.name,food.name,categoryName,side,multi);
     const k=orig&&!keys.has(orig.k)?orig.k:food.id;
     const v=latestVerification(food.price_verifications||[]);
     const u=v?updatedLabel(v.verified_at,freshnessOf(v.verified_at,date,true)):'日期待查';
     const extra=side||multi||['單點','飲料甜點'].includes(val.kind);
-    const row={...val,s:r.name,n:food.name,p:food.price,u,k,area:r.center.slug,walk:walkMinutes(r.meters),extraItem:extra,multi};
+    const hidden=!!pendingReason(r.name,food.name)||unreliable(food.name,val);
+    const row={...val,...(hidden?{hiddenEnergy:true,rough:true,brand:false,rice:false}:{}),s:r.name,n:food.name,p:food.price,u,k,area:r.center.slug,walk:walkMinutes(r.meters),extraItem:extra,multi};
     assert(!keys.has(k)&&/^[a-z0-9-]+$/i.test(k));
     assert(Number.isFinite(row.p)&&Number.isFinite(row.walk)&&row.low>=0&&row.low<=row.mid&&row.mid<=row.high&&row.high>0);
     assert(!(row.rice&&/炒飯|拌飯/.test(row.n)));
@@ -88,7 +90,7 @@ async function run(){
   mkdirSync(out,{recursive:true});
   for(const {slug,center} of AREAS){
     const a=lists[slug];assert(a.length>0);
-    const main=a.filter(x=>!x.extraItem);
+    const main=a.filter(x=>!x.extraItem&&!x.hiddenEnergy);
     const under=main.filter(x=>x.p<=100&&x.high<=600);
     const halfHigh=x=>{const cut=Math.round(x.ricecal/2);return x.high-cut+(x.brand?Math.ceil(cut*.35):0)};
     const half=main.filter(x=>x.p<=100&&x.rice&&x.high>600&&halfHigh(x)<=600);

@@ -1,3 +1,4 @@
+import { review } from './menu-review';
 import type { FoodBase } from './filter';
 
 /** 單點小菜、湯品、配料的判斷 (規則式，資料庫沒有「主餐／配菜」欄位；不用模型) */
@@ -85,6 +86,8 @@ function isPositiveMain(name: string): boolean {
 
 export function isSideDish(b: FoodBase): boolean {
   const { name, price } = b.food;
+  const exception = review(b.restaurant?.name ?? '', name);
+  if (exception) return exception[0];
   const n = plainName(name);
   const cheapMain = CHEAP_MAIN_CATEGORIES.has(b.categoryName) && CHEAP_MAIN_CHAR.test(n);
   if (price <= SIDE_PRICE_MAX && !MEAL_CATEGORIES.has(b.categoryName) && !cheapMain) return true;

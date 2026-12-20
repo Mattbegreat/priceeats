@@ -2,6 +2,7 @@ import { IS_REAL_DATA } from '@/data/centers';
 import { haversineM } from '@/lib/geo/haversine';
 import { walkMinutes } from '@/lib/geo/walk';
 import { isMultiServing } from './multi-serving';
+import { small } from './menu-review';
 import { isSideDish } from './side-dish';
 import { freshnessOf } from '@/lib/pricing/freshness';
 import { groupByFood, latestVerification } from '@/lib/pricing/verification';
@@ -111,7 +112,7 @@ export function search(index: FoodBase[], p: SearchParams, seed?: string): FoodV
     if (!b.food.is_available) continue;
     if (b.food.price > p.budget) continue;
     if (p.cat !== '不限' && b.categoryName !== p.cat && !b.tagNames.includes(p.cat)) continue;
-    if (p.sides === false && isSideDish(b)) continue;
+    if (p.sides === false && (isSideDish(b) || (!b.restaurant.is_test_data && small(b.food.name)))) continue;
     if (p.multi === false && isMultiServing(b)) continue;
     if (p.minRating > 0 && (b.rating === null || b.rating < p.minRating)) continue;
     const distanceM = haversineM(center, { lat: b.restaurant.latitude, lng: b.restaurant.longitude });

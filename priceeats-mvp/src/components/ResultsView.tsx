@@ -1,5 +1,7 @@
 'use client';
 
+import { MealPicks, type Meals } from './MealFlow';
+import { mainDish,storeKey,matchesMood } from '@/lib/search/meal-picks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, MapPin, SlidersHorizontal, Utensils } from 'lucide-react';
 import { centerLabel } from '@/data/centers';
@@ -31,10 +33,13 @@ const SORT_PHRASE: Record<SortKey, string> = {
   rating: '評價最高',
 };
 
-export function ResultsView({
+export function ResultsView({ meals,pool,seed,
   index, params, results, desktop, selectedStore, shownCount, onShowMore, onEditSearch,
   onParams, onOpenStore, onSelectStore, onOpenFood, onNavigate, onUpload, loc,
 }: {
+  meals:Meals;
+  pool:FoodView[];
+  seed:string;
   index: FoodBase[];
   params: SearchParams;
   results: FoodView[];
@@ -55,11 +60,11 @@ export function ResultsView({
   const [drawer, setDrawer] = useState(false);
   const lines = useMemo(() => linesAt({ lat: params.lat, lng: params.lng }), [params.lat, params.lng]);
   const gain = useMemo(() => {
-    if (params.budget !== 100 || !results.length) return null;
+    if (params.mood || Object.keys(meals.book.skips??{}).length || params.budget !== 100 || !results.length) return null;
     const next = search(index, { ...params, budget: 150 });
     const stores = new Set(next.map(r => r.restaurant.id)).size - groups.length;
     return stores > 0 ? { stores, dishes: next.length - results.length } : null;
-  }, [index, params, results, groups.length]);
+  }, [index, params, results, groups.length, meals.book.skips]);
   const selIndex = desktop && selectedStore ? groups.findIndex((g) => g.restaurantId === selectedStore) : -1;
   // Deep links retain their selected store even if it sits past the initial three.
   const selId = selIndex >= 0 ? groups[selIndex].restaurantId : null;
@@ -137,8 +142,10 @@ export function ResultsView({
             <>，先列{SORT_PHRASE[params.sort]}的<span data-testid="store-count"> · {groups.length} 家店</span></>
           )}
         </p>
+        {index.some(x=>!x.restaurant.is_test_data)&&<MealPicks pool={pool} seed={seed} meals={meals} params={params} onParams={onParams}
+          count={results.filter(mainDish).length} onOpen={onOpenFood} accent={accentColor(lines)} />}
         {groups.length === 0 ? (
-          <EmptyState index={index} params={params} onParams={onParams} onPickArea={loc.onPickPreset} onUpload={onUpload} />
+          <EmptyState index={index.filter(x=>!((meals.book.skips?.[storeKey(x.restaurant)]?.until??'')>meals.day)&&matchesMood({...x,distanceM:0},params.mood))} params={params} onParams={onParams} onPickArea={loc.onPickPreset} onUpload={onUpload} />
         ) : (
           <div className={desktop ? 'focus-desktop-grid' : undefined} data-testid={desktop ? 'desktop-split' : undefined}>
             <ul ref={listRef} className={desktop ? 'focus-list focus-desktop-list mt-3' : 'focus-list mt-3'}
@@ -146,7 +153,7 @@ export function ResultsView({
               aria-label="附近符合預算的店家">
               {groups.slice(0, limit).map((group) => (
                 <li key={group.restaurantId}>
-                  <StoreCard group={group} lines={lines} selected={desktop ? group.restaurantId === selId : undefined}
+                  <StoreCard day={meals.day} slot={params.slot} group={group} lines={lines} selected={desktop ? group.restaurantId === selId : undefined}
                     onSelect={desktop ? onSelectStore : onOpenStore} onOpenFood={onOpenFood} />
                 </li>
               ))}

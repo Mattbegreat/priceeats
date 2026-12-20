@@ -72,18 +72,18 @@ describe('M5-3 最近區域', () => {
     expect(outsideCoverage({ lat: 25.027, lng: 121 }, a, d)).toBeNull();
     expect(outsideCoverage({ lat: 25.027, lng: 121 }, a, d - 1)).not.toBeNull();
   });
-  it('EmptyState 正式模式：板橋顯示「目前只有台北東區 8 區」＋最近一區＋上傳菜單；南港不顯示', () => {
+  it('EmptyState 正式模式：板橋顯示「附近還沒有收錄店家」＋最近一區＋上傳菜單；南港不顯示', () => {
     const noop = () => {};
     const base = { index: [], onParams: noop, onPickArea: noop, onUpload: noop, real: true, areas: EAST8 };
     const far = renderToStaticMarkup(createElement(EmptyState, { ...base, params: { ...DEFAULT_PARAMS, ...BANQIAO } }));
-    expect(far).toContain('目前只有台北東區 8 區');
+    expect(far).toContain('附近還沒有收錄店家');
     expect(far).toContain('忠孝復興站');
     expect(far).toContain('傳菜單');
     expect(far).not.toContain('上傳菜單');
-    const near = renderToStaticMarkup(createElement(EmptyState, { ...base, params: DEFAULT_PARAMS }));
-    expect(near).not.toContain('目前只有台北東區');
+    const near = renderToStaticMarkup(createElement(EmptyState, { ...base, params: {...DEFAULT_PARAMS,lat:25.0525,lng:121.6073} }));
+    expect(near).not.toContain('附近還沒有收錄店家');
     const mock = renderToStaticMarkup(createElement(EmptyState, { ...base, real: false, params: { ...DEFAULT_PARAMS, ...BANQIAO } }));
-    expect(mock).not.toContain('目前只有台北東區');
+    expect(mock).not.toContain('附近還沒有收錄店家');
   });
 });
 

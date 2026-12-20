@@ -1,5 +1,6 @@
 'use client';
 
+import {pendingReason,small} from '@/lib/search/menu-review';
 import { updatedLabel } from '@/lib/pricing/freshness';
 import type { FoodBase } from '@/lib/search/filter';
 import { energyText } from '@/lib/search/meal-energy';
@@ -23,6 +24,8 @@ export function DishRow({ view, onOpen, large = false }: { view: FoodBase; onOpe
     >
       <span className="min-w-0 leading-snug">
         {food.name}
+        {pendingReason(restaurant.name,food.name)&&<small className="block">櫃位品項與價格待核對</small>}
+        {small(food.name)&&<small className="block">小份主餐</small>}
         {isMultiServing(view) && (
           <span className="tag ml-1.5 align-middle" data-testid="multi-tag">
             多人份

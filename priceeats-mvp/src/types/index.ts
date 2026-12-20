@@ -104,6 +104,8 @@ export interface FoodView {
 }
 
 export interface SearchParams {
+  slot?: 'breakfast' | 'lunch' | 'dinner';
+  mood?: 'full' | 'soup' | 'light';
   budget: number;
   kcal?: number;
   cat: CategoryFilter;

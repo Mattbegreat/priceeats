@@ -1,5 +1,8 @@
 'use client';
 
+import {mealStatus} from './MealFlow';
+import {shopTitle} from '@/lib/search/menu-review';
+import type {Slot} from '@/lib/search/meal-picks';
 import { ChevronRight, Footprints } from 'lucide-react';
 import type { LineCode } from '@/data/stations';
 import { accentColor } from '@/lib/geo/station';
@@ -17,13 +20,14 @@ export const CARD_DISHES = 2;
  * 整張卡可點 (店名按鈕以 ::after 撐滿卡片；鍵盤 Tab 到店名即可)。
  * 手機點餐名進詳情，店名與查看菜單仍進店家頁。桌機 (selected 有值)：只更新右欄，選中時左邊線與細框用路線色。
  */
-export function StoreCard({
+export function StoreCard({ day, slot,
   group,
   lines,
   selected,
   onSelect,
   onOpenFood,
 }: {
+  day?:string; slot?:Slot;
   group: StoreGroup;
   /** 搜尋中心對應的路線 (不是店家各自的站) */
   lines: LineCode[];
@@ -57,12 +61,13 @@ export function StoreCard({
           data-testid="store-open"
           className="block min-h-[44px] w-full truncate text-left leading-[44px] font-[inherit] after:absolute after:inset-0 after:z-[1] after:content-['']"
         >
-          {restaurant.name}
+          {shopTitle(restaurant.name)}
         </button>
       </h2>
       <p className="focus-walk" data-testid="store-walk">
         <Footprints aria-hidden size={15} />{walkLabel(distanceM)}
       </p>
+      {day&&!restaurant.is_test_data&&<p className="text-small text-carbon">{mealStatus(group.head,day,slot??'lunch')}</p>}
       {restaurant.is_test_data && (
         <p className="mt-0.5 text-[12px] leading-snug text-carbon/80">
           測試資料 · <RatingText rating={rating} isTest />
