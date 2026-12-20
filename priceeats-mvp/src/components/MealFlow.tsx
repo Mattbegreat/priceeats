@@ -163,7 +163,6 @@ export function QuickLog({v,meals,slot,onCancel,onDiary,day=meals.day,cancelLabe
         <p>{portion}</p><p>{kcal?(mealEnergy(v).brand?'品牌標示 ':'')+kcal:'熱量待補'}</p>
       </div>
       {undone&&<p role="status">已撤銷本次紀錄</p>}
-      <button type="submit" className="main-action">{invalid?'請修正實付金額':!paid.trim()?'先記下，不填金額':price===v.food.price&&!pendingReason(v.restaurant.name,v.food.name)?'按菜單價 '+price+' 元記錄':'按實付 '+paid+' 元記錄'}</button>
       <details>
         <summary>修改金額、份量或餐別</summary>
         <label>實付金額（元）<input inputMode="numeric" value={paid} placeholder="可留空" onChange={e=>{setPaid(e.target.value);setInvalid(false)}}/></label>
@@ -175,8 +174,9 @@ export function QuickLog({v,meals,slot,onCancel,onDiary,day=meals.day,cancelLabe
         </select></label>
       </details>
       {invalid&&<p role="alert">請填 0 到 100,000 的整數，或留空</p>}
+      <button type="submit" className="main-action">{invalid?'請修正實付金額':!paid.trim()?'先記下，不填金額':price===v.food.price&&!pendingReason(v.restaurant.name,v.food.name)?'按菜單價 '+price+' 元記錄':'按實付 '+paid+' 元記錄'}</button>
     </form>}
     {meals.error&&<p role="alert">{warning}</p>}
-    <button onClick={onCancel}>{cancelLabel}</button>
+    {cancelLabel&&<button onClick={onCancel}>{cancelLabel}</button>}
   </section>
 }

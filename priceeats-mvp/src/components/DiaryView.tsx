@@ -65,9 +65,14 @@ export function DiaryView({meals,params,onFind,repo,favs,recent}:DiaryContext&{m
     const x=editor.entry;
     const area=findArea(x?.area||book.menuArea?.[x?.k||'']||'')?.slug??mealCenter(params).center.slug;
     return <section className="journal">
-      <div className="journal-row"><h1>{x?'這一餐':'自己記一餐'}</h1><small>{day}</small></div>
+      <div className="journal-row"><button onClick={()=>edit(null)}>返回日誌</button><small>{day}</small></div>
+      {!x&&<h1>自己記一餐</h1>}
+      {x&&!x.shop&&!x.k&&<h1>{x.n}</h1>}
       {x&&(x.k||x.shop)&&<Origin x={x} repo={repo} area={area}/>}
-      <EntryForm meals={meals} editor={editor} day={day} close={()=>edit(null)}/>
+      {x?<><p className="journal-summary">{x.slot}　{x.p==null?'金額待補':'實付 '+x.p+' 元'}<small>{hasEnergy(x)?(x.mode||'')+' '+range(x.lo,x.hi):'熱量待補'}</small></p>
+        <details open={x.p==null||undefined}><summary>修改或刪除這筆紀錄</summary>
+          <EntryForm meals={meals} editor={editor} day={day} close={()=>edit(null)}/>
+        </details></>:<EntryForm meals={meals} editor={editor} day={day} close={()=>edit(null)}/>}
       {error&&<p role="alert">未儲存，請確認瀏覽器允許本機儲存。</p>}
     </section>
   }

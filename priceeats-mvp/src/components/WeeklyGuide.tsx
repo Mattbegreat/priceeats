@@ -33,7 +33,7 @@ function Quiz({initial,onDone,onHome,back,outing}:{initial:Answers;onDone:(a:Ans
   const [budget,price]=useState(String(initial.budget));
   useEffect(()=>{window.scrollTo(0,0)},[step]);
   return <section className="journal quiz">
-    <div className="journal-row"><FocusWordmark/><button onClick={onHome}>直接找餐</button></div>
+    <div className="journal-row"><span className="lg:hidden"><FocusWordmark/></span><button onClick={onHome}>直接找餐</button></div>
     <div className="quiz-art"><FocusSkyline/></div>
     <div className="journal-row"><strong>一週午餐測驗</strong><small>第 {step+1} 題，共 3 題</small></div>
     <progress value={step+1} max="3" aria-label="測驗進度"/>
@@ -99,7 +99,7 @@ function Passage({v,previous,day,i,plan,meals,onDiary}:{v:FoodView;previous?:Foo
       day<=meals.day&&(eaten?<button className="trip-log" onClick={onDiary}>已記錄，查看日誌</button>:<button className="trip-log" onClick={()=>open(true)}>吃過了，記下這餐</button>)}
     <details><summary>看原菜單與走法</summary>
       <small>{r.address}　·　{source(v)}</small>
-      <div className="journal-row"><a href={menuUrl(f.id,plan.area,plan.dist)} target="_blank" rel="noreferrer">餐點詳情 ↗</a>
+      <div className="journal-row"><a href={menuUrl(f.id,plan.area,f.price,plan.dist)} target="_blank" rel="noreferrer">餐點詳情 ↗</a>
         <a href={schedule(r)?.url} target="_blank" rel="noreferrer">餐期來源 ↗</a></div>
     </details>
   </>
@@ -134,7 +134,7 @@ function Issue({props,answers,saved,redo,outing,share}:{
       <button className="main-action" onClick={()=>onFind({...lunchParams(week),budget:Math.max(1,Math.floor(week.budget/7))})}>查附近的一般菜單</button>
     </>:<>
       <h1>{title}的午休，<br/>{week.taste==='rice'?'沿著飯香散步':week.taste==='noodle'?'從一碗麵出發':'每天換個方向走'}</h1>
-      <p className="issue-lead">排了 {count} 餐，約 {total} 元　·　預算 {week.budget} 元</p>
+      <p className="issue-lead">{count} 餐約 {total} 元 · <span className="whitespace-nowrap">預算 {week.budget} 元</span></p>
       {attempted&&meals.error&&<p role="alert">瀏覽器無法儲存，這份安排只在本頁顯示。</p>}
       <details className="week-list"><summary>一週午餐清單　{planned} / {count} 已記錄</summary>
         {days.map(({day,v})=><div key={day}><small>{short(day)}</small><span>{v?.food.name??'這天留白'}</span><b>{v?v.food.price+' 元':''}</b></div>)}

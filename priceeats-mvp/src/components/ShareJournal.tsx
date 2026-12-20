@@ -8,12 +8,13 @@ export function ShareJournal({meals,end,start,close}:{meals:Meals;end:string;sta
   const logs=useMemo(()=>shareable(meals.book.logs,end,start),[meals.book.logs,end,start]);
   const [ids,select]=useState(()=>logs.slice(0,7).reverse().map(x=>x.id));
   const [caption,write]=useState('');
+  const [notes,annotate]=useState<Record<string,string>>({});
   const [shops,show]=useState(false);
   const [status,tell]=useState('');
   const [image,setImage]=useState<File>();
   const [fallback,copy]=useState(false);
   const canvas=useRef<HTMLCanvasElement>(null);
-  const card=useMemo(()=>cardContent(logs,ids,caption,shops),[logs,ids,caption,shops]);
+  const card=useMemo(()=>cardContent(logs,ids,caption,shops,notes),[logs,ids,caption,shops,notes]);
   const text=asText(card);
   useEffect(()=>{
     let stale=false;
@@ -48,19 +49,21 @@ export function ShareJournal({meals,end,start,close}:{meals:Meals;end:string;sta
     <div className="journal-row"><button onClick={close}>返回</button><small>只用已記錄的餐點</small></div>
     <h1>我的美食週記</h1>
     <details>
-      <summary>挑選餐點與順序（{card.items.length} / 7）</summary>
+      <summary>選餐、排序與短評（{card.items.length} / 7）</summary>
       <small>依勾選順序排列。取消再勾選，可移到最後。</small>
-      {logs.map(x=><label key={x.id} className="share-option">
+      {logs.map(x=><div key={x.id}><label className="share-option">
         <input type="checkbox" checked={ids.includes(x.id)} disabled={!ids.includes(x.id)&&ids.length>=7}
           onChange={()=>select(ids.includes(x.id)?ids.filter(id=>id!==x.id):[...ids,x.id])}/>
         <span>{x.n}<small>{x.day.slice(5)}　{x.slot}　{x.shop}</small></span>
         {ids.includes(x.id)&&<b>{ids.indexOf(x.id)+1}</b>}
-      </label>)}
+      </label>
+      {ids.includes(x.id)&&<input className="caption" maxLength={20} aria-label={x.n+'短評'} placeholder="寫下這餐的味道（選填）" value={notes[x.id]??''}
+        onChange={e=>annotate({...notes,[x.id]:e.target.value})}/>}</div>)}
       <label className="share-option"><input type="checkbox" checked={shops} onChange={()=>show(!shops)}/>顯示店名</label>
     </details>
     <input className="caption" aria-label="週記心得" maxLength={60} placeholder="寫一句自己的心得（選填）" value={caption} onChange={e=>write(e.target.value)}/>
     {card.items.length?<><canvas ref={canvas} aria-label="分享圖片預覽" role="img"/>
-      <small>只分享預覽內容。沒有日期、地址、實付或熱量欄位。</small>
+      <small>預設隱藏店名、日期、地址、花費與熱量。</small>
       <button disabled={!image} className="main-action" onClick={send}>分享週記圖片</button>
       <div className="journal-row"><button onClick={download} disabled={!image}>下載 PNG</button>
         <button onClick={async()=>{

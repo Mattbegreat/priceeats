@@ -137,8 +137,8 @@ export function FoodDetailSheet({ meals,pool,
     >
       <div className="mx-auto flex h-full max-w-xl flex-col">
       <div className="flex items-center justify-between px-5 pt-3">
-        <button ref={closeRef} type="button" onClick={onClose} className="tap inline-flex items-center text-[15px] font-bold">
-          {backLabel}
+        <button ref={closeRef} type="button" onClick={logging?()=>setLogging(false):onClose} className="tap inline-flex items-center text-[15px] font-bold">
+          {logging?'回餐點':backLabel}
         </button>
         <div hidden={logging}><div className="ml-auto flex items-center gap-5">
         <ShareButton icon location="food" className="link-carbon min-w-[44px] justify-center"
@@ -155,7 +155,7 @@ export function FoodDetailSheet({ meals,pool,
         </div></div>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-6 pt-2">
-        {logging&&<QuickLog onDiary={onDiary} key={food.id} meals={meals} v={view} slot={params.slot??'lunch'} cancelLabel="回餐點" onCancel={()=>setLogging(false)}/>}
+        {logging&&<QuickLog onDiary={onDiary} key={food.id} meals={meals} v={view} slot={params.slot??'lunch'} cancelLabel="" onCancel={()=>setLogging(false)}/>}
         <div hidden={logging} className="receipt !p-4">
           <div className="flex flex-col gap-1 break-words border-b border-leader pb-3.5">
             <h2 className="text-[20px] font-bold">{shopTitle(restaurant.name)}</h2>
@@ -169,13 +169,13 @@ export function FoodDetailSheet({ meals,pool,
             <p className="amount text-small text-carbon">{walkOrKm(view.distanceM)}</p>
           </div>
 
-          <div className="mt-3.5 flex items-end justify-between gap-3">
+          <div className="mt-3.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h3 className="text-[clamp(24px,8vw,30px)] font-bold leading-tight">{food.name}</h3>
+              <h3 className="text-[clamp(22px,6vw,28px)] font-bold leading-snug [text-wrap:balance]">{food.name}</h3>
               <span className="text-small">{pending?'歷史菜單價 · 櫃位待核對':'店內價，以現場為準'}</span>
               {food.description && <span className="text-small">{food.description}</span>}
             </div>
-            <span className="amount shrink-0 text-[clamp(32px,10vw,40px)] leading-none" data-testid="detail-price">
+            <span className="amount ml-auto shrink-0 text-[clamp(28px,8vw,36px)] leading-none" data-testid="detail-price">
               ${food.price}
             </span>
           </div>
@@ -204,12 +204,13 @@ export function FoodDetailSheet({ meals,pool,
 
           {!restaurant.is_test_data&&<>
             <p className="mt-2 text-small">{mealStatus(view,meals.day,params.slot??'lunch')} · 菜單 {verification&&freshness?updatedLabel(verification.verified_at,freshness):'待查'}
-              {h&&<a className="ml-2 underline" href={h.url} rel="noreferrer" target="_blank">餐期來源 ↗ {checked}</a>}</p>
+            </p>
             {!energyText(view)&&<p className="text-small">熱量待查{pending?' · '+pending:''}</p>}
           </>}
           <details key={'tools'+food.id} className="meal-tools">
             <summary>換餐、試算與菜單來源</summary>
           {!restaurant.is_test_data&&<>
+            {h&&<a className="mt-2 block underline" href={h.url} rel="noreferrer" target="_blank">餐期來源 ↗ {checked}</a>}
             <details key={'compare'+food.id} className="pe-flow pe-compare">
               <summary>不加預算，換一道</summary>
               {choices.length===0&&<p>沒有符合相同條件且餐期已核對的替代餐點。</p>}

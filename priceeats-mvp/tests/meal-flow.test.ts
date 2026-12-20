@@ -220,6 +220,8 @@ describe('每週測驗、菜單與我的週記',()=>{
     const card=cardContent(logs,['b','c','a'],'慢慢吃',false);
     expect(asText(card)).toBe('我的美食週記\n慢慢吃\n1. 豆皮烏龍麵\n2. 牛丼\n食價登錄 PriceEats');
     expect(asText(cardContent(logs,['a'],'',true))).toContain('すき家');
+    expect(asText(cardContent(logs,['a'],'',false,{a:'再訪',b:'不該匯出'}))).toContain('牛丼\n再訪');
+    expect(asText(cardContent(logs,['a'],'',false,{b:'不該匯出'}))).not.toContain('不該匯出');
     expect(cardContent(logs,[],'',true).items).toEqual([]);
   });
 });
