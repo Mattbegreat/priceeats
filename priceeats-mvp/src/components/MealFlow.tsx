@@ -34,6 +34,14 @@ export function useMeals(){
   return {book,day,error,save};
 }
 export type Meals=ReturnType<typeof useMeals>;
+export function SkipShop({v,meals}:{v:FoodView;meals:Meals}){
+  const k=storeKey(v.restaurant);
+  const active=(meals.book.skips?.[k]?.until??'')>meals.day;
+  return <button className="pe-hide" onClick={()=>meals.save(b=>{
+    if(active&&b.skips)delete b.skips[k];
+    else b.skips={...b.skips,[k]:{name:shopTitle(v.restaurant.name),until:offsetDay(meals.day,7)}};
+  })}>{active?'已略過此店 · 復原':'最近吃過，略過 7 天'}</button>
+}
 const warning='無法存取本機紀錄，變更未儲存。請檢查瀏覽器儲存設定。';
 export function mealStatus(v:FoodView,day:string,slot:Slot){
   if(pendingReason(v.restaurant.name,v.food.name))return '櫃位品項與價格待核對';
@@ -82,7 +90,7 @@ export function MealPicks({pool,meals,params,onParams,onOpen,seed,accent,count}:
   const shown=restored.length===initial.length?restored:initial;
   const nextSeq=(batch?.seed===seed?batch.seq:0)+1;
   const next=pick(pool,seed+'|'+nextSeq,shown);
-  const change=next.some(x=>!shown.includes(x));
+  const change=next.some(x=>!shown.some(y=>storeKey(x.restaurant)===storeKey(y.restaurant)&&x.food.name===y.food.name));
   const newStore=next.some(x=>!shown.some(y=>storeKey(x.restaurant)===storeKey(y.restaurant)));
   const slot=params.slot??'lunch';
   return <section className="pe-flow" style={{'--route':accent} as React.CSSProperties} aria-label="選餐">
@@ -110,12 +118,13 @@ export function MealPicks({pool,meals,params,onParams,onOpen,seed,accent,count}:
         </button>
         <details><summary>餐點與來源</summary><p>{source(v)}</p>
           <a href={schedule(v.restaurant)?.url} target="_blank" rel="noreferrer">{checked} 核對一般餐期 ↗</a>
-          <button className="pe-hide" onClick={()=>save(b=>{b.skips={...b.skips,[storeKey(v.restaurant)]:{name:shopTitle(v.restaurant.name),until:offsetDay(day,7)}}})}>最近吃過，略過 7 天</button>
+          <SkipShop v={v} meals={meals}/>
         </details>
       </div>)}</div>
       <p>{!change?'目前沒有其他符合的主餐。':!newStore?'可換同店其他餐點。':''}依平常餐期，供應以現場為準。</p></>:
       <p>沒有符合條件且已核對{slots[slot].slice(0,2)}時段的店。下方仍可查一般菜單。</p>}
     </div>}
+    {count>0&&count<=10&&!pool.length&&<p>這些菜單尚無可確認的{slots[slot].slice(0,2)}主餐，請向店家確認。</p>}
     <Balance meals={meals}/>
     {count>0&&<h2 className="pe-all">全部符合條件的菜單</h2>}
   </section>

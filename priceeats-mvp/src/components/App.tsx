@@ -133,7 +133,7 @@ export function App() {
   const pool = useMemo(()=>eligible(results,params,seed,skips??{}),[results,params,seed,skips]);
 
   const setSearchParams = useCallback((p: Partial<SearchParams>) => {
-    activeSearch.current=true;
+    activeSearch.current=['map','results'].includes(cur.current.view);
     commit({ params: { ...cur.current.params, ...p } });
   }, [commit]);
   const go = useCallback((v: ViewKey) => commit({ view: v, food: null, store: null }, 'push'), [commit]);
@@ -243,7 +243,7 @@ export function App() {
     }
     if (!activeSearch.current || !analyticsOn() || !data || loadError || refreshing) return;
     const key = [params.slot, params.mood, params.budget, params.kcal, params.cat, params.dist, params.lat, params.lng, params.sort, params.minRating, params.sides, params.multi].join('|');
-    if (searchedKey.current === key) return;
+    if (searchedKey.current === key) {activeSearch.current=false;return;}
     const t = setTimeout(() => {
       activeSearch.current=false;
       searchedKey.current = key;

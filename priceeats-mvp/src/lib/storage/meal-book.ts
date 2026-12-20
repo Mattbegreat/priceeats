@@ -13,8 +13,9 @@ export function loadBook(storage: Pick<Storage,'getItem'>=window.localStorage):B
   const raw=storage.getItem(key);
   if(raw===null)return emptyBook();
   const b=JSON.parse(raw);
-  if(!Array.isArray(b?.logs)||!Array.isArray(b.fav)||!b.goal||b.logs.some((x:Log)=>!x||typeof x.day!=='string'||
-    typeof x.n!=='string'||typeof x.id!=='string')|| (b.skips && Object.values(b.skips).some(x=>!x||
+  if((b?.weekly!==undefined&&(!Number.isInteger(b.weekly)||b.weekly<0||b.weekly>100000))||
+    !Array.isArray(b?.logs)||!Array.isArray(b.fav)||!b.goal||b.logs.some((x:Log)=>!x||typeof x.day!=='string'||
+    typeof x.n!=='string'||typeof x.id!=='string'||(x.p!=null&&!Number.isSafeInteger(x.p)))|| (b.skips && Object.values(b.skips).some(x=>!x||
       typeof (x as Skips[string]).name!=='string'||typeof (x as Skips[string]).until!=='string'))) throw Error('格式異常');
   return b;
 }

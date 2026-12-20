@@ -4,6 +4,7 @@ import { FocusWordmark } from './FocusArtwork';
 import { useState } from 'react';
 import { ChevronLeft, ChevronDown, ChevronUp, CornerUpRight } from 'lucide-react';
 import type { LineCode } from '@/data/stations';
+import { shopTitle } from '@/lib/search/menu-review';
 import { googleMapsDirectionsUrl } from '@/lib/geo/maps-url';
 import { walkLabel } from '@/lib/geo/walk';
 import type { StoreMenu } from '@/lib/search/store-menu';
@@ -69,8 +70,8 @@ export function StorePanel({
       )}
       <div className={mobile ? '' : 'flex items-start justify-between gap-6 border-b border-edge pb-5'}>
         <div className="min-w-0">
-          <h1 className={`font-extrabold leading-tight ${mobile ? 'text-[32px]' : 'text-[40px]'}`} data-testid="store-name">
-            {restaurant.name}
+          <h1 className={`break-words font-extrabold leading-tight ${mobile ? 'text-[32px]' : 'text-[40px]'}`} data-testid="store-name">
+            {shopTitle(restaurant.name)}
           </h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px] text-carbon">
             <span>{walkLabel(distanceM)}</span>

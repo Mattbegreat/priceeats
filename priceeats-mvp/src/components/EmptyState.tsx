@@ -1,5 +1,7 @@
 'use client';
 
+import { dailySeed } from '@/lib/search/filter';
+import {eligible} from '@/lib/search/meal-picks';
 import { IS_REAL_DATA, VISIBLE_PRESETS, type CenterPreset } from '@/data/centers';
 import { outsideCoverage } from '@/lib/geo/nearest';
 import { relaxSuggestions } from '@/lib/search/relax';
@@ -27,9 +29,10 @@ export function EmptyState({
   const far = real ? outsideCoverage(params, areas) : null;
   const suggestions = far ? [] : relaxSuggestions(index, params);
   const wider = suggestions.find((s) => s.kind === 'dist' && s.count > 0);
+  const firstChecked=(q:SearchParams)=>eligible(search(index,q),q,dailySeed(),{})[0];
   const byType = real && !far && params.cat !== '不限' && !/素|蔬食|無肉|vegan/i.test(params.cat)
-    ? search(index, { ...params, cat: '不限' })[0] : undefined;
-  const pick = byType ?? (real && wider ? search(index, wider.params)[0] : undefined);
+    ? firstChecked({ ...params, cat: '不限' }) : undefined;
+  const pick = byType ?? (real && wider ? firstChecked(wider.params) : undefined);
   const cheapest = real && !far && !pick
     ? search(index, { ...params, budget: Infinity, sort: 'price' })[0] : undefined;
   return (

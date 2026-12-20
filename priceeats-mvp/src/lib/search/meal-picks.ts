@@ -68,7 +68,8 @@ export function eligible(rows:FoodView[],p:SearchParams,day:string,skips:Skips){
 }
 export function pick(rows:FoodView[],seed:string,prev:FoodView[]=[]){
   const stores=new Set(prev.map(v=>storeKey(v.restaurant)));
-  const old=new Set(prev.map(v=>v.food.id));
+  const dishKey=(v:FoodView)=>storeKey(v.restaurant)+'|'+v.food.name.normalize('NFKC').trim();
+  const old=new Set(prev.map(dishKey));
   const result:FoodView[]=[];
   const ranked=rows.map(v=>({v,h:hash32(seed+'|'+v.food.id)})).sort((a,b)=>a.h-b.h);
   for(let i=0;i<3;i++){
@@ -76,7 +77,7 @@ export function pick(rows:FoodView[],seed:string,prev:FoodView[]=[]){
     for(const {v} of ranked){
       const key=storeKey(v.restaurant);
       if(result.some(a=>storeKey(a.restaurant)===key))continue;
-      const s=Number(!stores.has(key))*4+Number(!old.has(v.food.id))*2+Number(!result.some(a=>a.categoryName===v.categoryName));
+      const s=Number(!stores.has(key))*4+Number(!old.has(dishKey(v)))*2+Number(!result.some(a=>a.categoryName===v.categoryName));
       if(s>score){best=v;score=s}
     }
     if(best)result.push(best);

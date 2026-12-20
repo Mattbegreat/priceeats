@@ -280,7 +280,7 @@ function pendingEstimate(k){
 }
 function meal(k,edit,copy,original=null){
 const row=lookup[k];
-const x=row?.hiddenEnergy||(edit||copy)?.portion===null?undefined:row,pre=edit||copy||(row?.hiddenEnergy?{n:row.n,shop:row.s}:null)||{rice:page==='find'&&half&&!!x?.rice},isNew=!edit,unit=x?.units||[],custom=!x;
+const x=row?.hiddenEnergy||(edit||copy)?.portion===null||(edit||copy)?.unknown?undefined:row,pre=edit||copy||(row?.hiddenEnergy?{n:row.n,shop:row.s}:null)||{rice:page==='find'&&half&&!!x?.rice},isNew=!edit,unit=x?.units||[],custom=!x;
 const adjusted=x&&pre.adjusted, estimateRow=adjusted?{...x,...adjusted,rice:false,ricecal:0,brand:false}:x;
 let body=custom?'':`<p class="gray meal-store">${esc(x.s)}</p>
 <details class="evidence"><summary>菜單與熱量依據</summary>
@@ -316,7 +316,7 @@ let mode=actual?'自填':custom?'熱量待補':adjusted?'份量估算':x.brand&&
 if(x)$('adjust').textContent=(rice?'每份少約 '+Math.round(x.ricecal/2)+' 大卡，再乘食用比例。':'')+(egg?'加蛋另估約 75 大卡。':'')+'飲料與加蛋各計一次，實付金額含加購。';
 $('when').textContent=($('date').value===today()?'今天':$('date').value||'請選日期')+' · '+$('slot').value+'　更改';
 const notes=[];
-const draft={shop:pre.shop||row?.s||'',k:k||'',adjusted:adjusted||null,n:x?estimateRow.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion:custom&&k?null:portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual};
+const draft={portionNote:custom?pre.portionNote||'':undefined,shop:pre.shop||row?.s||'',k:k||'',adjusted:adjusted||null,n:x?estimateRow.n:$('title').value.trim(),day:$('date').value,slot:$('slot').value,p,portion:custom&&k?null:portion,rice,egg,drink,actual,...val,mode,unknown:custom&&!actual};
 if(actual&&!custom)notes.push('自填熱量已包含整餐與加項');
 const guide=$('guide');
 guide.innerHTML='';
