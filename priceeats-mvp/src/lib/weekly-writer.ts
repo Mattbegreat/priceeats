@@ -1,4 +1,4 @@
-import {validCopy} from './guide-copy';
+import {validCopy,journalIntro} from './guide-copy';
 import {track} from './analytics';
 
 const key='pe-weekly-writer-v1';
@@ -16,7 +16,7 @@ export async function introduction(meals:string[]):Promise<string|undefined>{
     const current=!!saved&&at>=saved.at&&at-saved.at<duration;
     if(current){
       if(saved.signature!==signature)return;
-      if(validCopy(saved.copy))return saved.copy;
+      if(validCopy(saved.copy))return journalIntro(saved.copy);
       // An interrupted or rejected response is not a delivered article. Allow
       // one recovery on a later visit. Both requests consume a global slot.
       if(saved.retry||at-saved.at<retryDelay||pending.has(signature))return pending.get(signature);
@@ -37,11 +37,12 @@ async function write(entry:Entry,meals:string[]){
       body:JSON.stringify({client:entry.client,meals}),signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
     if(!response.ok)throw Error();
     const {mode,copy}=await response.json();
-    if(mode==='ai'&&validCopy(copy)){
+    const introductionText=journalIntro(copy);
+    if(mode==='ai'&&introductionText){
       if(JSON.parse(localStorage.getItem(key)??'null')?.client===entry.client)
-        localStorage.setItem(key,JSON.stringify({...entry,copy}));
+        localStorage.setItem(key,JSON.stringify({...entry,copy:introductionText}));
       track('guide_ai_ready');
-      return copy as string;
+      return introductionText;
     }
     // An unbound deployment has not used a slot. Allow a later visit after activation.
     if(mode==='local'&&JSON.parse(localStorage.getItem(key)??'null')?.client===entry.client)localStorage.removeItem(key);

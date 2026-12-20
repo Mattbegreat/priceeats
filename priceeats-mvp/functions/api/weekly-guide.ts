@@ -1,4 +1,4 @@
-import {topics,validCopy} from '../../src/lib/guide-copy';
+import {topics,journalIntro} from '../../src/lib/guide-copy';
 
 type Statement={bind:(...values:(string|number)[])=>Statement};
 type Env={
@@ -37,14 +37,15 @@ export async function onRequest({request,env}:{request:Request;env:Env}){
     // Use the most specific known topic. The writer receives no free-form input.
     const focus=meals.reduce((a,b)=>b.length>a.length?b:a);
     const output=await env.AI!.run('@cf/google/gemma-4-26b-a4b-it',{
-      messages:[{role:'system',content:'你是台灣午休旅行誌編輯，只輸出一段繁體中文，兩三句約六十字。以「你」邀讀者散步時觀察一個細節，巧妙連到指定午餐，結尾請讀者留下一句筆記。必須原樣寫出指定餐點。只用中文和全形標點。不要標題、引號、數字、地名、店家、招牌、親身體驗、配料、評價、營養或價格。'},
+      messages:[{role:'system',content:'你是台灣午休旅行誌編輯，只輸出一段繁體中文，兩三句約六十字。以「你」邀讀者散步時觀察一個細節，自然地連到指定午餐，結尾問讀者想把哪個細節寫進自己的美食週記。這是私人日誌，禁止留言、按讚、追蹤等社群或介面操作指示。必須原樣寫出指定餐點。只用中文和全形標點。不要標題、引號、數字、地名、店家、招牌、親身體驗、配料、評價、營養或價格。'},
         {role:'user',content:'指定餐點：'+focus+'。本週依序是'+meals.join('、')+'。'}],
       chat_template_kwargs:{enable_thinking:false},max_completion_tokens:320,temperature:0.55
     });
     const raw=output.choices?.[0]?.message?.content??output.response;
-    const copy=typeof raw==='string'?raw.trim().replace(/^[「“"](.+)[」”"]$/su,'$1')
+    const normalized=typeof raw==='string'?raw.trim().replace(/^[「“"](.+)[」”"]$/su,'$1')
       .replace(/\s+/gu,'').replace(/,/g,'，').replace(/\?/g,'？').replace(/!/g,'！').replace(/\.$/,'。'):'';
-    if(validCopy(copy)&&meals.some(t=>copy.includes(t)))return reply({mode:'ai',copy});
+    const copy=journalIntro(normalized);
+    if(copy&&meals.some(t=>copy.includes(t)))return reply({mode:'ai',copy});
     console.warn(copy?'guide_invalid_copy':'guide_empty_copy');
   }catch{console.warn('guide_binding_failure')}
   return reply({mode:'fallback'});

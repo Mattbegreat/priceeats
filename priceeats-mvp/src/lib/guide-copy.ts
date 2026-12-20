@@ -15,3 +15,15 @@ export function validCopy(value:unknown):value is string{
   return typeof value==='string'&&/^[\u3400-\u9fff，。、？！「」]{22,120}[。？！]$/u.test(value)&&
     !/我|親訪|吃過|到訪|必吃|保證|推薦|店|路口|地址|位於|小時|分鐘|元|價格|便宜|折扣|營業|打烊|公尺|公里|熱量|大卡|營養|健康|減肥|醫|過敏|排隊|排名|招牌|限量|連結|網址|電話/.test(value);
 }
+
+// Apply this to cached introductions too. The journal has no public comments.
+export function journalIntro(value:unknown):string|undefined{
+  if(!validCopy(value))return;
+  const social=/留言|按讚|追蹤|訂閱|評論區|下方|點擊|點選|點讚|私訊|回覆|轉發|打卡/;
+  if(!social.test(value))return value;
+  const sentences=value.match(/[^。？！]+[。？！]/gu)??[];
+  const kept=sentences.filter(s=>!social.test(s)).join('');
+  if(!validCopy(kept))return;
+  const result=kept+'吃完這餐，哪個細節值得寫進你的美食週記？';
+  return validCopy(result)?result:kept;
+}
