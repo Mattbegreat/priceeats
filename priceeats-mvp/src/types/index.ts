@@ -82,7 +82,7 @@ export interface Dataset {
 }
 
 export type SortKey = 'budget' | 'price' | 'distance' | 'rating';
-export type ViewKey = 'home' | 'results' | 'map' | 'upload' | 'favorites' | 'store';
+export type ViewKey = 'home' | 'results' | 'map' | 'upload' | 'favorites' | 'store' | 'diary' | 'trip';
 export type Freshness = 'recent' | 'maybe' | 'old';
 
 export interface LatLng {

@@ -130,7 +130,7 @@ export function MealPicks({pool,meals,params,onParams,onOpen,seed,accent,count}:
   </section>
 }
 
-export function QuickLog({v,meals,slot,onCancel}:{v:FoodView;meals:Meals;slot:Slot;onCancel:()=>void}){
+export function QuickLog({v,meals,slot,onCancel,onDiary}:{onDiary:()=>void;v:FoodView;meals:Meals;slot:Slot;onCancel:()=>void}){
   const [portion,setPortion]=useState('整份');
   const [paid,setPaid]=useState('');
   const [id,setId]=useState('');
@@ -158,6 +158,7 @@ export function QuickLog({v,meals,slot,onCancel}:{v:FoodView;meals:Meals;slot:Sl
       <button type="button" onClick={()=>{setPaid(String(v.food.price));setInvalid(false)}}>同菜單價 · {v.food.price} 元</button>
       <button type="submit" className="btn-ink w-full">儲存這一餐</button>
     </form>}
+    {saved&&<button onClick={onDiary}>查看食物日誌 ›</button>}
     {meals.error&&<p role="alert">{warning}</p>}
     <Balance meals={meals}/>
     <p>只存在這個瀏覽器。無痕視窗關閉後可能清除。</p>

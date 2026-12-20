@@ -19,6 +19,8 @@ import type { Dataset, SearchParams, ViewKey } from '@/types';
 import { BottomNav, TopBar } from './BottomNav';
 import { FavoritesView } from './FavoritesView';
 import { FoodDetailSheet } from './FoodDetailSheet';
+import { DiaryView } from './DiaryView';
+import { TripView } from './TripView';
 import { HomeView } from './HomeView';
 import type { LocSource } from './LocationPanel';
 import { ResultsView } from './ResultsView';
@@ -282,7 +284,7 @@ export function App() {
   /** 進店家頁捲到頂；返回結果頁還原捲動位置 */
   useLayoutEffect(() => {
     if (!ready) return;
-    if (view === 'store' || view === 'home') window.scrollTo(0, 0);
+    if (view === 'store' || view === 'home' || view === 'diary' || view === 'trip') window.scrollTo(0, 0);
     else if (view === 'results' && resultsScroll.current !== null) {
       window.scrollTo(0, resultsScroll.current);
       resultsScroll.current = null;
@@ -313,6 +315,11 @@ export function App() {
     setRevealed({ query: '', count: 3 });
     go('results');
   };
+  const findMeal = (next: SearchParams) => {
+    activeSearch.current=true;
+    setRevealed({ query: '', count: 3 });
+    commit({view:'results', params:next, food:null, store:null},'push');
+  };
   const focusFlow = view === 'home' || view === 'results' || (desktop && view === 'store');
 
   let body: React.ReactNode;
@@ -336,7 +343,7 @@ export function App() {
         <HomeView
           params={params}
           onParams={setSearchParams}
-          onSearch={startSearch}
+          onSearch={startSearch} onRead={go}
           storeCount={index && !loadError && !refreshing ? new Set(results.map(r => r.restaurant.id)).size : null}
           isMock={repo.kind === 'mock'}
           loc={loc}
@@ -345,9 +352,13 @@ export function App() {
         <SiteFooter />
       </>
     );
+  else if (view === 'diary')
+    body = <DiaryView meals={meals} params={params} onFind={findMeal} />;
   else if (loadError)
     body = <StateMessage kind="error" text={`資料載入失敗：${loadError}`} actionLabel="重試" onAction={() => fetchData()} />;
   else if (!data || !index) body = <StateMessage kind="loading" text="載入餐點資料中…" />;
+  else if (view === 'trip')
+    body = <TripView meals={meals} index={index} onDiary={()=>go('diary')} onFind={findMeal} />;
   else if (view === 'results')
     body = (
       <ResultsView meals={meals} pool={pool} seed={seed+resultKey}
@@ -430,7 +441,7 @@ export function App() {
       )}
       <main className={`mx-auto w-full px-5 pb-6 pt-4 ${desktop && (view === 'results' || view === 'store') ? 'max-w-[1440px] !px-8' : 'max-w-xl'}`}>{body}</main>
       {detail && (
-        <FoodDetailSheet meals={meals} pool={pool}
+        <FoodDetailSheet onDiary={()=>commit({view:'diary',food:null,store:null})} meals={meals} pool={pool}
           view={detail}
           data={data as Dataset}
           index={index as FoodBase[]}

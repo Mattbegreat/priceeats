@@ -11,7 +11,7 @@ export const QUICK_BUDGETS = [50, 100, 150, 200] as const;
 export const SLIDER_MIN = 30;
 export const SLIDER_MAX = 500;
 export const SLIDER_STEP = 10;
-export const VIEWS: ViewKey[] = ['home', 'results', 'map', 'upload', 'favorites', 'store'];
+export const VIEWS: ViewKey[] = ['home', 'results', 'map', 'upload', 'favorites', 'store', 'diary', 'trip'];
 export const SORTS: SortKey[] = ['budget', 'price', 'distance', 'rating'];
 export const SORT_LABEL: Record<SortKey, string> = {
   budget: '最貼近預算',
@@ -62,7 +62,7 @@ const numStr = (min: number, max: number) =>
     .pipe(z.number().min(min).max(max));
 
 const querySchema = z.object({
-  view: z.enum(['home', 'results', 'map', 'upload', 'favorites', 'store']).catch('home'),
+  view: z.enum(['home', 'results', 'map', 'upload', 'favorites', 'store', 'diary', 'trip']).catch('home'),
   slot: z.enum(['breakfast','lunch','dinner']).optional().catch(undefined),
   mood: z.enum(['full','soup','light']).optional().catch(undefined),
   kcal: numStr(300, 1600).pipe(z.number().int().multipleOf(50)).optional().catch(undefined),

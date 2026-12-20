@@ -379,3 +379,57 @@ button, select, input, textarea { font-family: inherit; }
 .pe-log .pe-line button { max-width:45%; }
 .pe-choice button.pe-line small,.pe-balance summary span { font-size:14px; }
 .pe-flow :is(button,select,summary):focus-visible { outline:2px solid var(--route); outline-offset:2px; }
+
+/* One persistent book for actual meals. A separate editorial itinerary is read-only until saved. */
+.journal-links,.journal-row,.journal-period button,.journal-links button,.trip-log { display:flex; align-items:center; gap:6px; }
+.journal-links { margin-top:10px; border-top:1px solid #dae4ea; padding-top:6px; }
+.journal-links button { justify-content:center; color:var(--focus-accent); font-size:15px; font-weight:700; flex:1; min-height:44px; }
+.journal { --jade:rgb(var(--brand)); color:#193431; overflow-wrap:anywhere; background:white; }
+.journal :where(button,footer a) { min-height:44px; font-weight:650; color:var(--jade); display:inline-flex; align-items:center; gap:5px; }
+.journal button:disabled { color:#70827e; cursor:default; }
+.journal h1 { font-size:26px; font-weight:800; letter-spacing:-.03em; }
+.journal h2 { font-size:18px; font-weight:750; }
+.journal small,.trip-meta,.trip figcaption { font-size:14px; line-height:1.6; display:block; color:#516961; }
+.journal-row { justify-content:space-between; flex-wrap:wrap; }
+.journal-date { margin:12px 0; flex-wrap:nowrap; }
+.journal-date button { min-width:42px; justify-content:center; }
+.journal-date input { background:transparent; min-height:44px; min-width:0; text-align:center; font-weight:650; max-width:155px; }
+.journal-cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.journal-cols strong { display:block; font-variant-numeric:tabular-nums; margin:4px 0; font-size:clamp(18px,5vw,22px); line-height:1.35; }
+.journal-summary { background:#e8f4ef; color:#125649; padding:16px; border-radius:18px; font-size:14px; }
+.journal-summary small { margin-top:12px; }
+.journal-form { padding:15px; background:#f3f7f6; border-radius:16px; display:grid; gap:14px; margin:10px 0; }
+.journal-form label { min-width:0; font-size:14px; font-weight:600; }
+.journal-form :is(input,select) { display:block; width:100%; min-width:0; background:white; border-radius:10px; border:1px solid #bbcfc8; padding:8px; min-height:44px; font-size:16px; margin-top:5px; font-weight:400; }
+.journal .journal-primary { display:flex; justify-content:center; color:white; background:var(--jade); padding:11px; border-radius:12px; font-size:15px; }
+.journal-summary .journal-primary,.journal footer .journal-primary { width:100%; margin-top:12px; }
+.journal-period { padding:12px 0 16px; border-bottom:1px solid #dee8e2; }
+.journal-period button { font-size:15px; }
+.journal-period .journal-entry { text-align:left; width:100%; padding:6px 0; font-size:16px; color:#193431; }
+.journal-entry span { flex:1; min-width:0; }
+.journal-entry small { font-weight:400; margin-top:3px; }
+.journal-entry b { color:var(--jade); }
+.journal footer { margin-top:18px; padding-bottom:18px; }
+.journal [role=alert] { color:#a02b16; }
+.trip-kicker { font-size:14px; color:var(--jade); letter-spacing:.09em; }
+.trip h1,.trip>h2 { font-family:"Songti TC","Noto Serif TC",serif; font-weight:800; }
+.trip h1 { font-size:clamp(28px,7vw,38px); line-height:1.32; margin:10px 0 14px; }
+.trip-cost { font-size:15px; margin:4px 0 10px; }
+.trip-cost b { font-size:20px; color:var(--jade); }
+.trip figure { margin:14px 0 22px; }
+.trip figure img { border-radius:16px; width:100%; height:auto; }
+.trip figcaption { margin-top:6px; font-size:12px; }
+.trip a { color:var(--jade); text-decoration:underline; text-underline-offset:3px; }
+.trip>p { font-size:17px; line-height:1.98; margin:16px 0; }
+.trip>h2 { font-size:22px; margin-top:28px; color:var(--jade); }
+.trip .trip-log { margin:8px 0; padding:0 14px; border-radius:24px; background:#e8f4ef; }
+.trip footer { border-top:1px solid #dee8e2; padding-top:18px; }
+@media (min-width:1024px) {
+  .journal { padding:24px 32px; border-radius:22px; }
+}
+@media (max-width:360px) {
+  .journal-summary,.journal-form { padding:12px; }
+  .journal-links button { font-size:14px; }
+  .journal-cols { gap:9px; }
+  .journal-date { gap:1px; }
+}

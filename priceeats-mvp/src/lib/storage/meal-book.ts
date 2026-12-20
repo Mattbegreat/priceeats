@@ -5,7 +5,9 @@ import {mealCenter} from '../energy-area';
 import type {FoodView} from '@/types';
 
 export const key='pe-meal-budget-v1';
-type Log={id:string;day:string;n:string;p:number|null;shop?:string;slot:string};
+export type Log={id:string;day:string;n:string;p:number|null;shop?:string;slot:string;
+  k?:string;lo?:number;hi?:number;actual?:number;unknown?:boolean;mode?:string;portionNote?:string;
+  portion?:number|null;rice?:boolean;egg?:boolean;drink?:number};
 export type Book={fav:string[];logs:Log[];goal:{cash:number;heat:number};area:string;
   weekly?:number;skips?:Skips;menuArea?:Record<string,string>};
 export const emptyBook=():Book=>({fav:[],logs:[],goal:{cash:0,heat:0},area:'南港'});

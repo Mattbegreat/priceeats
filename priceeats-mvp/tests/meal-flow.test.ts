@@ -123,3 +123,48 @@ describe('沿用本機餐簿',()=>{
     expect(()=>loadBook({getItem:()=>'{}'})).toThrow();
   });
 });
+
+import {daily,manualEntry} from '@/lib/storage/meal-day';
+import {dayTrips} from '@/lib/search/day-trip';
+
+describe('食物日誌與一日旅行誌',()=>{
+  it('導覽深連結保留原搜尋條件',()=>{
+    for(const view of ['diary','trip'] as const){
+      expect(parseQuery(buildQuery({view,food:null,params:p}))).toMatchObject({view,params:{slot:'lunch',budget:100}});
+    }
+  });
+  it('新舊紀錄共用；補記前一天只影響該日，0 元和未知分開',()=>{
+    const b=emptyBook();
+    b.goal={cash:300,heat:1800};
+    const x={slot:'早餐',n:'蛋餅',actual:350,p:0};
+    manualEntry(b,day,'a',x,false);
+    manualEntry(b,offsetDay(day,-1),'b',{...x,p:55},false);
+    expect(daily(b,day)).toMatchObject({left:300,energy:1450,caps:{budget:300,kcal:1450},unpaid:0});
+    expect(daily(b,offsetDay(day,-1)).spent).toBe(55);
+    expect(week(b,day).spent).toBe(55);
+    manualEntry(b,day,'a',{...x,p:null,actual:0},true);
+    expect(daily(b,day)).toMatchObject({left:null,energy:null,caps:null,unpaid:1,unknown:1});
+    undo(b,'a');
+    expect(daily(b,day).logs).toHaveLength(0);
+  });
+  it('調整實付保留原熱量區間；剩餘大卡按上界和 50 向下取整',()=>{
+    const b=emptyBook();
+    b.goal={cash:260,heat:1000};
+    b.logs=[{id:'a',day,slot:'午餐',n:'牛肉飯',p:100,lo:450,hi:523,mode:'估算'}];
+    manualEntry(b,day,'a',{slot:'午餐',n:'牛肉飯',p:90,actual:0},true);
+    expect(daily(b,day)).toMatchObject({lo:450,hi:523,caps:{budget:170,kcal:450}});
+    b.goal.heat=800;
+    expect(daily(b,day).caps).toBeNull();
+    b.goal={cash:90,heat:0};
+    expect(daily(b,day).caps).toBeNull();
+  });
+  it('兩家主餐合計不超支，遇到假日、未核餐期、略過的店不能硬湊',()=>{
+    const a=dish(0,'牛肉飯',105),b=dish(1,'烏龍麵',130),c=dish(9,'豬肉飯',60);
+    const rows=[a,b,c,dish(0,'咖哩飯',120)];
+    expect(dayTrips(rows,day,235,500,{})).toHaveLength(2);
+    expect(dayTrips(rows,day,235,500,{}).every(x=>x.total===235)).toBe(true);
+    expect(dayTrips(rows,day,234,500,{})).toEqual([]);
+    expect(dayTrips(rows,'2026-12-25',235,500,{})).toEqual([]);
+    expect(dayTrips(rows,day,235,500,{[storeKey(a.restaurant)]:{name:'a',until:'2026-12-21'}})).toEqual([]);
+  });
+});
