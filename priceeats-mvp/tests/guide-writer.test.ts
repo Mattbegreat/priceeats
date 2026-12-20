@@ -1,6 +1,6 @@
 import {expect,it,vi,describe} from 'vitest';
 import {onRequest} from '../functions/api/weekly-guide';
-import {topic,validCopy} from '@/lib/guide-copy';
+import {topic,validCopy,journalIntro} from '@/lib/guide-copy';
 const origin='https://priceeats.pages.dev';
 const client='b'.repeat(32);
 const copy='今天從一碗烏龍麵出發，沿路留心你最想拍下的轉角。回程時，會想在照片下寫些什麼？';
@@ -57,6 +57,15 @@ import {introduction} from '@/lib/weekly-writer';
 import {afterEach} from 'vitest';
 describe('正式站 AI 旅遊導讀',()=>{
   afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks()});
+  it('已快取的舊稿和新回覆都不應指示讀者公開留言',async()=>{
+    const opening='趁著午後散步，試著留意路邊樹影在地面搖曳的紋理，那份輕盈的律動正適合來一碗溫潤的烏龍麵。';
+    const old=opening+'請在下方留言留下你的午間筆記。';
+    const revised=opening+'吃完這餐，哪個細節值得寫進你的美食週記？';
+    expect(journalIntro(old)).toBe(revised);
+    expect(journalIntro(revised)).toBe(revised);
+    expect(journalIntro('請在下方留言留下你的午間筆記並按讚追蹤和訂閱。')).toBeUndefined();
+    expect(await (await onRequest({request:request(),env:bindings(true,old)})).json()).toEqual({mode:'ai',copy:revised});
+  });
   it('讀取實際 chat completion 格式，關閉額外推理，保留中文段落',async()=>{
     const run=vi.fn(async()=>({choices:[{message:{content:'「'+copy.replace('。','。\n')+'」'}}]}));
     const env={...bindings(),AI:{run}};
