@@ -34,13 +34,18 @@ export async function onRequest({request,env}:{request:Request;env:Env}){
     if(typeof client!=='string'||!/^[a-f0-9]{32}$/.test(client)||!Array.isArray(meals)||!meals.length||
       meals.length>7||!meals.every(x=>topics.some(t=>t===x)))return reply({},400);
     if(!await reserve(env.GUIDE_QUOTA!,client,Date.now()))return reply({mode:'limit'});
+    // Use the most specific known topic. The writer receives no free-form input.
+    const focus=meals.reduce((a,b)=>b.length>a.length?b:a);
     const output=await env.AI!.run('@cf/google/gemma-4-26b-a4b-it',{
-      messages:[{role:'system',content:'你是台灣散步專欄編輯。根據按順序排列的午餐類型，寫一段繁體中文旅行誌開場，將沿途觀察和其中一道午餐連起來，最後邀請讀者用一句話記錄。只用第二人稱，四十五至八十個繁體中文字，單段純文字，不加標題、數字或符號。不可虛構地名、商家、見聞、配料、口感、評價、價格、營業或健康資訊。'},
-        {role:'user',content:meals.join('、')}],max_completion_tokens:512,temperature:0.65
+      messages:[{role:'system',content:'你是台灣午休旅行誌編輯，只輸出一段繁體中文，兩三句約六十字。以「你」邀讀者散步時觀察一個細節，巧妙連到指定午餐，結尾請讀者留下一句筆記。必須原樣寫出指定餐點。只用中文和全形標點。不要標題、引號、數字、地名、店家、招牌、親身體驗、配料、評價、營養或價格。'},
+        {role:'user',content:'指定餐點：'+focus+'。本週依序是'+meals.join('、')+'。'}],
+      chat_template_kwargs:{enable_thinking:false},max_completion_tokens:320,temperature:0.55
     });
-    const value=output.response??output.choices?.[0]?.message?.content;
-    const copy=typeof value==='string'?value.trim():'';
+    const raw=output.choices?.[0]?.message?.content??output.response;
+    const copy=typeof raw==='string'?raw.trim().replace(/^[「“"](.+)[」”"]$/su,'$1')
+      .replace(/\s+/gu,'').replace(/,/g,'，').replace(/\?/g,'？').replace(/!/g,'！').replace(/\.$/,'。'):'';
     if(validCopy(copy)&&meals.some(t=>copy.includes(t)))return reply({mode:'ai',copy});
-  }catch{ /* fail closed on quota, binding or model errors */ }
+    console.warn(copy?'guide_invalid_copy':'guide_empty_copy');
+  }catch{console.warn('guide_binding_failure')}
   return reply({mode:'fallback'});
 }

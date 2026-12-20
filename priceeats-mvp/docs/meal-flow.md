@@ -77,5 +77,5 @@
 
 - 正式專案 priceeats 的 Production 環境確認為 Workers Free，將 Workers AI 綁定為 AI，將專用空白 D1 資料庫綁定為 GUIDE_QUOTA，重新部署。保留既有建置設定。缺少任一綁定或預覽網域時使用本機文章。關閉時解除 AI 綁定並重新部署。
 - GET /api/weekly-guide 只回報 local 或 hybrid，表示綁定狀態，不代表推論成功。第一次成功需在全新瀏覽器以 ref=internal_test 完成測驗，確認 AI 導讀和重新整理後同一段文章。只有該 API 經過 Functions。
-- Workers AI 使用 @cf/google/gemma-4-26b-a4b-it，輸入限七個預設主食分類，最多 512 個輸出 token。D1 交易先占額度，UTC 每日最多 100 次，含失敗請求。裝置隨機代碼七天換一次，清資料或換裝置會視為新使用者。失敗、逾時、超額、文案不符規則時保留本機文章。額度是本站上限，帳戶其他應用可能先耗盡免費額度。
+- Workers AI 使用 @cf/google/gemma-4-26b-a4b-it，輸入限七個預設主食分類，關閉額外推理，最多 320 個輸出 token。D1 交易先占額度，UTC 每日最多 100 次，含失敗請求。同一瀏覽器七天內只保存一篇 AI 導讀。若完全沒收到導讀，隔至少一分鐘回到同一份清單可用新的隨機代碼補試一次，兩次都計入全站限額，清資料或換裝置會視為新使用者。失敗、逾時、超額、文案不符規則時保留本機文章。額度是本站上限，帳戶其他應用可能先耗盡免費額度。
 - 以 GA4 正式站主機名篩選。以不重複使用者估算 guide_quiz_done / guide_quiz_view、guide_meal_logged / guide_saved、journal_share / meal_logged。分享是系統分享完成，不保證已發文。journal_download 與 journal_copy 另列。記餐事件不扣撤銷。guide_return_w2 只記首次存檔後第 7 至 13 天的首次回訪，對照已觀察滿 14 天的 guide_first，未做同群組對齊時只列人數。guide_empty、guide_local、guide_ai_ready、guide_ai_limit、guide_ai_fallback 用於觀察缺資料與導讀狀態。正式用量以 Cloudflare 控制台為準。

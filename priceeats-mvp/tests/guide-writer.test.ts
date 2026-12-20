@@ -52,3 +52,39 @@ describe('旅行誌導讀',()=>{
     expect(await (await onRequest({request:request(),env})).json()).toEqual({mode:'fallback'});
   });
 });
+
+import {introduction} from '@/lib/weekly-writer';
+import {afterEach} from 'vitest';
+describe('正式站 AI 旅遊導讀',()=>{
+  afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks()});
+  it('讀取實際 chat completion 格式，關閉額外推理，保留中文段落',async()=>{
+    const run=vi.fn(async()=>({choices:[{message:{content:'「'+copy.replace('。','。\n')+'」'}}]}));
+    const env={...bindings(),AI:{run}};
+    expect(await (await onRequest({request:request(),env})).json()).toEqual({mode:'ai',copy});
+    expect(run).toHaveBeenCalledWith('@cf/google/gemma-4-26b-a4b-it',expect.objectContaining({
+      chat_template_kwargs:{enable_thinking:false},max_completion_tokens:320
+    }));
+  });
+  it.each([true,false])('第一次失敗只補試一次，成功後重開沿用，補試成功 %s',async(success)=>{
+    const map=new Map<string,string>();
+    let time=100000;
+    vi.spyOn(Date,'now').mockImplementation(()=>time);
+    vi.stubGlobal('location',{hostname:'priceeats.pages.dev'});
+    vi.stubGlobal('localStorage',{getItem:(k:string)=>map.get(k),setItem:(k:string,v:string)=>map.set(k,v)});
+    const api=vi.fn().mockResolvedValueOnce(Response.json({mode:'fallback'}))
+      .mockResolvedValueOnce(Response.json(success?{mode:'ai',copy}:{mode:'fallback'}));
+    vi.stubGlobal('fetch',api);
+    const read=()=>introduction(['烏龍麵']);
+    await Promise.all([read(),read()]);
+    time+=59999;
+    await read();
+    expect(api).toHaveBeenCalledTimes(1);
+    time++;
+    const want=success?copy:undefined;
+    expect(await read()).toBe(want);
+    time+=3600000;
+    expect(await read()).toBe(want);
+    expect(await introduction(['飯'])).toBeUndefined();
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+});
