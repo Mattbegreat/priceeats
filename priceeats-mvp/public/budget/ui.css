@@ -162,3 +162,10 @@ dialog{color:inherit;border:0;border-radius:22px;max-width:min(500px,100vw);widt
 #entry #amount{margin:0 0 9px;padding:12px;color:var(--g);font-weight:700;line-height:1.4;font-size:16px}
 #diary>.entry-more{margin:20px 0}
 @media(max-height:460px){.entry-action{position:static}}
+
+.eat-again{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0;padding:10px 12px;border-radius:15px;background:#eff6f2;color:#143e34;text-align:left;font-size:15px}
+.eat-again>small{flex:0 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#44655b;font-size:14px}
+.eat-again>div{flex:1 0 9em;font-weight:600}
+div.eat-again button[type=button]{display:inline-flex;align-items:center;justify-content:center;flex:1 0 6em;min-height:44px;width:auto;margin:0;padding:6px;border:1px solid #b9d0c8;border-radius:12px;background:white;color:#125649;font-size:15px;font-weight:600;line-height:1.35}
+div.eat-again button[type=button][aria-pressed=true]{background:#09644d;border-color:#09644d;color:white}
+@media(max-width:480px){.eat-again>div{flex-basis:100%}}

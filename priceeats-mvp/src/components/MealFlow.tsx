@@ -6,7 +6,7 @@ import {dailySeed} from '@/lib/search/filter';
 import {energyText,mealEnergy} from '@/lib/search/meal-energy';
 import {atSlot,checked,schedule,moods,pick,slots,storeKey,offsetDay,type Slot,type Mood} from '@/lib/search/meal-picks';
 import {shopTitle,pendingReason} from '@/lib/search/menu-review';
-import {changeBook,emptyBook,key,loadBook,week,record,amount,undo,type Book} from '@/lib/storage/meal-book';
+import {changeBook,emptyBook,key,loadBook,week,record,amount,undo,type Log,type Book} from '@/lib/storage/meal-book';
 import {walkMinutes} from '@/lib/geo/walk';
 import {updatedLabel} from '@/lib/pricing/freshness';
 import {track} from '@/lib/analytics';
@@ -34,6 +34,24 @@ export function useMeals(){
   return {book,day,error,save};
 }
 export type Meals=ReturnType<typeof useMeals>;
+export function EatAgain({entry,meals,caption=false}:{entry:Log;meals:Meals;caption?:boolean}){
+  function choose(value:boolean){
+    meals.save(b=>{
+      const log=b.logs.find(item=>item.id===entry.id);
+      if(!log)throw Error('找不到這筆紀錄');
+      if(log.wouldEatAgain===value)delete log.wouldEatAgain;
+      else log.wouldEatAgain=value;
+    });
+  }
+  return <div className="eat-again" role="group" aria-label={entry.n+'，這餐還會再吃嗎？'}>
+    {caption&&<small>{entry.n}</small>}
+    <div>這餐還會再吃嗎？</div>
+    {([true,false] as const).map(value=><button key={String(value)} type="button"
+      aria-pressed={entry.wouldEatAgain===value} onClick={()=>choose(value)}>
+      {entry.wouldEatAgain===value&&<span aria-hidden="true">✓ </span>}{value?'會再吃':'不會再吃'}
+    </button>)}
+  </div>
+}
 export function SkipShop({v,meals}:{v:FoodView;meals:Meals}){
   const k=storeKey(v.restaurant);
   const active=(meals.book.skips?.[k]?.until??'')>meals.day;
@@ -150,6 +168,7 @@ export function QuickLog({v,meals,slot,onCancel,onDiary,day=meals.day,cancelLabe
     <p>{shopTitle(v.restaurant.name)}</p>
     {saved?<div className="quick-done">
       <p role="status">已記到{saved.slot} · {saved.p===null?'實付未填':saved.p+' 元'}</p>
+      <EatAgain entry={saved} meals={meals}/>
       <button className="main-action" onClick={onDiary}>查看食物日誌</button>
       <button onClick={()=>{if(meals.save(b=>undo(b,id))){setId('');setUndone(true)}}}>撤銷本次</button>
     </div>:<form onSubmit={e=>{
