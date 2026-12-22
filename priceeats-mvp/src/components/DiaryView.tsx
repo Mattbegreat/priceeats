@@ -10,7 +10,7 @@ import {DiaryMenu,Origin,type DiaryContext} from './DiaryMenu';
 import {ShareJournal} from './ShareJournal';
 import {mealCenter} from '@/lib/energy-area';
 import {findArea} from '@/data/areas';
-import type {Meals} from './MealFlow';
+import {EatAgain,type Meals} from './MealFlow';
 
 const range=(lo:number,hi:number)=> (lo===hi?lo:lo+'–'+hi)+' 大卡';
 const balance=(n:number,unit:string)=>(n<0?'超出 ':'剩 ')+Math.abs(n)+unit;
@@ -70,6 +70,7 @@ export function DiaryView({meals,params,onFind,repo,favs,recent}:DiaryContext&{m
       {x&&!x.shop&&!x.k&&<h1>{x.n}</h1>}
       {x&&(x.k||x.shop)&&<Origin x={x} repo={repo} area={area}/>}
       {x?<><p className="journal-summary">{x.slot}　{x.p==null?'金額待補':'實付 '+x.p+' 元'}<small>{hasEnergy(x)?(x.mode||'')+' '+range(x.lo,x.hi):'熱量待補'}</small></p>
+        <EatAgain entry={book.logs.find(log=>log.id===x.id)??x} meals={meals}/>
         <details open={x.p==null||undefined}><summary>修改或刪除這筆紀錄</summary>
           <EntryForm meals={meals} editor={editor} day={day} close={()=>edit(null)}/>
         </details></>:<EntryForm meals={meals} editor={editor} day={day} close={()=>edit(null)}/>}
@@ -102,6 +103,7 @@ export function DiaryView({meals,params,onFind,repo,favs,recent}:DiaryContext&{m
       <button disabled={day===today} aria-label="後一天" onClick={()=>choose(offsetDay(day,1))}><ChevronRight/></button>
       <button disabled={day===today} onClick={()=>choose(today)}>今天</button>
     </div>
+    {logs[0]&&<EatAgain entry={logs[0]} meals={meals} caption/>}
     <div className="journal-summary" aria-live="polite">
       <div className="journal-cols">
         <div>{unpaid?'已知餐費':'已花費'}<strong>{unpaid&&unpaid===logs.length?'待補':spent+' 元'}</strong>
@@ -122,7 +124,7 @@ export function DiaryView({meals,params,onFind,repo,favs,recent}:DiaryContext&{m
       return <section key={t} className="journal-period">
         <h2>{t}</h2>
         {rows.map(x=><button key={x.id} className="journal-entry" onClick={()=>edit({slot:t,entry:x})}>
-          <span>{x.n}<small>{x.shop}</small><small>{hasEnergy(x)?(x.mode||'')+' '+range(x.lo,x.hi):'熱量待補'}</small></span>
+          <span>{x.n}<small>{x.shop}</small>{typeof x.wouldEatAgain==='boolean'&&<small>{x.wouldEatAgain?'✓ 會再吃':'✓ 不會再吃'}</small>}<small>{hasEnergy(x)?(x.mode||'')+' '+range(x.lo,x.hi):'熱量待補'}</small></span>
           <b>{x.p==null?'金額待補':x.p+' 元'}</b>
         </button>)}
       </section>

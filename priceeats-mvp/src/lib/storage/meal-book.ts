@@ -6,7 +6,7 @@ import {mealCenter} from '../energy-area';
 import type {FoodView} from '@/types';
 
 export const key='pe-meal-budget-v1';
-export type Log={id:string;day:string;n:string;p:number|null;shop?:string;slot:string;
+export type Log={id:string;wouldEatAgain?:boolean;day:string;n:string;p:number|null;shop?:string;slot:string;
   foodId?:string;storeId?:string;address?:string;menuPrice?:number;area?:string;
   k?:string;lo?:number;hi?:number;actual?:number;unknown?:boolean;mode?:string;portionNote?:string;
   portion?:number|null;rice?:boolean;egg?:boolean;drink?:number};

@@ -508,3 +508,10 @@ button, select, input, textarea { font-family: inherit; }
 .postcard .caption { margin-top:10px; }
 @media(min-width:768px) { .quiz,.issue { padding:30px 34px; } }
 @media(max-width:360px) { .quiz,.issue { padding:14px; } .issue>h2 { font-size:19px; } }
+
+.eat-again{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0;padding:10px 12px;border-radius:15px;background:#eff6f2;color:#143e34;text-align:left;font-size:15px}
+.eat-again>small{flex:0 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#44655b;font-size:14px}
+.eat-again>div{flex:1 0 9em;font-weight:600}
+div.eat-again button[type=button]{display:inline-flex;align-items:center;justify-content:center;flex:1 0 6em;min-height:44px;width:auto;margin:0;padding:6px;border:1px solid #b9d0c8;border-radius:12px;background:white;color:#125649;font-size:15px;font-weight:600;line-height:1.35}
+div.eat-again button[type=button][aria-pressed=true]{background:#09644d;border-color:#09644d;color:white}
+@media(max-width:480px){.eat-again>div{flex-basis:100%}}
