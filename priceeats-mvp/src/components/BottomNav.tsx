@@ -6,7 +6,7 @@ import { FocusWordmark } from './FocusArtwork';
 
 /** 導覽：找餐點／地圖／食物日誌／旅行誌／收藏；選中品牌綠。「找餐點」涵蓋首頁與結果頁。傳菜單入口在店家頁與空狀態。 */
 const ITEMS: { testId: string; label: string; Icon: LucideIcon; target: ViewKey; match: ViewKey[] }[] = [
-  { testId: 'nav-find', Icon: Utensils, label: '找餐點', target: 'results', match: ['home', 'results', 'store'] },
+  { testId: 'nav-find', Icon: Utensils, label: '找餐點', target: 'home', match: ['home', 'results', 'store'] },
   { testId: 'nav-map', Icon: MapPin, label: '地圖', target: 'map', match: ['map'] },
   { testId: 'nav-diary', Icon: NotebookPen, label: '食物日誌', target: 'diary', match: ['diary'] },
   { testId: 'nav-trip', Icon: BookOpen, label: '旅行誌', target: 'trip', match: ['trip'] },
@@ -29,7 +29,7 @@ export function BottomNav({ view, onGo, favCount }: Props) {
                 aria-current={active ? 'page' : undefined}
                 data-testid={testId}
                 onClick={() => {
-                  if (!active) onGo(target);
+                  if (view !== target) onGo(target);
                 }}
                 className={`flex h-16 w-full flex-col items-center justify-center gap-1.5 text-[13px] font-semibold ${active ? 'text-brand' : 'text-carbon'}`}
               >
@@ -62,7 +62,7 @@ export function TopBar({ view, onGo, favCount }: Props) {
                     aria-current={active ? 'page' : undefined}
                     data-testid={testId}
                     onClick={() => {
-                      if (!active) onGo(target);
+                      if (view !== target) onGo(target);
                     }}
                     className={`relative min-w-[64px] px-4 text-[17px] font-semibold ${active ? 'text-brand after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand' : 'text-ink'}`}
                   >
@@ -78,3 +78,4 @@ export function TopBar({ view, onGo, favCount }: Props) {
     </header>
   );
 }
+
