@@ -23,6 +23,7 @@ import { DiaryView } from './DiaryView';
 import {trackWeeklyReturn} from '@/lib/weekly-metrics';
 import { WeeklyGuide } from './WeeklyGuide';
 import { currentPlan,endOf } from '@/lib/search/weekly';
+import { LunchPicker } from './LunchPicker';
 import { HomeView } from './HomeView';
 import type { LocSource } from './LocationPanel';
 import { ResultsView } from './ResultsView';
@@ -42,7 +43,6 @@ export function App() {
   const [comparing,setComparing] = useState(false);
   const activeSearch = useRef(false);
   const [today] = useState(() => new Date());
-  const [intro,showIntro]=useState(false);
   const [recent,setRecent]=useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<ViewKey>('home');
@@ -69,7 +69,6 @@ export function App() {
   /** 更新狀態並同步到網址 (push 會多一筆歷史、replace 不會) */
 
   const commit = useCallback((next: Partial<UrlState>, mode: 'push' | 'replace' = 'replace') => {
-    if(next.view)showIntro(false);
     const merged: UrlState = { ...cur.current, ...next };
     const previousFood=cur.current.food;
     setComparing(!!merged.food && !!previousFood);
@@ -79,7 +78,9 @@ export function App() {
     setFoodId(merged.food);
     setStoreId(merged.store ?? null);
     try {
-      const url = window.location.pathname + buildQuery(merged);
+      let query = buildQuery(merged);
+      if(merged.view==='home'&&merged.params.budget===DEFAULT_PARAMS.budget)query+=(query?'&':'?')+'budget='+merged.params.budget;
+      const url = window.location.pathname + query;
       if (mode === 'push') window.history.pushState(merged.food?{peDetail:true,peCompare:!!next.food&&!!previousFood}:null, '', url);
       else window.history.replaceState(null, '', url);
     } catch {
@@ -103,8 +104,7 @@ export function App() {
 
   useEffect(() => {
     const s = parseQuery(window.location.search);
-    const entry=new URLSearchParams(window.location.search);
-    showIntro(Array.from(entry.keys()).every(k=>k==='ref'));
+    if(s.view==='home'&&!new URLSearchParams(window.location.search).has('budget'))s.params={...s.params,budget:120};
     cur.current = s;
     setView(s.view);
     setParams(s.params);
@@ -114,9 +114,9 @@ export function App() {
     setReady(true);
     const onPop = () => {
       const p = parseQuery(window.location.search);
+      if(p.view==='home'&&!new URLSearchParams(window.location.search).has('budget'))p.params={...p.params,budget:120};
       setComparing(!!window.history.state?.peCompare);
       openedByPush.current = !!window.history.state?.peDetail;
-      showIntro(false);
       cur.current = p;
       setView(p.view);
       setParams(p.params);
@@ -332,8 +332,7 @@ export function App() {
     setRevealed({ query: '', count: 3 });
     commit({view:'results', params:next, food:null, store:null},'push');
   };
-  const firstQuiz=intro&&view==='home'&&!currentPlan(meals.book.plan,meals.day)&&(meals.book.quizUntil??'')<meals.day;
-  const reading=firstQuiz||view==='trip';
+  const reading=view==='trip';
   const focusFlow = reading || view === 'home' || view === 'results' || (desktop && view === 'store');
 
   let body: React.ReactNode;
@@ -361,6 +360,9 @@ export function App() {
             <StateMessage kind="error" text={`資料載入失敗：${loadError}`} actionLabel="重試" onAction={() => fetchData()} />
           </div>
         )}
+        <LunchPicker
+          rows={results} loading={!loadError&&(!index||refreshing)} params={params} loc={loc} meals={meals}
+          onOpen={openFood} onRead={go} onParams={setSearchParams} favorites={favs} toggle={toggleFav}>
         <HomeView
           params={params}
           onParams={setSearchParams}
@@ -369,6 +371,7 @@ export function App() {
           isMock={repo.kind === 'mock'}
           loc={loc}
         />
+        </LunchPicker>
         <AreaDirectory />
         <SiteFooter />
       </>
@@ -488,3 +491,4 @@ export function App() {
     </div>
   );
 }
+
