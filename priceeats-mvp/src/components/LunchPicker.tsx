@@ -46,6 +46,7 @@ export function LunchPicker({rows,params,loading,loc,meals,children,onOpen,onRea
   const [filters,filter]=useState(false), [logging,log]=useState<FoodView|null>(null);
   const [now,tick]=useState(()=>Date.now());
   useEffect(()=>{const t=setInterval(()=>tick(Date.now()),30000);return ()=>clearInterval(t)},[]);
+  useEffect(()=>{select('');resize(false)},[params.budget,params.lat,params.lng,params.cat,params.dist,params.kcal]);
   const dt=new Date(now+28800000), time=noon?720:dt.getUTCHours()*60+dt.getUTCMinutes();
   const where=loc.source==='gps'?'目前位置':centerLabel(params);
   const feedback=new Map<string,boolean>();
@@ -88,13 +89,14 @@ export function LunchPicker({rows,params,loading,loc,meals,children,onOpen,onRea
       <small>{[energyText(v),item.label].filter(Boolean).join(' · ')}</small>
       <div className={styles.actions}>
         <button disabled={list.length<2} onClick={()=>show((idx+1)%list.length)}><Shuffle size={17}/>換一道</button>
-        <a href={links(v).review} target="_blank" rel="noopener noreferrer">查這家評價<ArrowUpRight size={17}/></a>
+        <a href={links(v).review} target="_blank" rel="noopener noreferrer">Google 評價<ArrowUpRight size={17}/></a>
       </div>
       <div className={styles.bar}><strong>{direction(v,params)} · 步行約 {walkMinutes(v.distanceM)} 分</strong>
         <button onClick={()=>resize(!large)}>{large?'縮小':'放大'}地圖</button></div>
       <MiniMap key={v.food.id+String(large)} v={v} origin={where} start={params} large={large}/>
       <small>{where}出發 · 依直線距離估算</small>
-      <div className={styles.bar}><button onClick={()=>log(v)}>記這一餐</button>
+      {large&&<p>{v.restaurant.address}</p>}
+      <div className={styles.bar}><button onClick={()=>{log(v);window.scrollTo(0,0)}}>記這一餐</button>
         <button onClick={()=>onOpen(v.food.id)}>餐點詳情</button>
         <a href={links(v).walk} target="_blank" rel="noopener noreferrer">步行導航 ↗</a></div>
     </article>

@@ -78,7 +78,9 @@ export function App() {
     setFoodId(merged.food);
     setStoreId(merged.store ?? null);
     try {
-      const url = window.location.pathname + buildQuery(merged);
+      let query = buildQuery(merged);
+      if(merged.view==='home'&&merged.params.budget===DEFAULT_PARAMS.budget)query+=(query?'&':'?')+'budget='+merged.params.budget;
+      const url = window.location.pathname + query;
       if (mode === 'push') window.history.pushState(merged.food?{peDetail:true,peCompare:!!next.food&&!!previousFood}:null, '', url);
       else window.history.replaceState(null, '', url);
     } catch {
@@ -112,6 +114,7 @@ export function App() {
     setReady(true);
     const onPop = () => {
       const p = parseQuery(window.location.search);
+      if(p.view==='home'&&!new URLSearchParams(window.location.search).has('budget'))p.params={...p.params,budget:120};
       setComparing(!!window.history.state?.peCompare);
       openedByPush.current = !!window.history.state?.peDetail;
       cur.current = p;
@@ -357,7 +360,7 @@ export function App() {
             <StateMessage kind="error" text={`資料載入失敗：${loadError}`} actionLabel="重試" onAction={() => fetchData()} />
           </div>
         )}
-        <LunchPicker key={[params.lat,params.lng,params.budget,params.dist,params.cat,params.kcal].join('/')}
+        <LunchPicker
           rows={results} loading={!loadError&&(!index||refreshing)} params={params} loc={loc} meals={meals}
           onOpen={openFood} onRead={go} onParams={setSearchParams} favorites={favs} toggle={toggleFav}>
         <HomeView
