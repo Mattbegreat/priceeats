@@ -18,7 +18,7 @@ import type { FoodBase } from '@/lib/search/filter';
 import { sameStoreAlternatives } from '@/lib/search/same-store';
 import type { Repository } from '@/repositories/types';
 import type { Dataset, FoodView, PriceVerification, ReportType, SearchParams } from '@/types';
-import { MapsReviewLink, RatingText, TestDataTag } from './Badges';
+import { MapsReviewLink, RatingText, ShopSearchLink, TestDataTag } from './Badges';
 import { LeaderRow } from './Receipt';
 import { ShareButton } from './ShareButton';
 
@@ -167,6 +167,7 @@ export function FoodDetailSheet({ meals,pool,
             )}
             <p className="text-small">{restaurant.address}</p>
             <p className="amount text-small text-carbon">{walkOrKm(view.distanceM)}</p>
+            {!restaurant.is_test_data && <p><ShopSearchLink name={restaurant.name} address={restaurant.address} /></p>}
           </div>
 
           <div className="mt-3.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">

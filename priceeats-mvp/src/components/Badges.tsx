@@ -1,3 +1,4 @@
+import { shopSearchUrl } from '@/lib/shop-search';
 import { googleMapsReviewUrl } from '@/lib/geo/maps-url';
 import { updatedLabel } from '@/lib/pricing/freshness';
 import type { Freshness, PriceVerification } from '@/types';
@@ -28,6 +29,21 @@ export function MapsReviewLink({ name, address }: { name: string; address: strin
       className="link-carbon text-aux"
     >
       在 Google Maps 看評價
+    </a>
+  );
+}
+
+/** 站外搜尋網友食記與社群貼文 */
+export function ShopSearchLink({ name, address }: { name: string; address: string }) {
+  return (
+    <a
+      href={shopSearchUrl(name, address)}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="shop-search-link"
+      className="link-carbon text-aux"
+    >
+      看網友怎麼寫這家店
     </a>
   );
 }

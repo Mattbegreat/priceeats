@@ -8,7 +8,7 @@ import { shopTitle } from '@/lib/search/menu-review';
 import { googleMapsDirectionsUrl } from '@/lib/geo/maps-url';
 import { walkLabel } from '@/lib/geo/walk';
 import type { StoreMenu } from '@/lib/search/store-menu';
-import { RatingText } from './Badges';
+import { RatingText, ShopSearchLink } from './Badges';
 import { DishRow } from './DishRow';
 import { RouteTags } from './RouteTag';
 
@@ -78,6 +78,7 @@ export function StorePanel({
             <RouteTags lines={lines} />
           </p>
           <p className="mt-1 text-small text-carbon">{restaurant.address}</p>
+          {!restaurant.is_test_data && <p className="mt-1"><ShopSearchLink name={restaurant.name} address={restaurant.address} /></p>}
           {restaurant.is_test_data && (
             <p className="mt-1 text-[12px] text-carbon/80">
               測試資料 · <RatingText rating={rating} isTest />

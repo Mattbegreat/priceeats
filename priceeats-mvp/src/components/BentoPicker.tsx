@@ -8,6 +8,7 @@ import {walkMinutes} from '@/lib/geo/walk';
 import {candidates,draw,hoursAt,mealTime,remark,topPicks,type Candidate} from '@/lib/search/bento';
 import {storeKey} from '@/lib/search/meal-picks';
 import {shopTitle} from '@/lib/search/menu-review';
+import {shopSearchUrl} from '@/lib/shop-search';
 import {loadBento,saveBento,type BentoDay} from '@/lib/storage/bento-day';
 import {drawBentoCard} from '@/lib/storage/bento-card';
 import {giftUrl,readGift} from '@/lib/bento-gift';
@@ -296,6 +297,7 @@ export function BentoPicker({rows,params,loading,loc,meals,children,onOpen,onRea
       <a className={styles.primary} href={links(v).walk} target="_blank" rel="noopener noreferrer">步行導航</a>
       <ul className={styles.menu}>
         <li><a href={links(v).review} target="_blank" rel="noopener noreferrer">Google 評價與營業時間<ArrowUpRight size={18}/></a></li>
+        <li><a href={shopSearchUrl(v.restaurant.name,v.restaurant.address)} target="_blank" rel="noopener noreferrer">看網友怎麼寫這家店<ArrowUpRight size={18}/></a></li>
         <li><button aria-expanded={record} onClick={()=>setRecord(!record)}>吃完記這一餐<i>{record?'－':'＋'}</i></button>
           {record&&<QuickLog key={v.food.id} v={v} meals={meals} cancelLabel="收起"
             slot={taipeiMinutes(now)<600?'breakfast':taipeiMinutes(now)<900?'lunch':'dinner'}

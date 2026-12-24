@@ -100,6 +100,9 @@ try {
     assert.equal((await bento(page)).chosen.id, first);
     const nav = new URL(await page.getByRole('link', { name: '步行導航' }).getAttribute('href'));
     assert.equal(nav.searchParams.get('travelmode'), 'walking');
+    const posts = new URL(await page.getByRole('link', { name: '看網友怎麼寫這家店' }).getAttribute('href'));
+    assert.equal(posts.host + posts.pathname, 'www.google.com/search');
+    assert.match(posts.searchParams.get('q'), /食記$/);
     await noOverflow(page, 'chosen');
     await shot(page, 'chosen', true);
     // 詳情返回後仍在 chosen
