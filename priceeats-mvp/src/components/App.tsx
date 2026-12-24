@@ -23,7 +23,7 @@ import { DiaryView } from './DiaryView';
 import {trackWeeklyReturn} from '@/lib/weekly-metrics';
 import { WeeklyGuide } from './WeeklyGuide';
 import { currentPlan,endOf } from '@/lib/search/weekly';
-import { LunchPicker } from './LunchPicker';
+import { BentoPicker } from './BentoPicker';
 import { HomeView } from './HomeView';
 import type { LocSource } from './LocationPanel';
 import { ResultsView } from './ResultsView';
@@ -360,7 +360,7 @@ export function App() {
             <StateMessage kind="error" text={`資料載入失敗：${loadError}`} actionLabel="重試" onAction={() => fetchData()} />
           </div>
         )}
-        <LunchPicker
+        <BentoPicker probe={p=>index?search(index,{...params,...p},seed).filter(v=>matchesMood(v,params.mood)&&(skips?.[storeKey(v.restaurant)]?.until??'')<=seed):[]}
           rows={results} loading={!loadError&&(!index||refreshing)} params={params} loc={loc} meals={meals}
           onOpen={openFood} onRead={go} onParams={setSearchParams} favorites={favs} toggle={toggleFav}>
         <HomeView
@@ -371,7 +371,7 @@ export function App() {
           isMock={repo.kind === 'mock'}
           loc={loc}
         />
-        </LunchPicker>
+        </BentoPicker>
         <AreaDirectory />
         <SiteFooter />
       </>

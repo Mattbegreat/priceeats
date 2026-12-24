@@ -1,0 +1,82 @@
+/* 滿版淺綠舞台：背景往兩側與上方延伸，蓋掉 main 的留白 */
+.picker{position:relative;margin-top:-16px;padding:12px 0 20px;background:#dcefe6;box-shadow:0 0 0 100vmax #dcefe6;clip-path:inset(0 -100vmax);color:#073f31;font-size:16px;line-height:1.5;transition:background-color .2s,box-shadow .2s}
+.dark{background:#073f31;box-shadow:0 0 0 100vmax #073f31;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:28px;cursor:pointer}
+.picker button,.picker a,.picker summary,.back{min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+.picker button:disabled{cursor:default}
+.picker :focus-visible{outline:3px solid #073f31;outline-offset:2px}
+.dark :focus-visible{outline-color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:19px;font-weight:900;letter-spacing:.04em}
+.top button{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:15px;padding:0 4px}
+.controls{display:flex;gap:10px;margin-top:4px;font-weight:800}
+.controls label{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.controls label:first-child{flex:1}
+.controls span{position:relative;display:block;flex:1;min-width:0}
+.controls span::after{content:'▾';position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px}
+.controls select{appearance:none;-webkit-appearance:none;width:100%;height:48px;padding:0 26px 0 12px;border:3px solid #073f31;border-radius:15px;background:#fff;color:#073f31;font-size:17px;font-weight:800;text-overflow:ellipsis}
+.controls label:last-child span{flex:0 0 100px}
+.peek{display:flex;align-items:flex-start;gap:8px;margin:10px auto 0;width:min(100%,350px);height:92px}
+.peek img{flex:none;width:122px;height:auto;margin-left:4px}
+.bubble{position:relative;flex:1;min-width:0;margin-top:6px;background:#fff;border:3px solid #073f31;border-radius:20px;padding:8px 12px}
+.bubble::before{content:'';position:absolute;left:-10px;top:26px;width:14px;height:14px;background:#fff;border-left:3px solid #073f31;border-bottom:3px solid #073f31;transform:rotate(45deg)}
+.bubble h1{margin:0;font-size:clamp(21px,6.2vw,26px);font-weight:900;line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}
+.bubble h1.long{font-size:17px}
+.bubble h1 button{display:block;width:100%;text-align:left;font:inherit;line-height:1.3}
+.bubble h1 small{display:block;font-size:13px;font-weight:700;text-decoration:underline}
+.idleBox{position:relative;z-index:1}
+.idleBox p{margin-top:4px}
+.idleBox+.primary{margin-top:4px}
+.picker .primary{display:flex;align-items:center;justify-content:center;width:100%;max-width:350px;min-height:58px;margin:10px auto 0;padding:6px 12px;border-radius:19px;background:#073f31;color:#fff;font-size:20px;font-weight:900}
+.picker .primary:disabled{opacity:.65}
+.picker .secondary{display:flex;align-items:center;justify-content:center;width:100%;max-width:350px;min-height:50px;margin:10px auto 0;border:3px solid #073f31;border-radius:17px;background:#fff;font-size:18px;font-weight:800}
+.minor{display:flex;justify-content:center;gap:28px;margin-top:0}
+.minor button{font-weight:800;text-decoration:underline;text-underline-offset:4px}
+.fine{margin:8px 0 0;text-align:center;font-size:14px;color:#2f5a4b}
+.fix{text-align:center;font-weight:700}
+.fix p{margin:4px 0 0}
+.openBox{width:100%}
+.picker .skip{align-self:center;padding:0 28px;border:3px solid #dcefe6;border-radius:99px;color:#fff;font-weight:800}
+.resultBox{padding-top:16px}
+.resultBox p{display:none}
+.remark{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;font-weight:800}
+.face{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid #073f31;background:#fff url('/inspector.webp') 50% 30%/125% no-repeat}
+.history{margin-top:10px;background:#fff;border:3px solid #073f31;border-radius:17px;padding:0 14px}
+.history summary{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;list-style:none}
+.history summary::-webkit-details-marker{display:none}
+.history summary::after{content:'▾'}
+.history[open] summary::after{content:'▴'}
+.history button,.list button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 0}
+.history button{border-top:1px solid #cbdfd5}
+.history button[aria-pressed=true]{font-weight:900}
+.history span,.list span{min-width:0;overflow-wrap:anywhere}
+.history small,.list small{display:block;font-size:14px;font-weight:400;color:#42665a}
+.history b,.list b{flex:none}
+.back{display:inline-flex;align-items:center;font-weight:800}
+.card{margin-top:4px;background:#fff;border:3px solid #073f31;border-radius:24px;padding:12px 14px}
+.headline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.headline h1{margin:4px 0;font-size:26px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.headline button{flex:none;display:flex;align-items:center;justify-content:center}
+.shopLine{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.shopLine strong{min-width:0;overflow-wrap:anywhere}
+.shopLine b{flex:none;background:#f2b829;border:3px solid #073f31;border-radius:12px;padding:0 10px;font-size:20px;font-weight:900}
+.address{margin:6px 0;font-size:14px;color:#42665a}
+.menu{margin-top:14px;background:#fff;border:3px solid #073f31;border-radius:20px;padding:0 14px;list-style:none}
+.menu li+li{border-top:1px solid #cbdfd5}
+.menu>li>a,.menu>li>button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;font-weight:800;text-align:left}
+.menu i{font-style:normal;font-size:20px}
+.gift{padding-bottom:14px;text-align:center}
+.gift canvas{display:block;width:min(100%,280px);height:auto;margin:0 auto;border-radius:12px;border:3px solid #073f31}
+.gift p{margin:8px 0;font-size:15px}
+.row{display:flex;justify-content:center;gap:24px}
+.row button{font-weight:800;text-decoration:underline;text-underline-offset:4px}
+.url{word-break:break-all;user-select:all}
+.listTitle{margin:4px 0 10px;font-size:25px;font-weight:900}
+.list{list-style:none;padding:0;margin:0}
+.list li{margin-bottom:8px;background:#fff;border:3px solid #073f31;border-radius:18px;padding:0 14px}
+.list button{min-height:64px}
+.picker :global(.leaflet-control-attribution) a{display:inline;min-height:0;min-width:0;font-size:11px}
+@media(max-width:359px){
+  .controls{gap:6px;font-size:14px}.controls label{gap:3px}.controls select{font-size:14px;padding:0 18px 0 7px}
+  .controls span::after{right:6px}.controls label:last-child span{flex-basis:76px}
+  .peek img{width:100px;margin-top:8px}.bubble{padding:8px}
+}

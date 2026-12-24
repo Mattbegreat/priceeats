@@ -1,0 +1,53 @@
+.wrap{width:min(100%,350px);margin:0 auto}
+.inspector{height:100px;overflow:hidden;margin-bottom:-12px}
+.inspector img{display:block;width:128px;height:auto;margin:0 auto}
+.box{position:relative;aspect-ratio:350/250;color:#073f31}
+.tray{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.6fr) minmax(0,.85fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:7px;padding:11px;background:#0d5440;border:4px solid #073f31;border-radius:34px;box-shadow:inset 0 0 0 3px #2c7a60}
+.main{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden;background:#fff;border:3px solid #073f31;border-radius:24px 24px 12px 12px;padding:20px 12px 4px;text-align:center}
+.dish{display:block;max-width:100%;font-size:clamp(24px,7.5vw,34px);font-weight:900;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+.hollow{font-size:20px;font-weight:800;color:#5c7a6e;border:3px dashed #9dbcae;border-radius:14px;padding:10px 20px}
+.cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;background:#fff;border:3px solid #073f31;border-radius:12px;padding:2px 5px;text-align:center;font-size:14px;font-weight:800;line-height:1.25}
+.cell b{display:block;font-size:clamp(24px,7.4vw,30px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.price{background:#f2b829;border-bottom-left-radius:24px}
+.walk{border-bottom-right-radius:24px}
+.shopName{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:15px}
+.lid,.lidArt{position:absolute;inset:0;width:100%;height:100%}
+.lidArt{overflow:visible;display:block}
+.band{transform-box:fill-box;transform-origin:50% 0}
+.stamp{position:absolute;z-index:4;right:-5px;top:-13px;transform:rotate(9deg);padding:4px 10px;border:3px solid #cf2a22;border-radius:9px;outline:1.5px solid #cf2a22;outline-offset:-7px;background:#fff;color:#cf2a22;font-size:18px;font-weight:900;letter-spacing:.08em;line-height:1.55;white-space:nowrap}
+.caption{margin:8px 0 0;min-height:21px;text-align:center;font-size:14px;font-weight:700;line-height:1.5;color:#2f5a4b}
+.opening .caption{color:#dcefe6;font-size:16px}
+.lens{position:absolute;z-index:3;width:30%;left:0;top:0;pointer-events:none;opacity:0}
+.steam{position:absolute;z-index:2;inset:0;pointer-events:none}
+.steam svg{position:absolute;bottom:46%;left:22%;width:12%;opacity:0}
+.steam svg:nth-child(2){left:44%;bottom:54%;width:15%}
+.steam svg:nth-child(3){left:68%;width:11%}
+
+/* 時間單位 --u＝總長的百分之一 */
+.full .inspector img,.daily .inspector img{animation:inspect calc(var(--u)*62) ease-in-out both}
+.full .lens,.daily .lens{animation:scan calc(var(--u)*36) ease-in-out both}
+.full .band,.daily .band{animation:snap calc(var(--u)*12) cubic-bezier(.5,-.5,.7,1) calc(var(--u)*33) both}
+.full .stamp,.daily .stamp{animation:stamp calc(var(--u)*11) cubic-bezier(.6,0,1,.6) calc(var(--u)*40) both}
+.full .box,.daily .box{animation:shake calc(var(--u)*7) linear calc(var(--u)*51)}
+.full .lid,.daily .lid{animation:lift calc(var(--u)*17) cubic-bezier(.6,-.25,.75,.6) calc(var(--u)*58) both}
+.full .steam svg,.daily .steam svg{animation:puff calc(var(--u)*28) ease-out calc(var(--u)*66) both}
+.full .walk>*,.daily .walk>*{animation:pop calc(var(--u)*9) ease-out calc(var(--u)*70) both}
+.full .price>*,.daily .price>*{animation:pop calc(var(--u)*9) ease-out calc(var(--u)*76) both}
+.full .shop>*,.daily .shop>*{animation:pop calc(var(--u)*9) ease-out calc(var(--u)*82) both}
+.full .main>*,.daily .main>*{animation:pop calc(var(--u)*11) cubic-bezier(.2,1.6,.4,1) calc(var(--u)*88) both}
+.fast .stamp{animation:stamp calc(var(--u)*28) cubic-bezier(.6,0,1,.6) both}
+.fast .lid{animation:lift calc(var(--u)*45) cubic-bezier(.6,-.2,.75,.6) calc(var(--u)*30) both}
+.fast .cell>*,.fast .main>*{animation:pop calc(var(--u)*30) ease-out calc(var(--u)*65) both}
+
+@keyframes scan{0%{transform:translate(-10%,10%);opacity:0}12%{opacity:1}38%{transform:translate(95%,80%)}66%{transform:translate(190%,5%)}88%{opacity:1}100%{transform:translate(120%,60%);opacity:0}}
+/* 稽查員跟著放大鏡看、蓋章時往前壓、掀蓋時縮回去 */
+@keyframes inspect{0%{transform:translate(-105px,0)}14%{transform:translate(-105px,0)}28%{transform:translate(0,6px) rotate(3deg)}44%{transform:translate(80px,0) rotate(5deg)}58%{transform:translate(60px,-4px)}72%{transform:translate(70px,16px) rotate(4deg)}84%{transform:translate(70px,0)}100%{transform:translate(70px,120px)}}
+@keyframes snap{0%{transform:none;opacity:1}45%{transform:translateX(18px) scaleY(1.04)}100%{transform:translate(70px,-30px) rotate(24deg) scaleY(.1);opacity:0}}
+@keyframes stamp{0%{transform:translate(-60px,40px) rotate(-18deg) scale(3);opacity:0}30%{opacity:1}100%{transform:rotate(9deg) scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,4px) rotate(-1deg)}45%{transform:translate(5px,-2px) rotate(1deg)}70%{transform:translate(-3px,1px)}}
+@keyframes lift{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(-105%) rotate(-9deg);opacity:0}}
+@keyframes puff{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:translateY(-80px) scale(1.25)}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+
+@media(prefers-reduced-motion:reduce){.wrap *{animation:none!important}}
+@media(max-width:345px){.tray{gap:5px;padding:9px}.shopName{font-size:14px}}
