@@ -25,6 +25,15 @@
 - `npm run dev`／`npm run build`／`npm run build:demo`（靜態匯出到 out/，資產相對路徑）
 - 驗收順序：`npm run typecheck && npm run lint && npm test && npm run test:e2e`
 - E2E 用預裝 playwright＋chromium，不要執行 playwright install
+- 改首頁、開盒流程或 GA4 事件：跑 `npm run verify:home`（約 2 分鐘，全程本機，不送真的 GA4 資料），完成回報附它印出的事件與 `verify-out/shots/` 截圖
+- `test:e2e` 目前 56 項有 23 項失敗（首頁改版後期待值沒更新），不能當作通過依據；改動前後比對失敗清單，不可增加
+
+## 規則對照（寫錯會被什麼擋下）
+| 規則 | 擋下的方式 |
+|---|---|
+| 首頁入口改版時，測試要跟著改 | 測試一律走 `e2e/entry.mjs` 的 `openSearchForm`，找不到入口 5 秒內失敗並指出要改哪個檔 |
+| 開盒、再抽各按一次只送一筆，不混進 found_meal | `e2e/ga.e2e.mjs`「開盒與再抽」 |
+| 事件不含座標、餐點 id、店名、餐名 | `e2e/ga.e2e.mjs`（參數逐欄比對） |
 
 ## 規則
 - 只改任務要求的檔案；新增相依套件要在 README 寫理由

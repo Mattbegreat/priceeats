@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import dynamic from 'next/dynamic';
 import {ArrowUpRight,Heart,LocateFixed} from 'lucide-react';
 import {centerLabel,VISIBLE_PRESETS} from '@/data/centers';
+import {areaName,track} from '@/lib/analytics';
 import {haversineM} from '@/lib/geo/haversine';
 import {walkMinutes} from '@/lib/geo/walk';
 import {candidates,draw,hoursAt,mealTime,remark,topPicks,type Candidate} from '@/lib/search/bento';
@@ -217,10 +218,14 @@ export function BentoPicker({rows,params,loading,loc,meals,children,onOpen,onRea
       ];
     }
   }
-  function roll(){
+  function roll(entry:'home'|'list'|'reroll'){
     const b=loadBento(meals.day);
     const c=draw(pool,{drawn:b.drawn,recent:b.recent.map(r=>r.id),current:screen==='result'?id:undefined,firstToday:b.drawn.length===0},Math.random);
-    if(c)open(c);
+    if(!c)return;
+    const p={budget:params.budget,area:areaName(params)};
+    if(entry==='reroll')track('bento_reroll',p);
+    else track('bento_open',{...p,method:entry});
+    open(c);
   }
   function choose(c:Candidate,via:Stage){
     const b=loadBento(meals.day);
@@ -271,7 +276,7 @@ export function BentoPicker({rows,params,loading,loc,meals,children,onOpen,onRea
       </div>
       <p className={styles.remark}><span aria-hidden="true" className={styles.face}/>{remark(c,params.budget)}</p>
       <button className={styles.primary} onClick={()=>choose(c,'result')}>就吃這家</button>
-      <button className={styles.secondary} onClick={roll}>再抽一次</button>
+      <button className={styles.secondary} onClick={()=>roll('reroll')}>再抽一次</button>
       <p className={styles.fine}>{[c.hours.label,menuMonth(c.v),noonNote].filter(Boolean).join(' · ')}</p>
       {drawn.length>1&&<details className={styles.history}>
         <summary>回看今天抽過的 {drawn.length} 盒</summary>
@@ -318,7 +323,7 @@ export function BentoPicker({rows,params,loading,loc,meals,children,onOpen,onRea
       <ol className={styles.list}>{top.map(x=><li key={x.v.food.id}><button onClick={()=>choose(x,'list')}>
         <span><strong>{x.v.food.name}</strong><small>{shopTitle(x.v.restaurant.name)} · 走 {walkMinutes(x.v.distanceM)} 分{x.liked?' · 會再吃':''}</small></span>
         <b>{x.v.food.price} 元</b></button></li>)}</ol>}
-      {!empty&&<button className={styles.primary} onClick={roll} disabled={loading}>改開便當盒</button>}
+      {!empty&&<button className={styles.primary} onClick={()=>roll('list')} disabled={loading}>改開便當盒</button>}
       {noonNote&&<p className={styles.fine}>{noonNote}</p>}
       <div className={styles.minor}><button onClick={openFilters}>進階找餐</button></div>
     </>;
@@ -356,13 +361,13 @@ export function BentoPicker({rows,params,loading,loc,meals,children,onOpen,onRea
           caption={empty?'':`今天是${WRAPS[weekday]}便當`}/>
       </div>
       {giftMissing&&<p role="status" className={styles.fine}>這道餐目前查不到</p>}
-      {gifted?<button className={styles.primary} onClick={()=>open(gifted)}>打開看看</button>
+      {gifted?<button className={styles.primary} onClick={()=>{track('bento_open',{budget:params.budget,area:areaName(params),method:'gift'});open(gifted)}}>打開看看</button>
       :empty?<div className={styles.fix}>
         <p>{params.dist<1000?params.dist+' 公尺':params.dist/1000+' 公里'}內、{params.budget} 元以下，現在沒有完整的主餐。</p>
         {moreBudget&&<button className={styles.primary} onClick={()=>onParams({budget:moreBudget.n})}>加到 {moreBudget.n} 元，有 {moreBudget.count} 道</button>}
         {farther&&<button className={styles.secondary} onClick={()=>onParams({dist:1000})}>放寬到 1 公里再找</button>}
       </div>
-      :<button className={styles.primary} disabled={loading} onClick={roll}>{loading?'正在找附近的餐點…':'幫我開便當盒'}</button>}
+      :<button className={styles.primary} disabled={loading} onClick={()=>roll('home')}>{loading?'正在找附近的餐點…':'幫我開便當盒'}</button>}
       {noonNote&&!empty&&<p className={styles.fine}>{noonNote}</p>}
       {links2}
     </>;

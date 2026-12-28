@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
+import { openSearchForm } from './entry.mjs';
 import { startServer } from './server.mjs';
 
 const OUT = resolve(import.meta.dirname, '../out-real');
@@ -124,8 +125,8 @@ const settle = (page) => page.waitForTimeout(700);
 
 describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
   it('正式主機名：載入 gtag (async)，進站 ref 記下並帶在所有事件；search / found_meal(open_food、navigate) / share_click 參數正確', async () => {
-    const { context, page, cap } = await openReal('?ref=fb-%E5%8D%97%E6%B8%AF');
-    await page.getByTestId('search-button').waitFor();
+    const { context, page, cap } = await openReal('?budget=100&ref=fb-%E5%8D%97%E6%B8%AF');
+    await openSearchForm(page);
     assert.equal(await page.locator('script[src*="googletagmanager.com/gtag/js?id=G-NNCJKE0X94"][async]').count(), 1);
     await page.getByTestId('search-button').click();
     await page.getByTestId('store-card').first().waitFor();
@@ -219,7 +220,7 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
 
   it('找到一餐只算有搜尋條件時：首頁尚未搜尋時不送 found_meal', async () => {
     const { context, page, cap } = await openReal('');
-    await page.getByTestId('search-button').waitFor();
+    await openSearchForm(page);
     await settle(page);
     assert.equal(named(cap, 'found_meal').length, 0);
     await context.close();
@@ -270,6 +271,65 @@ describe('GA4 事件 (out-real，主機名 priceeats.pages.dev)', () => {
     assert.equal(cap.googleRequests.length, 0);
     await context.close();
   });
+  it('開盒與再抽：各按一次各送一筆，只帶預算、區域、入口；跳過、回看、就吃這家不算；不混進 found_meal', async () => {
+    const { context, page, cap } = await openReal('?ref=qa-bento');
+    const press = (name) => page.getByRole('button', { name, exact: true }).click();
+    const stage = (s) => page.locator(`[data-testid=bento-picker][data-stage=${s}]`).waitFor();
+    const names = () => cap.events.map((e) => e.name).filter((n) => n.startsWith('bento_'));
+    await page.locator('button:not([disabled])', { hasText: '幫我開便當盒' }).waitFor();
+    await settle(page);
+    assert.deepEqual(names(), [], '還沒按之前不送');
+    const budget = Number(await page.getByLabel('預算上限').inputValue());
+
+    await press('幫我開便當盒');
+    await press('跳過');
+    await stage('result');
+    await settle(page);
+    assert.deepEqual(named(cap, 'bento_open').map((e) => e.params), [{ ref: 'qa-bento', budget, area: '南港車站', method: 'home' }]);
+    assert.deepEqual(names(), ['bento_open'], '跳過動畫不多送');
+
+    await press('再抽一次');
+    await stage('result');
+    await settle(page);
+    assert.deepEqual(named(cap, 'bento_reroll').map((e) => e.params), [{ ref: 'qa-bento', budget, area: '南港車站' }]);
+
+    await page.getByText('回看今天抽過的 2 盒').click();
+    await page.locator('details button').first().click();
+    await press('就吃這家');
+    await stage('chosen');
+    await page.goBack();
+    await stage('result');
+    await page.goBack();
+    await stage('idle');
+    await settle(page);
+    assert.deepEqual(names(), ['bento_open', 'bento_reroll'], '回看、選定、返回都不算開盒或再抽');
+
+    await press('直接看推薦');
+    await press('改開便當盒');
+    await stage('result');
+    await settle(page);
+    assert.deepEqual(named(cap, 'bento_open').map((e) => e.params.method), ['home', 'list']);
+    assert.equal(named(cap, 'bento_reroll').length, 1);
+    assert.equal(named(cap, 'found_meal').length, 0, 'found_meal 的算法不變');
+    assert.ok(!/lat|lng|25\.05|121\.60|0000000001|測試店|餐點\d/.test(JSON.stringify(cap.events)), '不得含座標、餐點 id、店名');
+    console.log('開盒流程送出的事件：\n' + cap.events.map((e) => `  ${e.name} ${JSON.stringify(e.params)}`).join('\n'));
+    await context.close();
+  });
+
+  it('朋友送的便當盒：打開算 bento_open，入口為 gift；測試分頁一筆都不送', async () => {
+    const link = `?budget=100&gift=${foods[0].id}`;
+    const { context, page, cap } = await openReal(link + '&ref=share');
+    await page.getByRole('button', { name: '打開看看', exact: true }).click();
+    await settle(page);
+    assert.deepEqual(named(cap, 'bento_open').map((e) => e.params), [{ ref: 'share', budget: 100, area: '南港車站', method: 'gift' }]);
+    await context.close();
+    const qa = await openReal(link + '&ref=internal_test');
+    await qa.page.getByRole('button', { name: '打開看看', exact: true }).click();
+    await settle(qa.page);
+    assert.deepEqual(qa.cap.googleRequests, []);
+    await qa.context.close();
+  });
+
   it('價差入口進入 120 元結果，事件與一般搜尋分開', async () => {
     const { context, page, cap } = await openReal('area/nangang/100?ref=qa');
     await settle(page);

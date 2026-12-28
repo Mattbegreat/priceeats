@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { openSearchForm } from './entry.mjs';
 import { startServer } from './server.mjs';
 
 /** 已發布的入口頁數 = area-stats.json 有統計的「區 × 預算」組合數 */
@@ -41,7 +42,9 @@ async function open(path = '', opts = {}) {
   });
   page.on('request', (r) => requests.push(r.url()));
   await page.goto(server.url + path);
-  await page.getByTestId('search-button').or(page.getByTestId('result-list')).or(page.getByTestId('empty-state')).first().waitFor();
+  const results = page.getByTestId('result-list').or(page.getByTestId('empty-state'));
+  await results.or(page.getByTestId('search-button')).or(page.getByTestId('bento-picker')).first().waitFor();
+  if (await page.getByTestId('bento-picker').isVisible()) await openSearchForm(page);
   return { context, page, errors, requests };
 }
 
