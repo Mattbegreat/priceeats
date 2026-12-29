@@ -173,16 +173,14 @@ describe('M6 說明頁', () => {
 });
 
 describe('M6 sitemap／robots', () => {
-  it('sitemap 網址＝首頁＋3 說明頁＋已發布入口頁，不重複，用 SITE_URL', () => {
+  it('sitemap 只列首頁、熱量預算頁、3 說明頁與已發布入口頁，各一次', () => {
     const urls = sitemap().map((x) => x.url);
-    const n = 4 + publishedAreaPages(stats as AreaStats).length;
-    expect(urls).toHaveLength(n);
-    expect(new Set(urls).size).toBe(n);
-    expect(urls).toContain(SITE_URL + '/');
-    expect(urls).toContain(`${SITE_URL}/about/source`);
-    expect(urls).toContain(`${SITE_URL}${areaPath('nangang', 100)}`);
-    expect(allPaths(stats as AreaStats)).toHaveLength(n);
-    for (const u of urls) expect(u.startsWith(SITE_URL)).toBe(true);
+    const paths = [
+      '/', '/budget/', '/about/source', '/about/privacy', '/about/report',
+      ...publishedAreaPages(stats as AreaStats).map(({ slug, budget }) => areaPath(slug, budget)),
+    ].sort();
+    expect(allPaths(stats as AreaStats).sort()).toEqual(paths);
+    expect(urls.sort()).toEqual(paths.map((path) => SITE_URL + path));
   });
   it('robots：允許全站並指向 sitemap.xml', () => {
     const r = robots();

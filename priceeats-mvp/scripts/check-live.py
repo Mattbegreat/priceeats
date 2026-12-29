@@ -15,7 +15,7 @@ from urllib.robotparser import RobotFileParser
 
 BASE = 'https://priceeats.pages.dev'
 MAP = '/sitemap.xml'
-SAMPLE = {'/area/' + a + '/100' for a in ('neihu', 'nangang', 'xinyi', 'songshan')}
+SAMPLE = {'/', '/budget/'} | {'/area/' + a + '/100' for a in ('neihu', 'nangang', 'xinyi', 'songshan')}
 
 
 class Direct(HTTPRedirectHandler):
@@ -47,7 +47,7 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = {k: v or '' for k, v in attrs}
         if tag == 'link' and 'canonical' in a.get('rel', '').lower().split():
-            self.canonical.append(a.get('href', '').rstrip('/'))
+            self.canonical.append(a.get('href', ''))
         if tag == 'meta' and a.get('name', '').lower() in ('robots', 'googlebot'):
             self.noindex |= blocked(a.get('content', ''))
         if tag == 'a':
@@ -85,7 +85,8 @@ def inspect(path, headers, body, paths):
             yield 'expected HTML'
         page = Page()
         page.feed(body)
-        if page.canonical != [(BASE + path).rstrip('/')]:
+        # 首頁可省略根斜線，/budget/ 則須與 sitemap 的目錄網址完全相符。
+        if page.canonical != [BASE + path] and not (path == '/' and page.canonical == [BASE]):
             yield 'canonical mismatch'
         if page.noindex or any(map(blocked, headers.get_all('X-Robots-Tag', []))):
             yield 'noindex'
@@ -118,9 +119,9 @@ def main():
     args = parser.parse_args()
     stats = Path(__file__).resolve().parents[1] / 'src/data/area-stats.json'
     areas = json.loads(stats.read_text(encoding='utf-8'))['areas']
-    paths = {'/', '/about/source', '/about/privacy', '/about/report'}
+    paths = {'/', '/budget/', '/about/source', '/about/privacy', '/about/report'}
     paths.update(f'/area/{a}/{b}' for a, budgets in areas.items() for b in budgets)
-    targets = sorted((paths if args.all else SAMPLE | {'/'}) | {MAP, '/robots.txt'})
+    targets = sorted((paths if args.all else SAMPLE) | {MAP, '/robots.txt'})
     results = {}
     status = 0
     with ThreadPoolExecutor(4) as pool:
