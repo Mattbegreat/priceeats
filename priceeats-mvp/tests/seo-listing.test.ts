@@ -171,10 +171,10 @@ describe('入口頁說明文字與清單', () => {
 });
 
 describe('sitemap lastmod', () => {
-  it('每個網址都有 YYYY-MM-DD 的 lastmod；入口頁採模板與統計的較新日期，首頁與說明頁＝建置日期', () => {
+  it('每個網址都有 YYYY-MM-DD 的 lastmod；入口頁採模板與統計的較新日期，其餘用建置日期', () => {
     const items = sitemap();
-    expect(items).toHaveLength(4 + publishedAreaPages(st).length);
     const build = taipeiToday();
+    expect(items.find((item) => item.url === `${SITE_URL}/budget/`)?.lastModified).toBe(build);
     expect(build).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const it of items) {
       expect(String(it.lastModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);

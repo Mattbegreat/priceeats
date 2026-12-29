@@ -12,7 +12,7 @@ live = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(live)
 BASE = live.BASE
 AREA = '/area/neihu/100'
-PATHS = {'/', AREA}
+PATHS = {'/', '/budget/', AREA}
 HOME = f'<link href="{BASE}/" rel="canonical"><a href="{AREA}">area</a>'
 
 
@@ -38,13 +38,22 @@ class LiveTest(unittest.TestCase):
         self.assertTrue(issues(AREA, page))
         self.assertFalse(issues(AREA, page + '<a data-area-entry="start">go</a>'))
 
+    def test_budget(self):
+        self.assertIn('/budget/', live.SAMPLE)
+        page = f'<link rel="canonical" href="{BASE}/budget/">'
+        self.assertFalse(issues('/budget/', page))
+        self.assertTrue(issues('/budget/', page.replace('budget/', 'budget')))
+        self.assertTrue(issues('/budget/', HOME))
+
     def test_map(self):
-        def check(paths):
+        def check(paths, mime='application/xml'):
             urls = ''.join(f'<url><loc>{BASE}{p}</loc></url>' for p in paths)
-            return issues(live.MAP, f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', 'application/xml')
+            return issues(live.MAP, f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', mime)
         self.assertFalse(check(PATHS))
-        self.assertTrue(check(['/', AREA, AREA]))
-        self.assertTrue(check(['/', '/different']))
+        self.assertTrue(check(PATHS, 'text/html'))
+        self.assertTrue(check([*PATHS, AREA]))
+        self.assertTrue(check(['/', AREA, '/budget']))
+        self.assertTrue(check(['/', AREA]))
 
     def test_robots(self):
         body = 'User-agent: *\nDisallow: /area/\nSitemap: ' + BASE + live.MAP

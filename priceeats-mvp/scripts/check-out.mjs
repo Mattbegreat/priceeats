@@ -1,5 +1,4 @@
-// build:demo 之後檢查 out/：已發布的入口頁 (area-stats.json 有統計的區 × 預算) ＋3 個說明頁存在、各頁 <title> 不重複、
-// sitemap.xml 網址數 = 4 + 入口頁數、robots.txt 指向 sitemap、首頁原始 HTML 有各區入口連結
+// build:demo 之後核對實際輸出與 sitemap 完整網址集合，預算頁使用目錄網址。
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -9,6 +8,8 @@ const stats = JSON.parse(readFileSync(resolve(import.meta.dirname, '../src/data/
 const LIST_STORES = 40;
 const areaFiles = Object.entries(stats.areas).flatMap(([s, byBudget]) => Object.keys(byBudget ?? {}).map((b) => `area/${s}/${b}`));
 const files = ['about/source', 'about/privacy', 'about/report', ...areaFiles];
+const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://priceeats.pages.dev').replace(/\/+$/, '');
+const budgetUrl = `${site}/budget/`;
 const errors = [];
 const titles = new Map();
 let area = 0;
@@ -42,13 +43,30 @@ for (const f of files) {
   }
 }
 for (const [t, fs] of titles) if (fs.length > 1) errors.push(`title 重複「${t}」：${fs.join(', ')}`);
+const budgetPage = resolve(out, 'budget/index.html');
+if (!existsSync(budgetPage)) {
+  errors.push('缺 budget/index.html');
+} else {
+  const html = readFileSync(budgetPage, 'utf8');
+  const links = html.match(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi) ?? [];
+  if (links.length !== 1 || links[0].match(/\bhref=["']([^"']+)["']/i)?.[1] !== budgetUrl) {
+    errors.push('budget/index.html 的 canonical 必須唯一且指向 ' + budgetUrl);
+  }
+  if (!/<h1[ >]/.test(html)) errors.push('budget/index.html 沒有 h1');
+}
+for (const asset of ['budget/app.js', 'budget/ui.css']) {
+  if (!existsSync(resolve(out, asset))) errors.push('缺 ' + asset);
+}
 const sm = existsSync(resolve(out, 'sitemap.xml')) ? readFileSync(resolve(out, 'sitemap.xml'), 'utf8') : '';
 const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-if (locs.length !== 4 + areaFiles.length) errors.push(`sitemap.xml 網址 ${locs.length} 個，應為 ${4 + areaFiles.length}`);
+const expected = new Set([site + '/', budgetUrl, ...files.map((f) => site + '/' + f)]);
+const actual = new Set(locs);
+for (const url of expected) if (!actual.has(url)) errors.push('sitemap.xml 缺少 ' + url);
+for (const url of actual) if (!expected.has(url)) errors.push('sitemap.xml 多出 ' + url);
+if (actual.size !== locs.length) errors.push('sitemap.xml 有重複網址');
 const home = existsSync(resolve(out, 'index.html')) ? readFileSync(resolve(out, 'index.html'), 'utf8') : '';
 const homeLinks = (home.match(/data-testid="area-directory-link"/g) ?? []).length;
 if (homeLinks !== areaFiles.length) errors.push(`首頁原始 HTML 的入口連結 ${homeLinks} 個，應為 ${areaFiles.length}`);
-if (new Set(locs).size !== locs.length) errors.push('sitemap.xml 有重複網址');
 const noLastmod = [...sm.matchAll(/<url>([\s\S]*?)<\/url>/g)].filter((m) => !/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(m[1])).length;
 if (noLastmod) errors.push(`sitemap.xml 有 ${noLastmod} 個網址沒有 YYYY-MM-DD 的 lastmod`);
 const robots = existsSync(resolve(out, 'robots.txt')) ? readFileSync(resolve(out, 'robots.txt'), 'utf8') : '';
