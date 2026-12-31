@@ -9,7 +9,8 @@ const LIST_STORES = 40;
 const areaFiles = Object.entries(stats.areas).flatMap(([s, byBudget]) => Object.keys(byBudget ?? {}).map((b) => `area/${s}/${b}`));
 const files = ['about/source', 'about/privacy', 'about/report', ...areaFiles];
 const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://priceeats.pages.dev').replace(/\/+$/, '');
-const budgetUrl = `${site}/budget/`;
+const budgetUrl = site + '/budget/';
+const validationPath = '/budget/validation';
 const errors = [];
 const titles = new Map();
 let area = 0;
@@ -43,23 +44,29 @@ for (const f of files) {
   }
 }
 for (const [t, fs] of titles) if (fs.length > 1) errors.push(`title 重複「${t}」：${fs.join(', ')}`);
-const budgetPage = resolve(out, 'budget/index.html');
-if (!existsSync(budgetPage)) {
-  errors.push('缺 budget/index.html');
-} else {
-  const html = readFileSync(budgetPage, 'utf8');
-  const links = html.match(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi) ?? [];
-  if (links.length !== 1 || links[0].match(/\bhref=["']([^"']+)["']/i)?.[1] !== budgetUrl) {
-    errors.push('budget/index.html 的 canonical 必須唯一且指向 ' + budgetUrl);
+for (const [file, canonical] of [['budget/index.html', budgetUrl], ['budget/validation.html', site + validationPath]]) {
+  const page = resolve(out, file);
+  if (!existsSync(page)) {
+    errors.push('缺 ' + file);
+    continue;
   }
-  if (!/<h1[ >]/.test(html)) errors.push('budget/index.html 沒有 h1');
+  const html = readFileSync(page, 'utf8');
+  const links = html.match(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi) ?? [];
+  if (links.length !== 1 || links[0].match(/\bhref=["']([^"']+)["']/i)?.[1] !== canonical) {
+    errors.push(file + ' 的 canonical 必須唯一且指向 ' + canonical);
+  }
+  if (!/<h1[ >]/.test(html)) errors.push(file + ' 沒有 h1');
+  if (!/<meta name="description" content="[^"]+"/.test(html)) errors.push(file + ' 沒有 description');
+  if (file === 'budget/index.html' && !html.includes('<a href="' + validationPath + '"')) {
+    errors.push('預算頁缺少直達估算誤差頁的連結');
+  }
 }
 for (const asset of ['budget/app.js', 'budget/ui.css']) {
   if (!existsSync(resolve(out, asset))) errors.push('缺 ' + asset);
 }
 const sm = existsSync(resolve(out, 'sitemap.xml')) ? readFileSync(resolve(out, 'sitemap.xml'), 'utf8') : '';
 const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-const expected = new Set([site + '/', budgetUrl, ...files.map((f) => site + '/' + f)]);
+const expected = new Set([site + '/', budgetUrl, site + validationPath, ...files.map((f) => site + '/' + f)]);
 const actual = new Set(locs);
 for (const url of expected) if (!actual.has(url)) errors.push('sitemap.xml 缺少 ' + url);
 for (const url of actual) if (!expected.has(url)) errors.push('sitemap.xml 多出 ' + url);

@@ -15,7 +15,8 @@ from urllib.robotparser import RobotFileParser
 
 BASE = 'https://priceeats.pages.dev'
 MAP = '/sitemap.xml'
-SAMPLE = {'/', '/budget/'} | {'/area/' + a + '/100' for a in ('neihu', 'nangang', 'xinyi', 'songshan')}
+VALIDATION = '/budget/validation'
+SAMPLE = {'/', '/budget/', VALIDATION} | {'/area/' + a + '/100' for a in ('neihu', 'nangang', 'xinyi', 'songshan')}
 
 
 class Direct(HTTPRedirectHandler):
@@ -92,6 +93,8 @@ def inspect(path, headers, body, paths):
             yield 'noindex'
         if path == '/' and any(p not in page.links for p in paths if p.startswith('/area/')):
             yield 'missing area links'
+        if path == '/budget/' and VALIDATION not in page.links:
+            yield 'missing direct validation link'
         if path.startswith('/area/') and page.start != 1:
             yield 'missing or duplicate search entry'
 
@@ -119,7 +122,7 @@ def main():
     args = parser.parse_args()
     stats = Path(__file__).resolve().parents[1] / 'src/data/area-stats.json'
     areas = json.loads(stats.read_text(encoding='utf-8'))['areas']
-    paths = {'/', '/budget/', '/about/source', '/about/privacy', '/about/report'}
+    paths = {'/', '/budget/', VALIDATION, '/about/source', '/about/privacy', '/about/report'}
     paths.update(f'/area/{a}/{b}' for a, budgets in areas.items() for b in budgets)
     targets = sorted((paths if args.all else SAMPLE) | {MAP, '/robots.txt'})
     results = {}

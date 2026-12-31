@@ -12,7 +12,8 @@ live = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(live)
 BASE = live.BASE
 AREA = '/area/neihu/100'
-PATHS = {'/', '/budget/', AREA}
+VALIDATION = '/budget/validation'
+PATHS = {'/', '/budget/', VALIDATION, AREA}
 HOME = f'<link href="{BASE}/" rel="canonical"><a href="{AREA}">area</a>'
 
 
@@ -40,10 +41,20 @@ class LiveTest(unittest.TestCase):
 
     def test_budget(self):
         self.assertIn('/budget/', live.SAMPLE)
-        page = f'<link rel="canonical" href="{BASE}/budget/">'
+        page = f'<link rel="canonical" href="{BASE}/budget/"><a href="{VALIDATION}">查看估算誤差</a>'
         self.assertFalse(issues('/budget/', page))
         self.assertTrue(issues('/budget/', page.replace('budget/', 'budget')))
         self.assertTrue(issues('/budget/', HOME))
+
+    def test_validation(self):
+        self.assertIn(VALIDATION, live.SAMPLE)
+        page = f'<link rel="canonical" href="{BASE}{VALIDATION}">'
+        self.assertFalse(issues(VALIDATION, page))
+        self.assertTrue(issues(VALIDATION, page.replace(VALIDATION, VALIDATION + '.html')))
+        self.assertTrue(issues(VALIDATION, page + page))
+        self.assertTrue(issues(VALIDATION, page, tag='noindex'))
+        budget = f'<link rel="canonical" href="{BASE}/budget/">'
+        self.assertTrue(issues('/budget/', budget + '<a href="validation.html">查看估算誤差</a>'))
 
     def test_map(self):
         def check(paths, mime='application/xml'):
@@ -52,7 +63,9 @@ class LiveTest(unittest.TestCase):
         self.assertFalse(check(PATHS))
         self.assertTrue(check(PATHS, 'text/html'))
         self.assertTrue(check([*PATHS, AREA]))
-        self.assertTrue(check(['/', AREA, '/budget']))
+        self.assertTrue(check(['/', AREA, '/budget', VALIDATION]))
+        self.assertTrue(check(PATHS - {VALIDATION}))
+        self.assertTrue(check([*PATHS - {VALIDATION}, VALIDATION + '.html']))
         self.assertTrue(check(['/', AREA]))
 
     def test_robots(self):

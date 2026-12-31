@@ -62,9 +62,9 @@ export function publishedAreaPages(stats: AreaStats): { slug: string; budget: Ar
   return AREAS.flatMap((a) => publishedBudgets(stats, a.slug).map((budget) => ({ slug: a.slug, budget })));
 }
 
-/** 預算頁由 public/budget/index.html 提供，保留 canonical 的尾斜線。 */
+/** 預算頁由 public/budget/index.html 提供，保留尾斜線；估算誤差頁採 Cloudflare Pages 轉址後的無副檔名網址。 */
 export function allPaths(stats: AreaStats): string[] {
-  return ['/', '/budget/', ...ABOUT_PAGES.map((p) => p.path), ...publishedAreaPages(stats).map((p) => areaPath(p.slug, p.budget))];
+  return ['/', '/budget/', '/budget/validation', ...ABOUT_PAGES.map((p) => p.path), ...publishedAreaPages(stats).map((p) => areaPath(p.slug, p.budget))];
 }
 
 export function absoluteUrl(path: string): string {
