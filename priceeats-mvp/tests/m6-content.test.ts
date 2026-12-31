@@ -173,10 +173,10 @@ describe('M6 說明頁', () => {
 });
 
 describe('M6 sitemap／robots', () => {
-  it('sitemap 只列首頁、熱量預算頁、3 說明頁與已發布入口頁，各一次', () => {
+  it('sitemap 只列首頁、熱量預算頁、估算誤差頁、3 說明頁與已發布入口頁，各一次', () => {
     const urls = sitemap().map((x) => x.url);
     const paths = [
-      '/', '/budget/', '/about/source', '/about/privacy', '/about/report',
+      '/', '/budget/', '/budget/validation', '/about/source', '/about/privacy', '/about/report',
       ...publishedAreaPages(stats as AreaStats).map(({ slug, budget }) => areaPath(slug, budget)),
     ].sort();
     expect(allPaths(stats as AreaStats).sort()).toEqual(paths);
